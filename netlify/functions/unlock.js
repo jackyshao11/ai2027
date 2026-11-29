@@ -20,10 +20,16 @@ const norm = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slic
 
 exports.handler = async (event) => {
   let store;
+  const siteID = process.env.NETLIFY_SITE_ID || process.env.SITE_ID || process.env.NETLIFY_BLOBS_SITE_ID;
+  const token = process.env.NETLIFY_BLOBS_TOKEN || process.env.NETLIFY_TOKEN;
+  const opts = { name: 'rx1978-unlock', consistency: 'strong' };
+  if (siteID && token) { opts.siteID = siteID; opts.token = token; }
   try {
-    store = getStore({ name: 'rx1978-unlock', consistency: 'strong' });
+    store = getStore(opts);
   } catch (e) {
-    return json(500, { error: 'store_unavailable' });
+    try { store = getStore('rx1978-unlock'); } catch (e2) {
+      return json(500, { error: 'store_unavailable', detail: String(e2 && e2.message || e) });
+    }
   }
 
   const q = event.queryStringParameters || {};
