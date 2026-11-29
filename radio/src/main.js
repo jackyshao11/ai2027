@@ -33,7 +33,9 @@ var els = {};
  'groupTabs','countryChips','stationList','searchBtn','searchOverlay','searchInput',
  'searchClose','searchResults','player','iosGuideBtn','iosGuide','iosGuideClose',
  'supportBtn','supportModal','supportClose','supportForm','supportSubmit','supportOk',
- 'tipQrWrap','tipQr','tipNote'].forEach(function (id) {
+     'tipQrWrap','tipQr','tipNote',
+     'lockModal','lockClose','lockQrWrap','lockQr','lockPayNote','lockDev','lockCopy',
+     'lockInput','lockApply','lockMsg','trialText','trialBar'].forEach(function (id) {
   els[id] = document.getElementById(id);
 });
 
@@ -141,6 +143,7 @@ function stopStream() {
 
 function play(station, autoplay) {
   if (!station) return;
+  if (payBlocked()) { openLock(); return; }
   var switching = !state.current || state.current.url !== station.url;
   state.current = station;
   saveJSON('rx1978.last', station);
@@ -792,6 +795,7 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape' && !els.searchOverlay.hidden) closeSearch();
   if (e.key === 'Escape' && els.iosGuide && !els.iosGuide.hidden) closeGuide();
   if (e.key === 'Escape' && els.supportModal && !els.supportModal.hidden) closeSupport();
+  if (e.key === 'Escape' && els.lockModal && !els.lockModal.hidden) closeLock();
   var typing = /INPUT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName || '');
   if (typing || !els.searchOverlay.hidden) return;
   if (e.key === 'ArrowLeft') { e.preventDefault(); stepStation(-1); }
@@ -803,6 +807,171 @@ els.searchInput.addEventListener('input', function () {
 });
 
 window.addEventListener('resize', function () { moveNeedle(true); vuResize(); vuDrawStatic(); });
+
+/* ── 免费试听 30 分钟 + 付费解锁 ──────────
+   计时完全在本机（localStorage），断网也成立；
+   解锁码 = 本机设备码的哈希，付款后由作者生成。
+   注意：纯前端限制，懂技术的人清空缓存就能绕过。 */
+var PAY = {
+  freeSec: 30 * 60,          // 免费试听时长
+  price: '4.99',             // 价格（元）
+  days: 30,                  // 解锁后可用天数
+  qr: './icons/pay-qr.png',  // 收款码图片，文件不存在时自动隐藏
+  note: '微信 / 支付宝扫码付 ¥4.99，备注写上设备码；付完把设备码发给作者，回你解锁码。'
+};
+
+var pay = {
+  used: loadJSON('rx1978.used', 0) || 0,
+  until: loadJSON('rx1978.until', 0) || 0,
+  ticks: 0
+};
+
+function savePay() {
+  saveJSON('rx1978.used', pay.used);
+  saveJSON('rx1978.until', pay.until);
+}
+
+function deviceCode() {
+  var v = loadJSON('rx1978.dev', '');
+  if (!v) {
+    var pool = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    v = '';
+    for (var i = 0; i < 6; i++) v += pool.charAt(Math.floor(Math.random() * pool.length));
+    saveJSON('rx1978.dev', v);
+  }
+  return v;
+}
+
+var CODE_SECRET = 'rx1978-4f2a9c-olly';
+var B32 = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function fnv(str, seed) {
+  var h = (seed >>> 0) || 0x811c9dc5;
+  for (var i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
+  }
+  return h >>> 0;
+}
+function b32(n, len) {
+  var s = '';
+  for (var i = 0; i < len; i++) { s += B32.charAt(n & 31); n = n >>> 5; }
+  return s;
+}
+function normCode(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function codeFor(dev) {
+  var d = normCode(dev);
+  return b32(fnv(CODE_SECRET + '|' + d + '|a', 0x811c9dc5), 4) + '-' +
+         b32(fnv(CODE_SECRET + '|' + d + '|b', 0x1b873593), 4);
+}
+
+function payUnlocked() { return pay.until > Date.now(); }
+function payBlocked() { return !payUnlocked() && pay.used >= PAY.freeSec; }
+
+function updateTrialUI() {
+  if (!els.trialText) return;
+  if (payUnlocked()) {
+    var d = Math.max(1, Math.ceil((pay.until - Date.now()) / 86400000));
+    els.trialText.innerHTML = '已解锁 · 还剩 <b>' + d + '</b> 天';
+    els.trialBar.style.width = '100%';
+    return;
+  }
+  var left = Math.max(0, PAY.freeSec - pay.used);
+  if (left > 0) {
+    els.trialText.innerHTML = '免费试听还剩 <b>' + Math.ceil(left / 60) + '</b> 分钟';
+  } else {
+    els.trialText.innerHTML = '试听已用完 · <b>¥' + PAY.price + '</b> 解锁 ' + PAY.days + ' 天';
+  }
+  els.trialBar.style.width = (left / PAY.freeSec * 100) + '%';
+}
+
+function openLock() {
+  if (!els.lockModal) return;
+  els.lockDev.textContent = deviceCode();
+  els.lockMsg.textContent = '';
+  els.lockInput.value = '';
+  els.lockModal.hidden = false;
+}
+function closeLock() {
+  if (els.lockModal) els.lockModal.hidden = true;
+}
+
+function payTick() {
+  updateTrialUI();
+  if (payUnlocked()) return;
+
+  if (pay.used >= PAY.freeSec) {
+    if (els.lockModal && !els.lockModal.hidden) return;
+    savePay();
+    if (state.playing || els.player.src) {
+      stopStream();
+      setStatus('', '试听结束 TRIAL END');
+      els.powerBtn.classList.remove('on');
+      els.powerLamp.classList.remove('on');
+      els.dialWindow.classList.remove('playing');
+      renderListActive();
+    }
+    openLock();
+    return;
+  }
+
+  if (state.playing) {
+    pay.used++;
+    if (++pay.ticks % 10 === 0) savePay();
+  }
+}
+
+function applyUnlockCode() {
+  var v = normCode(els.lockInput.value);
+  if (v.length < 4) { els.lockMsg.textContent = '请填解锁码，形如 ABCD-EFGH'; return; }
+  if (v === normCode(codeFor(deviceCode()))) {
+    pay.until = Date.now() + PAY.days * 86400000;
+    savePay();
+    closeLock();
+    updateTrialUI();
+    if (state.current) play(state.current, true);
+  } else {
+    els.lockMsg.textContent = '解锁码不对，核对设备码后重试';
+  }
+}
+
+function copyText(t) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t); return true; }
+  } catch (e) {}
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+    document.body.removeChild(ta); return true;
+  } catch (e) { return false; }
+}
+
+(function initPaywall() {
+  if (!els.lockModal) return;
+  if (els.lockQr && PAY.qr) {
+    els.lockQr.onload = function () { els.lockQrWrap.hidden = false; };
+    els.lockQr.onerror = function () { els.lockQrWrap.hidden = true; };
+    els.lockQr.src = PAY.qr + '?v=1';
+  }
+  if (els.lockPayNote) els.lockPayNote.textContent = PAY.note;
+
+  els.lockClose.addEventListener('click', closeLock);
+  els.lockApply.addEventListener('click', applyUnlockCode);
+  els.lockInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') applyUnlockCode(); });
+  els.lockModal.addEventListener('click', function (e) { if (e.target === els.lockModal) closeLock(); });
+  els.lockCopy.addEventListener('click', function () {
+    if (copyText(deviceCode())) {
+      els.lockCopy.textContent = '已复制';
+      setTimeout(function () { els.lockCopy.textContent = '复制'; }, 1600);
+    }
+  });
+
+  updateTrialUI();
+  setInterval(payTick, 1000);
+  window.addEventListener('pagehide', savePay);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) savePay(); });
+})();
 
 /* ── 初始化 ───────────────────────────── */
     function bootData() {

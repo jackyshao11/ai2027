@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>RX-1978 解锁码生成器</title>
+<style>
+:root{--bg:#14100C;--panel:#1B1611;--line:#2E2720;--amber:#FFB03A;--text:#E8DFD2;--muted:#A79F92}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);
+ font:400 16px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+ display:flex;align-items:center;justify-content:center;padding:24px}
+.card{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+h1{margin:0 0 4px;font-size:17px;font-weight:600;letter-spacing:.02em}
+p.sub{margin:0 0 18px;color:var(--muted);font-size:12.5px;line-height:1.65}
+label{display:block;font-size:12px;color:var(--muted);margin:14px 0 6px;letter-spacing:.04em}
+input{width:100%;padding:12px 13px;border-radius:9px;border:1px solid var(--line);background:#120E0A;color:var(--text);
+ font:600 16px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;outline:none}
+input:focus{border-color:var(--amber)}
+button{width:100%;margin-top:16px;padding:13px;border:0;border-radius:9px;background:var(--amber);color:#1A1206;
+ font:600 14px/1 -apple-system,sans-serif;letter-spacing:.06em;cursor:pointer}
+.out{margin-top:18px;padding:14px;border-radius:9px;border:1px dashed rgba(255,176,58,.4);display:none}
+.out.on{display:block}
+.out small{display:block;color:var(--muted);font-size:11.5px;margin-bottom:6px;letter-spacing:.04em}
+.code{font:700 26px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--amber);word-break:break-all}
+.hint{margin-top:14px;color:var(--muted);font-size:11.5px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>解锁码生成器</h1>
+  <p class="sub">只给作者用。客户付款后把「设备码」发给你，输入下面生成 8 位解锁码回给他。</p>
+
+  <div id="auth">
+    <label>口令</label>
+    <input id="pw" type="password" placeholder="输入口令" autocomplete="current-password">
+    <button id="go" type="button">进入</button>
+  </div>
+
+  <div id="panel" hidden>
+    <label>客户设备码（6 位）</label>
+    <input id="dev" type="text" maxlength="8" placeholder="ABC234" autocomplete="off">
+    <button id="gen" type="button">生成解锁码</button>
+    <div class="out" id="out"><small>解锁码</small><div class="code" id="code"></div></div>
+    <p class="hint">口令在源码里（默认 rx1978）。这个页面不加密算法，别把网址发给客户；真正防破解需要服务器，目前是够用小规模的做法。</p>
+  </div>
+</div>
+<script>
+var PASSWORD = 'rx1978';
+var CODE_SECRET = 'rx1978-4f2a9c-olly';
+var B32 = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function fnv(str, seed) {
+  var h = (seed >>> 0) || 0x811c9dc5;
+  for (var i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
+  }
+  return h >>> 0;
+}
+function b32(n, len) {
+  var s = '';
+  for (var i = 0; i < len; i++) { s += B32.charAt(n & 31); n = n >>> 5; }
+  return s;
+}
+function norm(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function codeFor(dev) {
+  var d = norm(dev);
+  return b32(fnv(CODE_SECRET + '|' + d + '|a', 0x811c9dc5), 4) + '-' +
+         b32(fnv(CODE_SECRET + '|' + d + '|b', 0x1b873593), 4);
+}
+
+document.getElementById('go').addEventListener('click', function () {
+  var v = document.getElementById('pw').value.trim();
+  if (v === PASSWORD) {
+    document.getElementById('auth').hidden = true;
+    document.getElementById('panel').hidden = false;
+    document.getElementById('dev').focus();
+  } else {
+    document.getElementById('pw').style.borderColor = '#c0503a';
+    document.getElementById('pw').value = '';
+    document.getElementById('pw').placeholder = '口令不对';
+  }
+});
+document.getElementById('pw').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') document.getElementById('go').click();
+});
+document.getElementById('gen').addEventListener('click', function () {
+  var d = norm(document.getElementById('dev').value);
+  if (d.length !== 6) {
+    document.getElementById('dev').style.borderColor = '#c0503a';
+    return;
+  }
+  document.getElementById('dev').style.borderColor = '';
+  document.getElementById('code').textContent = codeFor(d);
+  document.getElementById('out').classList.add('on');
+});
+document.getElementById('dev').addEventListener('input', function () {
+  this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+});
+</script>
+</body>
+</html>
