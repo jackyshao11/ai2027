@@ -2,6 +2,16 @@
 (function () {
 'use strict';
 
+/* 老浏览器兼容垫片：ES2017 的 padStart */
+if (!String.prototype.padStart) {
+  String.prototype.padStart = function (len, pad) {
+    var s = String(this); pad = pad === undefined ? ' ' : String(pad);
+    if (s.length >= len) return s;
+    var fill = ''; while (fill.length < len - s.length) fill += pad;
+    return fill.slice(0, len - s.length) + s;
+  };
+}
+
 var DB = { countries: [], stations: [] }; // 电台数据首帧后异步注入
 var GROUPS = ['全部', '收藏', '亚洲', '欧洲', '美洲', '大洋洲', '非洲与中东'];
 var FREQ_MIN = 87.5, FREQ_MAX = 108.0;

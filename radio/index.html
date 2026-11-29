@@ -123,7 +123,7 @@ svg{display:block}
   background:linear-gradient(180deg,#0A0908 0%,#100E0B 100%);
   box-shadow:inset 0 3px 10px rgba(0,0,0,.9),inset 0 -1px 0 rgba(255,190,110,.08),0 1px 0 rgba(255,220,170,.06);
 }
-.dial-scale{position:absolute;inset:0}
+.dial-scale{position:absolute;top:0;right:0;bottom:0;left:0}
 .tick{position:absolute;bottom:14px;width:1px;background:rgba(255,190,110,.34)}
 .tick.major{bottom:12px;height:20px;background:rgba(255,190,110,.6)}
 .tick.minor{height:10px}
@@ -136,7 +136,7 @@ svg{display:block}
   transform:translateX(20px);
   transition:transform .65s var(--ease);
 }
-.glass{position:absolute;inset:0;pointer-events:none;
+.glass{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;
   background:linear-gradient(112deg,rgba(255,255,255,.055) 0%,transparent 28%,transparent 62%,rgba(255,255,255,.03) 100%)}
 .dial-window.playing .needle{animation:needle-glow 3s ease-in-out infinite}
 @keyframes needle-glow{
@@ -255,7 +255,7 @@ svg{display:block}
 .empty{padding:44px 0;text-align:center;font:400 13px/1.7 var(--font-mono);color:var(--faint)}
 
 /* ── 搜索浮层 ─────────────────────────── */
-.overlay{position:fixed;inset:0;z-index:40;background:rgba(8,7,6,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+.overlay{position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;background:rgba(8,7,6,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
   display:flex;align-items:flex-start;justify-content:center;padding:8vh 16px 16px}
 .overlay[hidden]{display:none}
 .overlay-panel{width:100%;max-width:620px;background:var(--panel);border:1px solid var(--line);
@@ -291,6 +291,21 @@ svg{display:block}
   .now-name{font-size:21px}
   .row{grid-template-columns:26px 1fr auto;padding:12px 6px;gap:8px}
   .row-cc{display:none}
+}
+/* 老 WebKit / 旧版安卓 WebView 无 flex gap：用外边距兜底 */
+@supports not (gap: 1px){
+  .brand > * + *{margin-left:10px}
+  .top-meta > * + *{margin-left:10px}
+  .plate-row > * + *{margin-left:10px}
+  .readout > * + *{margin-left:10px}
+  .status > * + *{margin-left:7px}
+  .vol > * + *{margin-left:12px}
+  .groups > * + *{margin-left:4px}
+  .chips > * + *{margin-left:8px}
+  .row-side > * + *{margin-left:8px}
+  .row-eq > * + *{margin-left:2px}
+  .overlay-head > * + *{margin-left:10px}
+  .controls > * + *{margin-top:14px}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
