@@ -1,21 +1,20 @@
-/* 复古收音机 RX-1978 — Service Worker */
-var VERSION = 'rx1978-v4';
+/* 复古收音机 RX-1978 — Service Worker（外壳预缓存 + 静态资源 SWR） */
+var VERSION = 'rx1978-v5';
 var SHELL = [
   './',
   './index.html',
   './src/main.js',
-
-
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
-      './icons/icon-512-maskable.png'
+  './icons/icon-512-maskable.png'
 ];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(
     caches.open(VERSION).then(function (c) { return c.addAll(SHELL); })
       .then(function () { return self.skipWaiting(); })
+      .catch(function () { return self.skipWaiting(); })
   );
 });
 
@@ -30,29 +29,38 @@ self.addEventListener('activate', function (e) {
 });
 
 self.addEventListener('fetch', function (e) {
-  var url = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
+  var url;
+  try { url = new URL(e.request.url); } catch (err) { return; }
 
-  /* 页面导航：网络优先，失败回退缓存 */
+  /* 页面导航：网络优先，断网回退外壳 */
   if (e.request.mode === 'navigate') {
     e.respondWith(
-      fetch(e.request).catch(function () { return caches.match('./index.html'); })
+      fetch(e.request).then(function (resp) {
+        var copy = resp.clone();
+        caches.open(VERSION).then(function (c) { c.put('./index.html', copy); }).catch(function () {});
+        return resp;
+      }).catch(function () {
+        return caches.match('./index.html') || caches.match('./');
+      })
     );
     return;
   }
 
-  /* 仅缓存同源静态资源；音频流与电台 API 一律直连网络 */
-  if (url.origin === location.origin) {
-    e.respondWith(
-      caches.match(e.request).then(function (hit) {
-        return hit || fetch(e.request).then(function (resp) {
-          if (resp.ok) {
-            var copy = resp.clone();
-            caches.open(VERSION).then(function (c) { c.put(e.request, copy); });
-          }
-          return resp;
-        });
-      })
-    );
-  }
+  if (url.origin !== location.origin) return;
+  if (url.pathname.indexOf('/sw.js') !== -1) return;
+
+  /* 静态资源：缓存优先 + 后台更新（SWR），保证更新能落地且离线可用 */
+  e.respondWith(
+    caches.match(e.request).then(function (hit) {
+      var net = fetch(e.request).then(function (resp) {
+        if (resp && resp.ok) {
+          var copy = resp.clone();
+          caches.open(VERSION).then(function (c) { c.put(e.request, copy); }).catch(function () {});
+        }
+        return resp;
+      }).catch(function () { return hit; });
+      return hit || net;
+    })
+  );
 });

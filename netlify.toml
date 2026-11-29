@@ -10,10 +10,11 @@
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 
+# 脚本不带内容哈希，用 ETag 校验保证立刻拿到新版本（体积很小，304 成本可忽略）
 [[headers]]
   for = "/radio/src/*"
   [headers.values]
-    Cache-Control = "public, max-age=3600, stale-while-revalidate=86400"
+    Cache-Control = "public, max-age=0, must-revalidate"
 
 [[headers]]
   for = "/radio/icons/*"
