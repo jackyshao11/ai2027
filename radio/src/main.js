@@ -31,7 +31,7 @@ var els = {};
 ['dbBadge','footCount','dialWindow','dialScale','needle','freqReadout','statusLine','statusText',
  'nowName','nowSub','vu','powerBtn','powerLamp','prevBtn','nextBtn','vol','favBtn',
  'groupTabs','countryChips','stationList','searchBtn','searchOverlay','searchInput',
- 'searchClose','searchResults','player'].forEach(function (id) {
+ 'searchClose','searchResults','player','iosGuideBtn','iosGuide','iosGuideClose'].forEach(function (id) {
   els[id] = document.getElementById(id);
 });
 
@@ -614,6 +614,45 @@ els.vol.addEventListener('input', function () {
   saveJSON('rx1978.volume', state.volume);
 });
 
+/* ── 安装引导（iOS PWA） ─────────────── */
+var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+var isStandalone = (window.navigator.standalone === true) ||
+  (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+
+function openGuide() {
+  if (els.iosGuide) els.iosGuide.hidden = false;
+}
+function closeGuide() {
+  if (els.iosGuide) els.iosGuide.hidden = true;
+}
+if (els.iosGuideBtn) els.iosGuideBtn.addEventListener('click', openGuide);
+if (els.iosGuideClose) els.iosGuideClose.addEventListener('click', closeGuide);
+if (els.iosGuide) {
+  els.iosGuide.addEventListener('click', function (e) {
+    if (e.target === els.iosGuide) closeGuide();
+  });
+}
+
+/* iPhone 上首次用 Safari 打开、还没装到桌面时，给一条轻提示 */
+function iosInstallHint() {
+  if (!isIOS || isStandalone) return;
+  if (loadJSON('rx1978.iosHintDismissed', false)) return;
+  var tip = document.createElement('div');
+  tip.className = 'ios-tip';
+  tip.innerHTML = '<span>把收音机装到桌面，像 App 一样全屏收听</span>' +
+    '<button type="button" class="ios-tip-btn" id="iosTipOpen">怎么装</button>' +
+    '<button type="button" class="ios-tip-x" id="iosTipClose" aria-label="关闭">×</button>';
+  document.body.appendChild(tip);
+  document.getElementById('iosTipOpen').addEventListener('click', function () {
+    openGuide();
+  });
+  document.getElementById('iosTipClose').addEventListener('click', function () {
+    saveJSON('rx1978.iosHintDismissed', true);
+    tip.parentNode && tip.parentNode.removeChild(tip);
+  });
+}
+
 els.searchBtn.addEventListener('click', openSearch);
 els.searchClose.addEventListener('click', closeSearch);
 els.searchOverlay.addEventListener('click', function (e) {
@@ -621,6 +660,7 @@ els.searchOverlay.addEventListener('click', function (e) {
 });
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape' && !els.searchOverlay.hidden) closeSearch();
+  if (e.key === 'Escape' && els.iosGuide && !els.iosGuide.hidden) closeGuide();
   var typing = /INPUT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName || '');
   if (typing || !els.searchOverlay.hidden) return;
   if (e.key === 'ArrowLeft') { e.preventDefault(); stepStation(-1); }
@@ -679,7 +719,10 @@ window.addEventListener('resize', function () { moveNeedle(true); vuResize(); vu
       window.requestIdleCallback(start, { timeout: 1200 });
     }
 
-/* ── Service Worker（PWA）────────────── */
+    /* iPhone 安装提示（延迟到首帧后再弹，不打扰打开） */
+    setTimeout(iosInstallHint, 2600);
+
+    /* ── Service Worker（PWA）────────────── */
 if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('./sw.js').catch(function () {});

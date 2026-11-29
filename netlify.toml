@@ -36,3 +36,11 @@
   for = "/radio/sw.js"
   [headers.values]
     Cache-Control = "no-cache"
+
+# 安卓安装包：正确的 MIME，手机浏览器点开即下载安装
+[[headers]]
+  for = "/radio/app/*"
+  [headers.values]
+    Content-Type = "application/vnd.android.package-archive"
+    Content-Disposition = "attachment"
+    Cache-Control = "public, max-age=600"

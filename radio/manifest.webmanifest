@@ -1,10 +1,12 @@
 {
+  "id": "/radio/",
   "name": "复古收音机 RX-1978",
   "short_name": "复古收音机",
   "description": "一台收录全球 44 个国家/地区、389 个电台的网页收音机",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
   "orientation": "portrait-primary",
   "background_color": "#0C0B0A",
   "theme_color": "#141210",
