@@ -620,19 +620,101 @@ var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
 var isStandalone = (window.navigator.standalone === true) ||
   (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
 
+/* 安卓 Chrome / Edge / 桌面 Chrome 会把安装事件交给我们，可真正一键安装 */
+var bip = window.__bip || null;
+var inAppBrowser = /MicroMessenger|QQ\/|Weibo|AlipayClient|DingTalk|FBAN|FBAV|Instagram/.test(navigator.userAgent);
+var isSafari = /^((?!chrome|android|crios|fxios|edgios).)*safari/i.test(navigator.userAgent);
+
+function syncInstallUI() {
+  var foot = els.iosGuideBtn;
+  if (foot) {
+    foot.hidden = isStandalone;
+    foot.textContent = bip ? '一键安装到桌面' : '添加到手机桌面';
+  }
+  var g = document.getElementById('guideInstallBtn');
+  if (g) g.hidden = !bip;
+  var c = document.getElementById('guideCopyBtn');
+  if (c) c.hidden = !(inAppBrowser || (isIOS && !bip && !isSafari));
+  var lead = document.getElementById('guideLead');
+  if (lead) {
+    lead.innerHTML = bip
+      ? '这台浏览器支持直接安装：点下面的 <b>一键安装到桌面</b>，确认一下就好。'
+      : (isIOS
+        ? 'iPhone 上苹果不允许网页自己装到桌面，只能你点一下 <b>Safari 的分享按钮</b> 再选「添加到主屏幕」，两步搞定。'
+        : '点浏览器右上角菜单里的 <b>「安装应用」或「添加到主屏幕」</b>，桌面上就多一个图标。');
+  }
+}
+window.addEventListener('rx-bip', function () { bip = window.__bip; syncInstallUI(); });
+window.addEventListener('rx-installed', function () { bip = null; syncInstallUI(); });
+
+function doInstall() {
+  if (!bip) return false;
+  try { bip.prompt(); } catch (e) { bip = null; syncInstallUI(); return false; }
+  var p = bip.userChoice;
+  bip = null;
+  if (p && p.then) p.then(function () { syncInstallUI(); }, function () { syncInstallUI(); });
+  else syncInstallUI();
+  return true;
+}
+
+/* iOS：在分享按钮上方放一个跳动的箭头，把「两步」压缩成看着就懂的一下 */
+var iosPtr = null;
+function showIosPointer() {
+  if (!isIOS || bip || isStandalone || iosPtr) return;
+  if (inAppBrowser) return;
+  iosPtr = document.createElement('div');
+  iosPtr.className = 'ios-pointer';
+  iosPtr.innerHTML = '<span>点这个分享按钮</span>' +
+    '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#F0C24B" stroke-width="2.4" ' +
+    'stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v13"/><path d="M6.5 12l5.5 5.5L17.5 12"/></svg>';
+  document.body.appendChild(iosPtr);
+}
+function hideIosPointer() {
+  if (iosPtr && iosPtr.parentNode) iosPtr.parentNode.removeChild(iosPtr);
+  iosPtr = null;
+}
+
 function openGuide() {
+  syncInstallUI();
   if (els.iosGuide) els.iosGuide.hidden = false;
+  showIosPointer();
 }
 function closeGuide() {
   if (els.iosGuide) els.iosGuide.hidden = true;
+  hideIosPointer();
 }
-if (els.iosGuideBtn) els.iosGuideBtn.addEventListener('click', openGuide);
+if (els.iosGuideBtn) els.iosGuideBtn.addEventListener('click', function () {
+  if (doInstall()) return;
+  openGuide();
+});
 if (els.iosGuideClose) els.iosGuideClose.addEventListener('click', closeGuide);
 if (els.iosGuide) {
   els.iosGuide.addEventListener('click', function (e) {
     if (e.target === els.iosGuide) closeGuide();
   });
 }
+var guideInstallBtn = document.getElementById('guideInstallBtn');
+if (guideInstallBtn) guideInstallBtn.addEventListener('click', function () {
+  if (doInstall()) closeGuide();
+});
+var guideCopyBtn = document.getElementById('guideCopyBtn');
+if (guideCopyBtn) guideCopyBtn.addEventListener('click', function () {
+  var url = 'https://aigroup2027.com/radio/';
+  var done = function () {
+    guideCopyBtn.textContent = '已复制，粘贴到 Safari 打开即可';
+    setTimeout(function () { guideCopyBtn.textContent = '复制网址，用 Safari 打开'; }, 2600);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done, done);
+  } else {
+    var ta = document.createElement('textarea');
+    ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta); done();
+  }
+});
+syncInstallUI();
 
 /* iPhone 上首次用 Safari 打开、还没装到桌面时，给一条轻提示 */
 function iosInstallHint() {
@@ -640,8 +722,8 @@ function iosInstallHint() {
   if (loadJSON('rx1978.iosHintDismissed', false)) return;
   var tip = document.createElement('div');
   tip.className = 'ios-tip';
-  tip.innerHTML = '<span>把收音机装到桌面，像 App 一样全屏收听</span>' +
-    '<button type="button" class="ios-tip-btn" id="iosTipOpen">怎么装</button>' +
+  tip.innerHTML = '<span>装到桌面后就像 App：全屏、锁屏也能听</span>' +
+    '<button type="button" class="ios-tip-btn" id="iosTipOpen">教我装</button>' +
     '<button type="button" class="ios-tip-x" id="iosTipClose" aria-label="关闭">×</button>';
   document.body.appendChild(tip);
   document.getElementById('iosTipOpen').addEventListener('click', function () {
