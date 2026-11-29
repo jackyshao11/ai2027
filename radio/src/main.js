@@ -1,0 +1,565 @@
+/* 复古收音机 RX-1978 — 主逻辑 */
+(function () {
+'use strict';
+
+var DB = window.STATION_DB || { countries: [], stations: [] };
+var GROUPS = ['全部', '收藏', '亚洲', '欧洲', '美洲', '大洋洲', '非洲与中东'];
+var FREQ_MIN = 87.5, FREQ_MAX = 108.0;
+var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ── 状态 ─────────────────────────────── */
+var state = {
+  group: '全部',
+  cc: null,
+  current: null,      // 当前电台对象
+  playing: false,
+  favs: loadJSON('rx1978.favs', []),
+  volume: loadJSON('rx1978.volume', 70)
+};
+
+var els = {};
+['dbBadge','footCount','dialWindow','dialScale','needle','freqReadout','statusLine','statusText',
+ 'nowName','nowSub','vu','powerBtn','powerLamp','prevBtn','nextBtn','vol','favBtn',
+ 'groupTabs','countryChips','stationList','searchBtn','searchOverlay','searchInput',
+ 'searchClose','searchResults','player'].forEach(function (id) {
+  els[id] = document.getElementById(id);
+});
+
+function loadJSON(k, d) {
+  try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; }
+  catch (e) { return d; }
+}
+function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+/* ── 列表数据 ─────────────────────────── */
+function currentList() {
+  if (state.group === '收藏') return state.favs;
+  var list = DB.stations;
+  if (state.group !== '全部') list = list.filter(function (s) { return s.grp === state.group; });
+  if (state.cc) list = list.filter(function (s) { return s.cc === state.cc; });
+  return list;
+}
+
+/* ── 刻度盘 ───────────────────────────── */
+function buildScale() {
+  var frag = document.createDocumentFragment();
+  var steps = 41; // 每 0.5 MHz 一格
+  for (var i = 0; i < steps; i++) {
+    var f = FREQ_MIN + (FREQ_MAX - FREQ_MIN) * i / (steps - 1);
+    var t = document.createElement('span');
+    t.className = 'tick ' + (Math.round(f * 2) % 8 === 0 ? 'major' : 'minor');
+    t.style.left = (i / (steps - 1) * 100) + '%';
+    frag.appendChild(t);
+    if (Math.round(f * 2) % 8 === 0) {
+      var lb = document.createElement('span');
+      lb.className = 'tick-label';
+      lb.style.left = (i / (steps - 1) * 100) + '%';
+      if (i === 0) lb.style.transform = 'translateX(2px)';
+      else if (i === steps - 1) lb.style.transform = 'translateX(calc(-100% - 2px))';
+      lb.textContent = Math.round(f);
+      frag.appendChild(lb);
+    }
+  }
+  els.dialScale.appendChild(frag);
+}
+
+function needleFrac() {
+  var list = currentList();
+  if (!state.current || !list.length) return 0;
+  var idx = -1;
+  for (var i = 0; i < list.length; i++) if (list[i].url === state.current.url) { idx = i; break; }
+  if (idx < 0) return 0;
+  return list.length === 1 ? 0.5 : idx / (list.length - 1);
+}
+
+function moveNeedle(instant) {
+  var frac = needleFrac();
+  var w = els.dialWindow.clientWidth;
+  var x = 20 + frac * Math.max(0, w - 42);
+  if (instant || reducedMotion) {
+    els.needle.style.transition = 'none';
+    els.needle.style.transform = 'translateX(' + x + 'px)';
+    void els.needle.offsetWidth;
+    els.needle.style.transition = '';
+  } else {
+    els.needle.style.transform = 'translateX(' + x + 'px)';
+  }
+  var f = FREQ_MIN + frac * (FREQ_MAX - FREQ_MIN);
+  els.freqReadout.textContent = state.current ? f.toFixed(1) + ' MHz' : '--.- MHz';
+}
+
+/* ── 状态行 ───────────────────────────── */
+function setStatus(mode, text) {
+  els.statusLine.className = 'status ' + mode;
+  els.statusText.textContent = text;
+}
+
+/* ── 播放引擎 ─────────────────────────── */
+var hls = null, tuneTimer = null;
+
+function playableUrl(url) {
+  if (location.protocol === 'https:' && url.indexOf('http://') === 0) {
+    return 'https://' + url.slice(7); // 混合内容自动升级为 https
+  }
+  return url;
+}
+
+function stopStream() {
+  if (tuneTimer) { clearTimeout(tuneTimer); tuneTimer = null; }
+  if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
+  els.player.removeAttribute('src');
+  try { els.player.load(); } catch (e) {}
+}
+
+function play(station, autoplay) {
+  if (!station) return;
+  var switching = !state.current || state.current.url !== station.url;
+  state.current = station;
+  saveJSON('rx1978.last', station);
+  updateNow();
+  moveNeedle(false);
+  renderListActive();
+  updateFavBtn();
+  if (!autoplay) { setStatus('', '待机 STANDBY'); return; }
+
+  stopStream();
+  setStatus('tuning', '调谐中 TUNING…');
+  var url = playableUrl(station.url);
+  var audio = els.player;
+  audio.volume = state.volume / 100;
+
+  var isHls = /\.m3u8($|\?)/.test(url);
+  if (isHls && window.Hls && window.Hls.isSupported()) {
+    hls = new window.Hls({ maxBufferLength: 20 });
+    hls.loadSource(url);
+    hls.attachMedia(audio);
+    hls.on(window.Hls.Events.MANIFEST_PARSED, function () { startAudio(audio); });
+    hls.on(window.Hls.Events.ERROR, function (_, data) {
+      if (data && data.fatal) streamError();
+    });
+  } else {
+    audio.src = url;
+    startAudio(audio);
+  }
+  tuneTimer = setTimeout(function () {
+    if (!state.playing) streamError();
+  }, 14000);
+  updateMediaSession(station);
+}
+
+function startAudio(audio) {
+  var p = audio.play();
+  if (p && p.catch) p.catch(function (err) {
+    if (err && err.name !== 'AbortError') streamError();
+  });
+}
+
+function streamError() {
+  if (tuneTimer) { clearTimeout(tuneTimer); tuneTimer = null; }
+  state.playing = false;
+  setStatus('err', '信号中断 NO SIGNAL');
+  els.powerBtn.classList.remove('on');
+  els.powerLamp.classList.remove('on');
+  els.dialWindow.classList.remove('playing');
+  renderListActive();
+}
+
+els.player.addEventListener('playing', function () {
+  if (tuneTimer) { clearTimeout(tuneTimer); tuneTimer = null; }
+  state.playing = true;
+  setStatus('live', '直播 ON AIR');
+  els.powerBtn.classList.add('on');
+  els.powerLamp.classList.add('on');
+  els.dialWindow.classList.add('playing');
+  renderListActive();
+  vuKick();
+});
+els.player.addEventListener('pause', function () {
+  state.playing = false;
+  setStatus('', '待机 STANDBY');
+  els.powerBtn.classList.remove('on');
+  els.powerLamp.classList.remove('on');
+  els.dialWindow.classList.remove('playing');
+  renderListActive();
+});
+els.player.addEventListener('error', function () {
+  if (els.player.src || hls) streamError();
+});
+
+function updateMediaSession(s) {
+  if (!('mediaSession' in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: s.name,
+      artist: (s.country || '') + (s.tags && s.tags.length ? ' · ' + s.tags.join(' / ') : ''),
+      album: '复古收音机 RX-1978'
+    });
+    navigator.mediaSession.setActionHandler('previoustrack', function () { stepStation(-1); });
+    navigator.mediaSession.setActionHandler('nexttrack', function () { stepStation(1); });
+  } catch (e) {}
+}
+
+function stepStation(dir) {
+  var list = currentList();
+  if (!list.length) return;
+  var idx = 0;
+  if (state.current) {
+    for (var i = 0; i < list.length; i++) if (list[i].url === state.current.url) { idx = i; break; }
+    idx = (idx + dir + list.length) % list.length;
+  }
+  play(list[idx], true);
+}
+
+/* ── 当前信息 / 收藏 ──────────────────── */
+function updateNow() {
+  var s = state.current;
+  if (!s) {
+    els.nowName.textContent = '尚未选台';
+    els.nowSub.textContent = '从下方列表挑选一个电台，或按电源键收听上次节目';
+    return;
+  }
+  els.nowName.textContent = s.name;
+  var bits = [];
+  if (s.country) bits.push(s.country);
+  if (s.tags && s.tags.length) bits.push(s.tags.join(' · '));
+  if (s.codec) bits.push(s.codec + (s.bitrate ? ' ' + s.bitrate + 'k' : ''));
+  els.nowSub.textContent = bits.join(' ｜ ') || '在线电台';
+}
+
+function isFav(url) {
+  return state.favs.some(function (f) { return f.url === url; });
+}
+function updateFavBtn() {
+  var active = state.current && isFav(state.current.url);
+  els.favBtn.classList.toggle('active', !!active);
+  els.favBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  var path = els.favBtn.querySelector('path');
+  if (path) path.setAttribute('fill', active ? 'currentColor' : 'none');
+}
+function toggleFav() {
+  var s = state.current;
+  if (!s) return;
+  if (isFav(s.url)) {
+    state.favs = state.favs.filter(function (f) { return f.url !== s.url; });
+  } else {
+    state.favs.unshift({ name: s.name, url: s.url, cc: s.cc || '', country: s.country || '在线搜索',
+      grp: s.grp || '', tags: s.tags || [], codec: s.codec || '', bitrate: s.bitrate || 0 });
+  }
+  saveJSON('rx1978.favs', state.favs);
+  updateFavBtn();
+  if (state.group === '收藏') renderAll();
+}
+
+/* ── 渲染：分组 / 国家 / 列表 ─────────── */
+function renderGroups() {
+  els.groupTabs.innerHTML = '';
+  GROUPS.forEach(function (g) {
+    if (g === '收藏' && !state.favs.length && state.group !== '收藏') { /* 仍显示，便于发现 */ }
+    var b = document.createElement('button');
+    b.className = 'group-tab' + (state.group === g ? ' active' : '');
+    b.textContent = g === '收藏' ? '★ 收藏' : g;
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', state.group === g ? 'true' : 'false');
+    b.addEventListener('click', function () {
+      state.group = g; state.cc = null; renderAll();
+    });
+    els.groupTabs.appendChild(b);
+  });
+}
+
+function renderChips() {
+  els.countryChips.innerHTML = '';
+  if (state.group === '收藏') return;
+  var countries = DB.countries.filter(function (c) {
+    return state.group === '全部' || c.grp === state.group;
+  });
+  var all = document.createElement('button');
+  all.className = 'chip' + (!state.cc ? ' active' : '');
+  all.innerHTML = '全部地区';
+  all.addEventListener('click', function () { state.cc = null; renderAll(); });
+  els.countryChips.appendChild(all);
+  countries.forEach(function (c) {
+    if (!c.n) return;
+    var b = document.createElement('button');
+    b.className = 'chip' + (state.cc === c.cc ? ' active' : '');
+    var name = document.createElement('span'); name.textContent = c.zh;
+    var n = document.createElement('span'); n.className = 'n'; n.textContent = c.n;
+    b.appendChild(name); b.appendChild(n);
+    b.addEventListener('click', function () { state.cc = c.cc; renderAll(); });
+    els.countryChips.appendChild(b);
+  });
+}
+
+function renderList() {
+  var list = currentList();
+  els.stationList.innerHTML = '';
+  if (!list.length) {
+    var d = document.createElement('div');
+    d.className = 'empty';
+    d.textContent = state.group === '收藏'
+      ? '还没有收藏 —— 播放电台后点面板上的星标即可收藏'
+      : '该地区暂无电台';
+    els.stationList.appendChild(d);
+    return;
+  }
+  var frag = document.createDocumentFragment();
+  list.forEach(function (s, i) {
+    frag.appendChild(buildRow(s, i));
+  });
+  els.stationList.appendChild(frag);
+  renderListActive();
+}
+
+function buildRow(s, i) {
+  var b = document.createElement('button');
+  b.className = 'row' + (s.curated ? ' curated' : '');
+  b.style.setProperty('--i', Math.min(i, 22));
+  b.dataset.url = s.url;
+
+  var idx = document.createElement('span');
+  idx.className = 'row-idx';
+  idx.textContent = String(i + 1).padStart(2, '0');
+
+  var main = document.createElement('span');
+  main.className = 'row-main';
+  var name = document.createElement('span');
+  name.className = 'row-name'; name.textContent = s.name;
+  var tags = document.createElement('span');
+  tags.className = 'row-tags';
+  var tb = [];
+  if (s.tags && s.tags.length) tb.push(s.tags.join(' · '));
+  if (s.codec) tb.push(s.codec + (s.bitrate ? ' ' + s.bitrate + 'k' : ''));
+  tags.textContent = tb.join(' ｜ ') || '在线电台';
+  main.appendChild(name); main.appendChild(tags);
+
+  var side = document.createElement('span');
+  side.className = 'row-side';
+  var eq = document.createElement('span');
+  eq.className = 'row-eq';
+  eq.innerHTML = '<i></i><i></i><i></i>';
+  var cc = document.createElement('span');
+  cc.className = 'row-cc';
+  cc.textContent = s.country || '';
+  side.appendChild(eq); side.appendChild(cc);
+
+  b.appendChild(idx); b.appendChild(main); b.appendChild(side);
+  b.addEventListener('click', function () { play(s, true); });
+  return b;
+}
+
+function renderListActive() {
+  var rows = els.stationList.querySelectorAll('.row');
+  rows.forEach(function (r) {
+    var active = state.current && r.dataset.url === state.current.url;
+    r.classList.toggle('playing', !!(active && state.playing));
+    r.classList.toggle('current', !!active);
+  });
+}
+
+function renderAll() {
+  renderGroups();
+  renderChips();
+  renderList();
+  moveNeedle(true);
+}
+
+/* ── 电平表（合成视觉效果）───────────── */
+var vuCtx = els.vu.getContext('2d');
+var bars = [], vuRunning = false;
+for (var bi = 0; bi < 26; bi++) bars.push(0);
+
+function vuResize() {
+  var dpr = window.devicePixelRatio || 1;
+  var r = els.vu.getBoundingClientRect();
+  els.vu.width = Math.round(r.width * dpr);
+  els.vu.height = Math.round(r.height * dpr);
+  vuCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function vuKick() {
+  if (vuRunning || reducedMotion) { vuDrawStatic(); return; }
+  vuRunning = true;
+  requestAnimationFrame(vuFrame);
+}
+
+function vuFrame() {
+  var w = els.vu.clientWidth, h = els.vu.clientHeight;
+  vuCtx.clearRect(0, 0, w, h);
+  var n = bars.length, gap = 3, bw = (w - gap * (n - 1)) / n;
+  var t = performance.now() / 1000;
+  for (var i = 0; i < n; i++) {
+    var target = 0;
+    if (state.playing) {
+      target = 0.18 + 0.72 * Math.abs(Math.sin(t * 2.1 + i * 0.9) * Math.sin(t * 3.7 + i * 1.7));
+      target *= 0.55 + 0.45 * Math.sin(i * 0.5 + t * 1.3);
+      target = Math.max(0.06, Math.min(1, target + (Math.random() - 0.5) * 0.12));
+    }
+    bars[i] += (target - bars[i]) * (state.playing ? 0.35 : 0.08);
+    var bh = Math.max(1.5, bars[i] * (h - 8));
+    var x = i * (bw + gap), y = h - 4 - bh;
+    var g = vuCtx.createLinearGradient(0, y, 0, h);
+    g.addColorStop(0, 'rgba(255,190,110,' + (0.25 + bars[i] * 0.75) + ')');
+    g.addColorStop(1, 'rgba(205,123,31,' + (0.2 + bars[i] * 0.6) + ')');
+    vuCtx.fillStyle = g;
+    vuCtx.fillRect(x, y, bw, bh);
+  }
+  if (state.playing || bars.some(function (v) { return v > 0.02; })) {
+    requestAnimationFrame(vuFrame);
+  } else {
+    vuRunning = false;
+  }
+}
+
+function vuDrawStatic() {
+  var w = els.vu.clientWidth, h = els.vu.clientHeight;
+  vuCtx.clearRect(0, 0, w, h);
+  var n = bars.length, gap = 3, bw = (w - gap * (n - 1)) / n;
+  vuCtx.fillStyle = 'rgba(255,158,64,.18)';
+  for (var i = 0; i < n; i++) vuCtx.fillRect(i * (bw + gap), h - 6, bw, 2);
+}
+
+/* ── 搜索 ─────────────────────────────── */
+var RB_HOSTS = ['https://de1.api.radio-browser.info', 'https://nl1.api.radio-browser.info', 'https://at1.api.radio-browser.info'];
+var searchAbort = null, searchDebounce = null;
+
+function openSearch() {
+  els.searchOverlay.hidden = false;
+  renderSearchHint('输入台名、国家、语言或类型，例如 “爵士” “NHK” “法国”…');
+  setTimeout(function () { els.searchInput.focus(); }, 30);
+}
+function closeSearch() {
+  els.searchOverlay.hidden = true;
+  els.searchInput.value = '';
+  if (searchAbort) searchAbort.abort();
+  els.searchBtn.focus();
+}
+function renderSearchHint(text) {
+  els.searchResults.innerHTML = '<div class="search-hint">' + text + '</div>';
+}
+
+function localSearch(q) {
+  var ql = q.toLowerCase();
+  var out = [];
+  for (var i = 0; i < DB.stations.length && out.length < 20; i++) {
+    var s = DB.stations[i];
+    var hay = (s.name + ' ' + s.country + ' ' + (s.tags || []).join(' ')).toLowerCase();
+    if (hay.indexOf(ql) >= 0) out.push(s);
+  }
+  return out;
+}
+
+function onlineSearch(q) {
+  if (searchAbort) searchAbort.abort();
+  searchAbort = new AbortController();
+  var signal = searchAbort.signal;
+  var path = '/json/stations/search?name=' + encodeURIComponent(q) +
+    '&limit=15&hidebroken=true&order=votes&reverse=true';
+  var attempt = function (hi) {
+    if (hi >= RB_HOSTS.length) return Promise.resolve([]);
+    return fetch(RB_HOSTS[hi] + path, { signal: signal })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .catch(function (e) {
+        if (e && e.name === 'AbortError') throw e;
+        return attempt(hi + 1);
+      });
+  };
+  return attempt(0);
+}
+
+function runSearch() {
+  var q = els.searchInput.value.trim();
+  if (!q) { renderSearchHint('输入台名、国家、语言或类型，例如 “爵士” “NHK” “法国”…'); return; }
+  var local = localSearch(q);
+  els.searchResults.innerHTML = '';
+  if (local.length) {
+    var lb = document.createElement('div');
+    lb.className = 'sec-label'; lb.textContent = '本机曲库';
+    els.searchResults.appendChild(lb);
+    local.forEach(function (s, i) { els.searchResults.appendChild(buildRow(s, i)); });
+  }
+  if (q.length >= 2) {
+    var ld = document.createElement('div');
+    ld.className = 'sec-label'; ld.textContent = '在线检索全球电台…';
+    els.searchResults.appendChild(ld);
+    onlineSearch(q).then(function (rows) {
+      ld.textContent = rows.length ? '在线结果（Radio Browser）' : '在线检索无结果';
+      rows.forEach(function (r, i) {
+        var s = {
+          name: (r.name || '').trim() || '未命名电台',
+          url: r.url_resolved || r.url,
+          cc: r.countrycode || '', country: r.country || r.countrycode || '',
+          tags: (r.tags || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean).slice(0, 2),
+          codec: r.codec || '', bitrate: r.bitrate || 0
+        };
+        if (!s.url) return;
+        els.searchResults.appendChild(buildRow(s, i));
+      });
+    }).catch(function (e) {
+      if (!e || e.name !== 'AbortError') ld.textContent = '在线检索失败（请检查网络）';
+    });
+  }
+  if (!local.length && q.length < 2) renderSearchHint('本机曲库中无匹配，继续输入可在线检索全球电台');
+}
+
+/* ── 事件绑定 ─────────────────────────── */
+els.powerBtn.addEventListener('click', function () {
+  if (state.playing) {
+    els.player.pause();
+  } else if (state.current) {
+    play(state.current, true);
+  } else {
+    var list = currentList();
+    if (list.length) play(list[0], true);
+  }
+});
+els.prevBtn.addEventListener('click', function () { stepStation(-1); });
+els.nextBtn.addEventListener('click', function () { stepStation(1); });
+els.favBtn.addEventListener('click', toggleFav);
+
+els.vol.value = state.volume;
+els.vol.style.setProperty('--fill', state.volume + '%');
+els.player.volume = state.volume / 100;
+els.vol.addEventListener('input', function () {
+  state.volume = +els.vol.value;
+  els.vol.style.setProperty('--fill', state.volume + '%');
+  els.player.volume = state.volume / 100;
+  saveJSON('rx1978.volume', state.volume);
+});
+
+els.searchBtn.addEventListener('click', openSearch);
+els.searchClose.addEventListener('click', closeSearch);
+els.searchOverlay.addEventListener('click', function (e) {
+  if (e.target === els.searchOverlay) closeSearch();
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && !els.searchOverlay.hidden) closeSearch();
+  var typing = /INPUT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName || '');
+  if (typing || !els.searchOverlay.hidden) return;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); stepStation(-1); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); stepStation(1); }
+});
+els.searchInput.addEventListener('input', function () {
+  if (searchDebounce) clearTimeout(searchDebounce);
+  searchDebounce = setTimeout(runSearch, 320);
+});
+
+window.addEventListener('resize', function () { moveNeedle(true); vuResize(); vuDrawStatic(); });
+
+/* ── 初始化 ───────────────────────────── */
+buildScale();
+els.dbBadge.textContent = DB.stations.length + ' 台 · ' + DB.countries.length + ' 个国家/地区';
+els.footCount.textContent = DB.stations.length;
+var last = loadJSON('rx1978.last', null);
+if (last && last.url) { state.current = last; updateNow(); }
+renderAll();
+updateFavBtn();
+vuResize();
+vuDrawStatic();
+
+/* ── Service Worker（PWA）────────────── */
+if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  });
+}
+})();
