@@ -289,6 +289,22 @@ svg{display:block}
 
 /* ── 安装引导 ─────────────────────────── */
 .foot-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tip{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 16px;background:var(--panel-2)}
+.tip-title{margin:0 0 8px;font:500 11px/1 var(--font-mono);letter-spacing:.12em;color:var(--brass);text-transform:uppercase}
+.tip-qr{display:flex;justify-content:center;padding:4px 0}
+.tip-qr img{width:180px;height:180px;border-radius:8px;background:#fff;padding:8px}
+.tip-note{margin:0;font:400 12px/1.7 var(--font-display);color:var(--muted)}
+.sup-label{display:block;margin:0 0 12px;font:400 12px/1.6 var(--font-display);color:var(--muted)}
+.sup-input{display:block;width:100%;margin-top:6px;padding:10px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);color:var(--text);font:400 13px/1.4 var(--font-display);-webkit-appearance:none;appearance:none}
+.sup-input:focus{outline:none;border-color:var(--amber-deep)}
+.sup-field{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;min-width:0}
+.sup-field legend{padding:0 4px;font:400 12px/1.6 var(--font-display);color:var(--muted)}
+.sup-check{display:block;font:400 13px/1.9 var(--font-display);color:var(--text)}
+.sup-check input{accent-color:var(--amber);margin-right:6px}
+.sup-submit{display:block;width:100%;padding:14px;border:none;border-radius:10px;background:var(--amber);color:#1A1206;font:600 14px/1 var(--font-display);letter-spacing:.04em;cursor:pointer}
+.sup-submit:hover{background:#FFB05C}
+.sup-submit[disabled]{opacity:.55;cursor:default}
+.sup-ok{margin:12px 0 0;font:400 12px/1.7 var(--font-display);color:var(--ok)}
 .foot-btn{display:inline-block;font:500 11px/1 var(--font-mono);letter-spacing:.08em;color:var(--muted);
   border:1px solid var(--line);border-radius:6px;padding:9px 12px;text-decoration:none;transition:all .2s var(--ease)}
 .foot-btn:hover{color:var(--amber);border-color:var(--amber-deep)}
@@ -472,6 +488,7 @@ window.addEventListener('appinstalled', function () {
     内置 <span id="footCount"></span> 个精选电台 · 电台数据来自 <a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a> 开放社区库，音频流由各电台提供 · 搜索可在线检索全球 4 万余个电台
     <div class="foot-actions">
       <button class="foot-btn" id="iosGuideBtn" type="button">一键安装到桌面</button>
+      <button class="foot-btn" id="supportBtn" type="button">支持这个电台</button>
     </div>
   </footer>
 </div>
@@ -519,6 +536,53 @@ window.addEventListener('appinstalled', function () {
       </div>
     </div>
   </div>
+
+<div class="overlay" id="supportModal" role="dialog" aria-modal="true" aria-label="支持与高级版" hidden>
+  <div class="overlay-panel">
+    <div class="overlay-head">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9z"/></svg>
+      <strong style="flex:1;font:500 15px/1.3 var(--font-display);letter-spacing:.02em">支持这个电台</strong>
+      <button class="overlay-close" id="supportClose" type="button">关闭</button>
+    </div>
+    <div class="guide">
+      <p class="guide-lead">这个电台一直<b>免费、无广告、不用登录</b>。音频流由各电台免费提供，我只承担一点托管费用。想让它继续更新，可以打赏，或者直接告诉我你想要什么功能。</p>
+
+      <div class="tip">
+        <p class="tip-title">打赏支持</p>
+        <div class="tip-qr" id="tipQrWrap" hidden><img id="tipQr" alt="打赏收款码"></div>
+        <p class="tip-note" id="tipNote">打赏通道准备中（微信 / 支付宝收款码）。先登记下面这张表，开通后我会通知你。</p>
+      </div>
+
+      <form class="sup-form" id="supportForm" name="radio-support" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+        <input type="hidden" name="form-name" value="radio-support">
+        <p hidden><label>不要填写 <input name="bot-field"></label></p>
+        <label class="sup-label">联系方式（邮箱或微信号，方便通知你）
+          <input class="sup-input" type="text" name="contact" required placeholder="you@example.com">
+        </label>
+        <label class="sup-label">如果要收费，你能接受哪种
+          <select class="sup-input" name="price">
+            <option>保持免费，愿意随手打赏</option>
+            <option>6 元/月 订阅</option>
+            <option>12 元/月 订阅</option>
+            <option>30 元 一次买断</option>
+            <option>先看看，不付费</option>
+          </select>
+        </label>
+        <fieldset class="sup-field">
+          <legend>最想要的功能（可多选）</legend>
+          <label class="sup-check"><input type="checkbox" name="want" value="录音回放"> 录音回放</label>
+          <label class="sup-check"><input type="checkbox" name="want" value="定时"> 定时开机 / 睡眠定时</label>
+          <label class="sup-check"><input type="checkbox" name="want" value="自定义电台"> 自己添加电台地址</label>
+          <label class="sup-check"><input type="checkbox" name="want" value="音质"> 更高音质 / 音效</label>
+          <label class="sup-check"><input type="checkbox" name="want" value="小组件"> 手机桌面小组件</label>
+          <label class="sup-check"><input type="checkbox" name="want" value="更多列表"> 更多主题电台列表</label>
+        </fieldset>
+        <button class="sup-submit" id="supportSubmit" type="submit">提交</button>
+        <p class="sup-ok" id="supportOk" hidden>收到了，谢谢。有结果我第一时间通知你。</p>
+      </form>
+    </div>
+  </div>
+</div>
 
 <div class="overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="搜索电台" hidden>
   <div class="overlay-panel">

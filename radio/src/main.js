@@ -31,7 +31,9 @@ var els = {};
 ['dbBadge','footCount','dialWindow','dialScale','needle','freqReadout','statusLine','statusText',
  'nowName','nowSub','vu','powerBtn','powerLamp','prevBtn','nextBtn','vol','favBtn',
  'groupTabs','countryChips','stationList','searchBtn','searchOverlay','searchInput',
- 'searchClose','searchResults','player','iosGuideBtn','iosGuide','iosGuideClose'].forEach(function (id) {
+ 'searchClose','searchResults','player','iosGuideBtn','iosGuide','iosGuideClose',
+ 'supportBtn','supportModal','supportClose','supportForm','supportSubmit','supportOk',
+ 'tipQrWrap','tipQr','tipNote'].forEach(function (id) {
   els[id] = document.getElementById(id);
 });
 
@@ -737,12 +739,59 @@ function iosInstallHint() {
 
 els.searchBtn.addEventListener('click', openSearch);
 els.searchClose.addEventListener('click', closeSearch);
+function openSupport() {
+  if (els.supportModal) els.supportModal.hidden = false;
+}
+function closeSupport() {
+  if (els.supportModal) els.supportModal.hidden = true;
+}
+if (els.supportBtn) els.supportBtn.addEventListener('click', openSupport);
+if (els.supportClose) els.supportClose.addEventListener('click', closeSupport);
+if (els.supportModal) {
+  els.supportModal.addEventListener('click', function (e) {
+    if (e.target === els.supportModal) closeSupport();
+  });
+}
+/* 打赏收款码：图片存在才显示，不存在就保持“准备中”的说明 */
+(function () {
+  var img = els.tipQr;
+  if (!img) return;
+  img.addEventListener('load', function () {
+    if (img.naturalWidth < 40) return;
+    if (els.tipQrWrap) els.tipQrWrap.hidden = false;
+    if (els.tipNote) els.tipNote.hidden = true;
+  });
+  img.src = 'icons/tip-qr.png';
+})();
+/* 高级版意向登记：走 Netlify Forms，不刷新页面 */
+if (els.supportForm) els.supportForm.addEventListener('submit', function (e) {
+  e.preventDefault();
+  var form = this, btn = els.supportSubmit;
+  if (btn) { btn.disabled = true; btn.textContent = '提交中…'; }
+  var body = new URLSearchParams(new FormData(form)).toString();
+  fetch(location.pathname, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: body
+  }).then(function (res) {
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    form.querySelectorAll('input:not([type=hidden]),select,textarea').forEach(function (f) {
+      if (f.type === 'checkbox') f.checked = false; else if (f.name !== 'bot-field') f.value = '';
+    });
+    if (btn) btn.hidden = true;
+    if (els.supportOk) els.supportOk.hidden = false;
+  }).catch(function () {
+    if (btn) { btn.disabled = false; btn.textContent = '提交失败，请再点一次'; }
+  });
+});
+
 els.searchOverlay.addEventListener('click', function (e) {
   if (e.target === els.searchOverlay) closeSearch();
 });
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape' && !els.searchOverlay.hidden) closeSearch();
   if (e.key === 'Escape' && els.iosGuide && !els.iosGuide.hidden) closeGuide();
+  if (e.key === 'Escape' && els.supportModal && !els.supportModal.hidden) closeSupport();
   var typing = /INPUT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName || '');
   if (typing || !els.searchOverlay.hidden) return;
   if (e.key === 'ArrowLeft') { e.preventDefault(); stepStation(-1); }
