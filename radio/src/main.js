@@ -617,11 +617,20 @@ window.addEventListener('resize', function () { moveNeedle(true); vuResize(); vu
       document.body.appendChild(s);
     }
 
+    /* 数据延后到首帧之后加载；三条路径互为兜底（后台标签页里 rAF 会被节流） */
+    var dataStarted = false;
     function start() {
-      setTimeout(function () { loadStations(bootData); }, 0);
+      if (dataStarted) return;
+      dataStarted = true;
+      loadStations(bootData);
     }
-    if (window.requestAnimationFrame) requestAnimationFrame(function () { requestAnimationFrame(start); });
-    else setTimeout(start, 50);
+    setTimeout(function () { setTimeout(start, 0); }, 60);
+    if (window.requestAnimationFrame) {
+      requestAnimationFrame(function () { requestAnimationFrame(start); });
+    }
+    if (window.requestIdleCallback) {
+      window.requestIdleCallback(start, { timeout: 1200 });
+    }
 
 /* ── Service Worker（PWA）────────────── */
 if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
