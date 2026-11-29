@@ -292,6 +292,7 @@ svg{display:block}
 .tip{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 16px;background:var(--panel-2)}
 .tip-title{margin:0 0 8px;font:500 11px/1 var(--font-mono);letter-spacing:.12em;color:var(--brass);text-transform:uppercase}
 .tip-qr{display:flex;justify-content:center;padding:4px 0}
+.tip-qr[hidden]{display:none}
 .tip-qr img{width:180px;height:180px;border-radius:8px;background:#fff;padding:8px}
 .tip-note{margin:0;font:400 12px/1.7 var(--font-display);color:var(--muted)}
 .sup-label{display:block;margin:0 0 12px;font:400 12px/1.6 var(--font-display);color:var(--muted)}
@@ -384,6 +385,7 @@ svg{display:block}
   .row{animation:none}
   .needle{transition:none}
 }
+[hidden]{display:none!important}
 </style>
 <script>
 /* 尽早捕获安装事件，供 Footer 的「一键安装」使用 */
