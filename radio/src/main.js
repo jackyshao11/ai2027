@@ -97,7 +97,23 @@ function setStatus(mode, text) {
 /* ── 播放引擎 ─────────────────────────── */
 var hls = null, tuneTimer = null;
 
-function playableUrl(url) {
+    var hlsLoading = null;
+    function ensureHls(cb) {
+      if (window.Hls) { cb(); return; }
+      if (!hlsLoading) {
+        hlsLoading = new Promise(function (resolve, reject) {
+          var s = document.createElement('script');
+          s.src = './src/vendor/hls.min.js';
+          s.async = true;
+          s.onload = resolve;
+          s.onerror = reject;
+          document.head.appendChild(s);
+        });
+      }
+      hlsLoading.then(cb, function () { hlsLoading = null; cb(); });
+    }
+
+    function playableUrl(url) {
   if (location.protocol === 'https:' && url.indexOf('http://') === 0) {
     return 'https://' + url.slice(7); // 混合内容自动升级为 https
   }
@@ -128,8 +144,13 @@ function play(station, autoplay) {
   var audio = els.player;
   audio.volume = state.volume / 100;
 
-  var isHls = /\.m3u8($|\?)/.test(url);
-  if (isHls && window.Hls && window.Hls.isSupported()) {
+      var isHls = /\.m3u8($|\?)/.test(url);
+      if (isHls && !window.Hls) {
+        // HLS 引擎按需加载（404KB），不进入首屏关键路径
+        ensureHls(function () { if (state.current === station) play(station, true); });
+        return;
+      }
+      if (isHls && window.Hls && window.Hls.isSupported()) {
     hls = new window.Hls({ maxBufferLength: 20 });
     hls.loadSource(url);
     hls.attachMedia(audio);
