@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 
-var DB = window.STATION_DB || { countries: [], stations: [] };
+var DB = { countries: [], stations: [] }; // 电台数据首帧后异步注入
 var GROUPS = ['全部', '收藏', '亚洲', '欧洲', '美洲', '大洋洲', '非洲与中东'];
 var FREQ_MIN = 87.5, FREQ_MAX = 108.0;
 var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -311,10 +311,15 @@ function renderChips() {
   });
 }
 
-function renderList() {
-  var list = currentList();
-  els.stationList.innerHTML = '';
-  if (!list.length) {
+    function schedule(fn) {
+      if (window.requestIdleCallback) window.requestIdleCallback(fn, { timeout: 200 });
+      else setTimeout(fn, 1);
+    }
+
+    function renderList() {
+      var list = currentList();
+      els.stationList.innerHTML = '';
+      if (!list.length) {
     var d = document.createElement('div');
     d.className = 'empty';
     d.textContent = state.group === '收藏'
@@ -323,13 +328,18 @@ function renderList() {
     els.stationList.appendChild(d);
     return;
   }
-  var frag = document.createDocumentFragment();
-  list.forEach(function (s, i) {
-    frag.appendChild(buildRow(s, i));
-  });
-  els.stationList.appendChild(frag);
-  renderListActive();
-}
+      // 分片渲染：先出 40 条，余下在浏览器空闲时追加，避免长任务卡住首屏
+      var i = 0, n = list.length;
+      function step() {
+        var lim = Math.min(i + 40, n);
+        var frag = document.createDocumentFragment();
+        for (; i < lim; i++) frag.appendChild(buildRow(list[i], i));
+        els.stationList.appendChild(frag);
+        if (i < n) schedule(step);
+        else renderListActive();
+      }
+      step();
+    }
 
 function buildRow(s, i) {
   var b = document.createElement('button');
@@ -567,15 +577,41 @@ els.searchInput.addEventListener('input', function () {
 window.addEventListener('resize', function () { moveNeedle(true); vuResize(); vuDrawStatic(); });
 
 /* ── 初始化 ───────────────────────────── */
-buildScale();
-els.dbBadge.textContent = DB.stations.length + ' 台 · ' + DB.countries.length + ' 个国家/地区';
-els.footCount.textContent = DB.stations.length;
-var last = loadJSON('rx1978.last', null);
-if (last && last.url) { state.current = last; updateNow(); }
-renderAll();
-updateFavBtn();
-vuResize();
-vuDrawStatic();
+    function bootData() {
+      DB = window.STATION_DB || { countries: [], stations: [] };
+      els.dbBadge.textContent = DB.stations.length + ' 台 · ' + DB.countries.length + ' 个国家/地区';
+      els.footCount.textContent = DB.stations.length;
+      renderAll();
+      renderListActive();
+    }
+
+    // 外壳先渲染，电台数据在首帧之后异步加载（不阻塞首屏）
+    buildScale();
+    renderGroups();
+    updateFavBtn();
+    vuResize();
+    vuDrawStatic();
+    moveNeedle(true);
+    var last = loadJSON('rx1978.last', null);
+    if (last && last.url) { state.current = last; updateNow(); }
+
+    function loadStations(next) {
+      if (window.STATION_DB) { next(); return; }
+      var s = document.createElement('script');
+      s.src = './src/stations.js';
+      s.async = true;
+      s.onload = next;
+      s.onerror = function () {
+        els.stationList.innerHTML = '<div class="empty">电台列表加载失败，请检查网络后刷新</div>';
+      };
+      document.body.appendChild(s);
+    }
+
+    function start() {
+      setTimeout(function () { loadStations(bootData); }, 0);
+    }
+    if (window.requestAnimationFrame) requestAnimationFrame(function () { requestAnimationFrame(start); });
+    else setTimeout(start, 50);
 
 /* ── Service Worker（PWA）────────────── */
 if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {

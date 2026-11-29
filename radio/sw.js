@@ -1,16 +1,15 @@
 /* 复古收音机 RX-1978 — Service Worker */
-var VERSION = 'rx1978-v3';
+var VERSION = 'rx1978-v4';
 var SHELL = [
   './',
   './index.html',
   './src/main.js',
-  './src/stations.js',
+
 
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/icon-512-maskable.png',
-  './fonts/fonts.css'
+      './icons/icon-512-maskable.png'
 ];
 
 self.addEventListener('install', function (e) {
