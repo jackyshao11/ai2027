@@ -35,7 +35,8 @@ var els = {};
  'supportBtn','supportModal','supportClose','supportForm','supportSubmit','supportOk',
      'tipQrWrap','tipQr','tipNote',
      'lockModal','lockClose','lockQrWrap','lockQr','lockPayNote','lockDev','lockCopy',
-     'lockInput','lockApply','lockMsg','trialText','trialBar'].forEach(function (id) {
+     'lockInput','lockApply','lockMsg','trialText','trialBar',
+     'lockClaim','lockManualToggle','lockManualRow'].forEach(function (id) {
   els[id] = document.getElementById(id);
 });
 
@@ -817,7 +818,7 @@ var PAY = {
   price: '4.99',             // 价格（元）
   days: 30,                  // 解锁后可用天数
   qr: './icons/pay-qr.png',  // 收款码图片，文件不存在时自动隐藏
-  note: '微信 / 支付宝扫码付 ¥4.99，备注写上设备码；付完把设备码发给作者，回你解锁码。'
+  note: '微信或支付宝扫码付 ¥4.99。付完回到本页点下面的按钮，作者确认后自动开通，不用输任何码。'
 };
 
 var pay = {
@@ -888,8 +889,18 @@ function updateTrialUI() {
 function openLock() {
   if (!els.lockModal) return;
   els.lockDev.textContent = deviceCode();
+  els.lockMsg.classList.remove('ok');
   els.lockMsg.textContent = '';
-  els.lockInput.value = '';
+  if (els.lockInput) els.lockInput.value = '';
+  if (els.lockManualRow) els.lockManualRow.hidden = true;
+  if (els.lockClaim) {
+    var claimed = loadJSON('rx1978.claim', 0) || 0;
+    var recent = claimed && Date.now() - claimed < 3 * 86400000;
+    els.lockClaim.disabled = !!recent;
+    els.lockClaim.textContent = recent ? '等待作者开通…' : '我已付款，开通这台设备';
+    els.lockClaim.classList.toggle('ok', !!recent);
+    if (recent) setWaiting();
+  }
   els.lockModal.hidden = false;
 }
 function closeLock() {
@@ -935,6 +946,77 @@ function applyUnlockCode() {
   }
 }
 
+/* ── 服务端解锁：付过钱的设备刷新即进 ── */
+var API = '/api/unlock';
+var payPoll = null;
+
+function apiGrant(until) {
+  if (!until || until <= pay.until) return;
+  pay.until = until;
+  savePay();
+  updateTrialUI();
+  closeLock();
+  if (els.lockMsg) els.lockMsg.textContent = '';
+}
+
+function apiCheck() {
+  var dev = deviceCode();
+  return fetch(API + '?dev=' + encodeURIComponent(dev) + '&t=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) {
+      if (d && d.unlocked && d.until) apiGrant(d.until);
+      return d;
+    })
+    .catch(function () { return null; });
+}
+
+function startPoll() {
+  if (payPoll) return;
+  payPoll = setInterval(function () {
+    if (!els.lockModal || els.lockModal.hidden) { clearInterval(payPoll); payPoll = null; return; }
+    apiCheck();
+  }, 5000);
+}
+
+function setWaiting() {
+  if (els.lockClaim) {
+    els.lockClaim.disabled = true;
+    els.lockClaim.textContent = '等待作者开通…';
+    els.lockClaim.classList.add('ok');
+  }
+  if (els.lockMsg) {
+    els.lockMsg.classList.add('ok');
+    els.lockMsg.textContent = '已收到你的付款提醒。作者确认后，这个页面会自动继续播放，不用再操作。';
+  }
+  startPoll();
+}
+
+function claimPaid() {
+  var dev = deviceCode();
+  if (els.lockClaim) { els.lockClaim.disabled = true; els.lockClaim.textContent = '正在通知…'; }
+  var ctrl = window.AbortController ? new AbortController() : null;
+  var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 12000);
+  fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'claim', dev: dev, note: navigator.userAgent.slice(0, 80) }),
+    signal: ctrl ? ctrl.signal : undefined
+  }).then(function (r) { return r.json(); }).then(function (d) {
+    clearTimeout(timer);
+    if (d && d.ok) {
+      try { localStorage.setItem('rx1978.claim', String(Date.now())); } catch (e) {}
+      setWaiting();
+    } else {
+      if (els.lockClaim) { els.lockClaim.disabled = false; els.lockClaim.textContent = '我已付款，开通这台设备'; }
+      if (els.lockMsg) els.lockMsg.textContent = '通知失败，检查网络后再点一次。';
+    }
+  }).catch(function () {
+    clearTimeout(timer);
+    if (els.lockClaim) { els.lockClaim.disabled = false; els.lockClaim.textContent = '我已付款，开通这台设备'; }
+    if (els.lockMsg) els.lockMsg.textContent = '网络不通，先复制设备码发给作者也能开通。';
+  });
+}
+
 function copyText(t) {
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t); return true; }
@@ -967,8 +1049,20 @@ function copyText(t) {
     }
   });
 
+  if (els.lockClaim) els.lockClaim.addEventListener('click', claimPaid);
+  if (els.lockManualToggle) els.lockManualToggle.addEventListener('click', function (e) {
+    e.preventDefault();
+    if (els.lockManualRow) els.lockManualRow.hidden = !els.lockManualRow.hidden;
+  });
+
+  // 已经点过"我已付款"的，刷新后继续轮询
+  var claimed = loadJSON('rx1978.claim', 0) || 0;
+  if (claimed && Date.now() - claimed < 3 * 86400000) { try { setWaiting(); } catch (e) {} }
+
   updateTrialUI();
   setInterval(payTick, 1000);
+  apiCheck();
+  setInterval(apiCheck, 60000);
   window.addEventListener('pagehide', savePay);
   document.addEventListener('visibilitychange', function () { if (document.hidden) savePay(); });
 })();

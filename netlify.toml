@@ -1,3 +1,13 @@
+# 付费解锁接口（Netlify Function + Blobs）
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/api/unlock"
+  to = "/.netlify/functions/unlock"
+  status = 200
+
 # 只影响 /radio/ 子路径，根站保持不动
 
 [[headers]]
@@ -9,6 +19,13 @@
   for = "/radio/"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
+
+# 后台页面永远拿最新
+[[headers]]
+  for = "/radio/admin.html"
+  [headers.values]
+    Cache-Control = "no-store"
+    X-Robots-Tag = "noindex, nofollow"
 
 # 脚本不带内容哈希，用 ETag 校验保证立刻拿到新版本（体积很小，304 成本可忽略）
 [[headers]]
