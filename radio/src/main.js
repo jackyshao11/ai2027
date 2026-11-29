@@ -649,7 +649,7 @@ window.addEventListener('rx-installed', function () { bip = null; syncInstallUI(
 
 function doInstall() {
   if (!bip) return false;
-  try { bip.prompt(); } catch (e) { bip = null; syncInstallUI(); return false; }
+  try { bip.prompt(); } catch (e) { syncInstallUI(); return false; }
   var p = bip.userChoice;
   bip = null;
   if (p && p.then) p.then(function () { syncInstallUI(); }, function () { syncInstallUI(); });
