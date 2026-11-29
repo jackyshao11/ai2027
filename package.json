@@ -1,0 +1,9 @@
+{
+  "name": "aigroup2027",
+  "private": true,
+  "version": "1.0.0",
+  "description": "aigroup2027.com 静态站 + RX-1978 电台付费解锁函数",
+  "dependencies": {
+    "@netlify/blobs": "^8.2.0"
+  }
+}
