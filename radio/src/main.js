@@ -152,7 +152,8 @@ function play(station, autoplay) {
   setStatus('tuning', '调谐中 TUNING…');
   var url = playableUrl(station.url);
   var audio = els.player;
-  audio.volume = state.volume / 100;
+  setAudioSession();
+  applyVolume();
 
       var isHls = /\.m3u8($|\?)/.test(url);
       if (isHls && !window.Hls) {
@@ -178,7 +179,53 @@ function play(station, autoplay) {
   updateMediaSession(station);
 }
 
+
+/* ── 音量：iOS Safari 把 audio.volume 当作只读，赋值会被忽略 ──
+   1) 能用 navigator.audioSession 时声明为 playback，硬件音量键控制"媒体音量"而不是铃声
+   2) 音量属性写不进去时，改走 Web Audio 增益，App 内的音量滑杆和硬件键就都能起作用 */
+var volWritable = (function () {
+  try {
+    var a = document.createElement('audio');
+    a.volume = 0.42;
+    return Math.abs(a.volume - 0.42) < 0.02;
+  } catch (e) { return false; }
+})();
+var audioCtx = null, gainNode = null;
+
+function setAudioSession() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+  } catch (e) {}
+}
+
+function ensureGain() {
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return false;
+  try {
+    if (!audioCtx) {
+      audioCtx = new AC();
+      var src = audioCtx.createMediaElementSource(els.player);
+      gainNode = audioCtx.createGain();
+      src.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return true;
+  } catch (e) { return false; }
+}
+
+function applyVolume() {
+  var v = Math.max(0, Math.min(1, state.volume / 100));
+  try { els.player.volume = v; } catch (e) {}
+  if (!volWritable) {
+    if (ensureGain() && gainNode) gainNode.gain.value = v * v; // 平方曲线，听感更接近旋钮
+  } else if (gainNode) {
+    gainNode.gain.value = v;
+  }
+}
+
 function startAudio(audio) {
+  setAudioSession();
   var p = audio.play();
   if (p && p.catch) p.catch(function (err) {
     if (err && err.name !== 'AbortError') streamError();
@@ -559,11 +606,11 @@ els.favBtn.addEventListener('click', toggleFav);
 
 els.vol.value = state.volume;
 els.vol.style.setProperty('--fill', state.volume + '%');
-els.player.volume = state.volume / 100;
+applyVolume();
 els.vol.addEventListener('input', function () {
   state.volume = +els.vol.value;
   els.vol.style.setProperty('--fill', state.volume + '%');
-  els.player.volume = state.volume / 100;
+  applyVolume();
   saveJSON('rx1978.volume', state.volume);
 });
 
