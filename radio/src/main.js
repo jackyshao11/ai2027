@@ -153,6 +153,7 @@ function play(station, autoplay) {
   moveNeedle(false);
   renderListActive();
   updateFavBtn();
+  notifyNativeNow(station);
   if (!autoplay) { setStatus('', '待机 STANDBY'); return; }
 
   stopStream();
@@ -426,6 +427,16 @@ els.player.addEventListener('ended', function () {
 /* 安卓 App（WebView 壳）里把"正在播放"告诉原生层，原生层据此挂前台服务：
    进程不被回收、CPU 不进深度休眠、Wi-Fi 不降压，熄屏后照样出声。
    浏览器里没有这个对象，什么也不做。 */
+/* 把电台名同步给安卓原生层，锁屏 / 通知栏上显示当前节目 */
+function notifyNativeNow(s) {
+  try {
+    if (window.RX1978 && window.RX1978.nowPlaying && s) {
+      var sub = [s.country || '', s.codec || ''].join(' ').trim() || '在线电台';
+      window.RX1978.nowPlaying(String(s.name || '复古收音机 RX-1978'), sub);
+    }
+  } catch (e) {}
+}
+
 function notifyNative(on) {
   try {
     if (window.RX1978 && window.RX1978.playStarted) {
