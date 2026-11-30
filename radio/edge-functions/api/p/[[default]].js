@@ -31,8 +31,8 @@ export default async function onRequest(context) {
   try {
     up = await fetch(target, {
       headers: {
+      // 不要带 Referer：CNR 的 CDN 见到外部 Referer 会直接回 403
         "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15",
-        "referer": "https://radio.aigroup2027.com/"
       }
     });
   } catch (e) {
