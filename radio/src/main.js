@@ -308,11 +308,16 @@ function startAudio(audio) {
   });
 }
 
-function streamError() {
-  if (tuneTimer) { clearTimeout(tuneTimer); tuneTimer = null; }
-  state.playing = false;
-  wantPlay = false;
-  setStatus('err', '信号中断 NO SIGNAL');
+    function streamError() {
+      if (tuneTimer) { clearTimeout(tuneTimer); tuneTimer = null; }
+      state.playing = false;
+      wantPlay = false;
+      // 源受限的台（境内广播，境外/跨域拿不到原流）给一句可操作的提示
+      if (state.current && state.current.note === '源受限') {
+        setStatus('err', '源受限 · 请在 Safari 或境内网络打开');
+      } else {
+        setStatus('err', '信号中断 NO SIGNAL');
+      }
   els.powerBtn.classList.remove('on');
   els.powerLamp.classList.remove('on');
       els.dialWindow.classList.remove('playing');
