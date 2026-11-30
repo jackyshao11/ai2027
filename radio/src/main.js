@@ -368,6 +368,9 @@ document.addEventListener('visibilitychange', function () {
   if (document.visibilityState === 'visible') {
     // 回到前台：多半是熄屏/切后台时连接已经被系统掐断，直接重建一次连接
     if (wantPlay && (els.player.paused || els.player.readyState < 2)) hardReconnect('visible');
+    // 页面被冻结过：目录可能没渲染完 / 锁屏元数据可能被系统丢掉，都补一遍
+    ensureList();
+    refreshMediaSession();
     return;
   }
   // 进入后台不再动音频链路：交给系统媒体管线继续解码，熄屏后也能接着出声
@@ -375,6 +378,13 @@ document.addEventListener('visibilitychange', function () {
 
 window.addEventListener('online', function () {
   if (wantPlay && els.player.paused) hardReconnect('online');
+});
+
+// bfcache 恢复（iOS 返回、锁屏解锁）不会触发 load，目录在这里补一次
+window.addEventListener('pageshow', function (e) {
+  if (!e.persisted) return;
+  ensureList();
+  refreshMediaSession();
 });
 
 /* ── 断流自愈 ──────────────────────────
@@ -464,14 +474,23 @@ function notifyNative(on) {
 function updateMediaSession(s) {
   if (!('mediaSession' in navigator)) return;
   try {
+    var meta = [];
+    if (s.country) meta.push(s.country);
+    if (s.tags && s.tags.length) meta.push(s.tags.join(' / '));
+    if (s.codec) meta.push(s.codec + (s.bitrate ? ' ' + s.bitrate + 'k' : ''));
     navigator.mediaSession.metadata = new MediaMetadata({
       title: s.name,
-      artist: (s.country || '') + (s.tags && s.tags.length ? ' · ' + s.tags.join(' / ') : ''),
-      album: '复古收音机 RX-1978'
+      artist: meta.join(' | ') || '在线电台',
+      album: '复古收音机 RX-1978',
+      artwork: [
+        { src: './icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+        { src: './icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+        { src: './icons/icon-512-maskable.png', sizes: '512x512', type: 'image/png' }
+      ]
     });
     navigator.mediaSession.setActionHandler('play', function () { if (state.current) play(state.current, true); });
     navigator.mediaSession.setActionHandler('pause', function () { wantPlay = false; els.player.pause(); });
-    navigator.mediaSession.setActionHandler('stop', function () { els.player.pause(); });
+    navigator.mediaSession.setActionHandler('stop', function () { wantPlay = false; els.player.pause(); });
     navigator.mediaSession.setActionHandler('previoustrack', function () { stepStation(-1); });
     navigator.mediaSession.setActionHandler('nexttrack', function () { stepStation(1); });
   } catch (e) {}
@@ -607,7 +626,9 @@ function renderGroups() {
     }
 
     function schedule(fn) {
-      if (window.requestIdleCallback) window.requestIdleCallback(fn, { timeout: 200 });
+      // 熄屏/后台时 requestIdleCallback 会被长时间冻结，分片渲染就会停在 40 条；
+      // 这种情况下退回 setTimeout，保证列表一定补齐。
+      if (window.requestIdleCallback && !document.hidden) window.requestIdleCallback(fn, { timeout: 200 });
       else setTimeout(fn, 1);
     }
 
@@ -687,6 +708,30 @@ function renderAll() {
   renderChips();
   renderList();
   moveNeedle(true);
+}
+
+/* ── 回到前台兜底 ──────────────────────
+   熄屏 / 切后台后系统可能冻结页面：分片渲染没跑完、注入的 stations.js 被掐断，
+   亮屏回来就只剩播放条、目录整块空白。这里只做"补"，不做无谓重建：
+   数据没回来就重新拉，条数不齐才重渲染，齐了只同步高亮。 */
+function listRowsHave() {
+  return els.stationList.querySelectorAll('.row').length;
+}
+
+function ensureList() {
+  if (!window.STATION_DB) { loadStations(bootData); return; }
+  var want = currentList().length;
+  var have = listRowsHave();
+  if (have && have >= want) { renderListActive(); return; }
+  renderAll();
+}
+
+function refreshMediaSession() {
+  if (!('mediaSession' in navigator)) return;
+  try {
+    if (state.current) updateMediaSession(state.current);
+    navigator.mediaSession.playbackState = state.playing ? 'playing' : 'paused';
+  } catch (e) {}
 }
 
 /* ── 电平表（合成视觉效果）───────────── */
@@ -1495,17 +1540,21 @@ function copyText(t) {
       renderListActive();
     }
 
-    function loadStations(next) {
-      if (window.STATION_DB) { next(); return; }
-      var s = document.createElement('script');
-      s.src = './src/stations.js';
-      s.async = true;
-      s.onload = next;
-      s.onerror = function () {
-        els.stationList.innerHTML = '<div class="empty">电台列表加载失败，请检查网络后刷新</div>';
-      };
-      document.body.appendChild(s);
-    }
+        var stationsLoading = false;
+        function loadStations(next) {
+          if (window.STATION_DB) { next(); return; }
+          if (stationsLoading) return; // 已在拉，onload 会自己渲染
+          stationsLoading = true;
+          var s = document.createElement('script');
+          s.src = './src/stations.js';
+          s.async = true;
+          s.onload = function () { stationsLoading = false; next(); };
+          s.onerror = function () {
+            stationsLoading = false;
+            els.stationList.innerHTML = '<div class="empty">电台列表加载失败，请检查网络后刷新</div>';
+          };
+          document.body.appendChild(s);
+        }
 
     /* 数据延后到首帧之后加载；三条路径互为兜底（后台标签页里 rAF 会被节流） */
     var dataStarted = false;
