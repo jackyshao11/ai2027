@@ -125,8 +125,15 @@ svg{display:block}
       background:var(--amber);padding:7px 10px;border-radius:9px;white-space:nowrap;
       box-shadow:0 0 14px -6px rgba(255,158,64,.85);
     }
-    .topbar.scrolled .sponsor-strip,
-    .sponsor-strip[hidden]{display:none}
+        /* 上滑迷你态：赞助条保留，压成一行 */
+        .topbar.scrolled .sponsor-strip{margin-top:7px;padding:6px 10px;border-radius:10px}
+        .ss-cn-sm{display:none}
+        .topbar.scrolled .sponsor-strip .ss-text{flex-direction:row;align-items:center;gap:8px;overflow:hidden}
+        .topbar.scrolled .sponsor-strip .ss-cn,
+        .topbar.scrolled .sponsor-strip .ss-en{display:none}
+        .topbar.scrolled .sponsor-strip .ss-cn-sm{display:block;font:500 11.5px/1.2 inherit;color:var(--ink);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .topbar.scrolled .sponsor-strip .ss-cta{padding:5px 8px;border-radius:7px;font-size:10px}
+        .sponsor-strip[hidden]{display:none!important}
         .mini{
           display:none;flex:1;align-items:center;justify-content:space-between;gap:12px;min-width:0;
         }
@@ -557,8 +564,9 @@ window.addEventListener('appinstalled', function () {
     </div>
     <div class="sponsor-strip" id="sponsorStrip" role="button" tabindex="0" aria-label="帮忙赞助 · Help support us">
       <span class="ss-text">
-        <span class="ss-cn">帮忙赞助，电台就一直免费</span>
-        <span class="ss-en">Support us · Help keep this radio free</span>
+            <span class="ss-cn">帮忙赞助，电台就一直免费</span>
+            <span class="ss-en">Support us · Help keep this radio free</span>
+            <span class="ss-cn-sm">帮忙赞助 · Support us</span>
       </span>
       <span class="ss-cta">赞助 ↗</span>
     </div>
