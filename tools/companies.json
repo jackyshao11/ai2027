@@ -900,5 +900,660 @@
   "founded": "2003",
   "city": "苏州",
   "logofile": null
+ },
+ {
+  "id": "",
+  "name": "阶跃星辰",
+  "logo": "",
+  "url": "https://www.stepfun.com",
+  "desc": "姜大昕创立的通用大模型公司，自研 Step 系列多模态模型，主打终端与 Agent 场景。",
+  "tags": [
+   "chat",
+   "featured"
+  ],
+  "category": "chat",
+  "founded": "2023",
+  "city": "上海",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "零一万物",
+  "logo": "",
+  "url": "https://www.lingyiwanwu.com",
+  "desc": "李开复创办，自研 Yi 系列开源模型，面向企业提供大模型一体机与行业方案。",
+  "tags": [
+   "chat"
+  ],
+  "category": "chat",
+  "founded": "2023",
+  "city": "北京",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "面壁智能",
+  "logo": "",
+  "url": "https://modelbest.cn",
+  "desc": "清华系团队，自研 MiniCPM 系列端侧小模型，主打手机与车机本地推理。",
+  "tags": [
+   "chat"
+  ],
+  "category": "chat",
+  "founded": "2022",
+  "city": "北京",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "美图公司",
+  "logo": "",
+  "url": "https://www.meitu.com",
+  "desc": "以 AI 修图与影像设计见长，推出 AI 视觉大模型 MiracleVision 及美图设计室等产品。",
+  "tags": [
+   "image",
+   "featured"
+  ],
+  "category": "aigc",
+  "founded": "2008",
+  "city": "厦门",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "万兴科技",
+  "logo": "",
+  "url": "https://www.wondershare.cn",
+  "desc": "创意软件出海代表，旗下 Filmora、万兴播爆等接入 AIGC 生成能力。",
+  "tags": [
+   "video"
+  ],
+  "category": "aigc",
+  "founded": "2003",
+  "city": "深圳",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "昆仑万维",
+  "logo": "",
+  "url": "https://www.kunlun.com",
+  "desc": "自研天工大模型与 AI 音乐产品 Mureka，布局大模型、AI 搜索与音乐生成。",
+  "tags": [
+   "chat"
+  ],
+  "category": "aigc",
+  "founded": "2008",
+  "city": "北京",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "快手",
+  "logo": "",
+  "url": "https://www.kuaishou.com",
+  "desc": "短视频平台，自研可灵 AI 视频生成模型，是国内视频生成落地最广的产品之一。",
+  "tags": [
+   "video",
+   "featured",
+   "featured"
+  ],
+  "category": "aigc",
+  "founded": "2011",
+  "city": "北京",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "美团",
+  "logo": "",
+  "url": "https://www.meituan.com",
+  "desc": "自研 LongCat 系列大模型，用于本地生活搜索、推荐与智能助手。",
+  "tags": [
+   "chat"
+  ],
+  "category": "chat",
+  "founded": "2010",
+  "city": "北京",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "三六零",
+  "logo": "",
+  "url": "https://www.360.cn",
+  "desc": "安全起家，推出 360 智脑大模型与纳米 AI 搜索，主打搜索与安全场景。",
+  "tags": [
+   "chat"
+  ],
+  "category": "chat",
+  "founded": "2005",
+  "city": "北京",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "网易",
+  "logo": "",
+  "url": "https://www.163.com",
+  "desc": "旗下网易伏羲研究 AI 与游戏、教育结合，网易有道推出子曰教育大模型。",
+  "tags": [
+   "chat"
+  ],
+  "category": "aigc",
+  "founded": "1997",
+  "city": "杭州",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "京东",
+  "logo": "",
+  "url": "https://www.jd.com",
+  "desc": "京东探索研究院自研言犀大模型与京言助手，聚焦零售与供应链智能决策。",
+  "tags": [
+   "chat"
+  ],
+  "category": "decision",
+  "founded": "1998",
+  "city": "北京",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "天数智芯",
+  "logo": "",
+  "url": "https://www.iluvatar.com",
+  "desc": "通用 GPU 芯片厂商，天垓训练卡与智铠推理卡已规模商用。",
+  "tags": [
+   "gpu"
+  ],
+  "category": "chip",
+  "founded": "2015",
+  "city": "上海",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "爱芯元智",
+  "logo": "",
+  "url": "https://www.axera-tech.com",
+  "desc": "自研 AI 视觉芯片与混合精度 NPU，主攻智能驾驶与边缘视觉。",
+  "tags": [
+   "npu"
+  ],
+  "category": "chip",
+  "founded": "2019",
+  "city": "上海",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "鲲云科技",
+  "logo": "",
+  "url": "https://www.corerain.com",
+  "desc": "数据流架构 AI 芯片 CAISA，面向视频分析与边缘推理。",
+  "tags": [
+   "npu"
+  ],
+  "category": "chip",
+  "founded": "2016",
+  "city": "深圳",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "芯原股份",
+  "logo": "",
+  "url": "https://www.verisilicon.com",
+  "desc": "半导体 IP 与芯片定制服务商，提供 NPU IP 与一站式芯片设计平台。",
+  "tags": [
+   "ip"
+  ],
+  "category": "chip",
+  "founded": "2001",
+  "city": "上海",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "无问芯穹",
+  "logo": "",
+  "url": "https://www.infini-ai.com",
+  "desc": "清华系 AI 算力公司，做大模型异构算力调度与软硬件协同优化。",
+  "tags": [
+   "infra"
+  ],
+  "category": "chip",
+  "founded": "2023",
+  "city": "北京",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "海康威视",
+  "logo": "",
+  "url": "https://www.hikvision.com",
+  "desc": "视频物联龙头，观澜大模型覆盖视觉、音频与多模态，落地安防与工业质检。",
+  "tags": [
+   "vision",
+   "featured",
+   "featured"
+  ],
+  "category": "vision",
+  "founded": "2001",
+  "city": "杭州",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "大华股份",
+  "logo": "",
+  "url": "https://www.dahuatech.com",
+  "desc": "视频监控与智慧物联厂商，星汉大模型用于城市治理与企业视觉分析。",
+  "tags": [
+   "vision"
+  ],
+  "category": "vision",
+  "founded": "2001",
+  "city": "杭州",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "云天励飞",
+  "logo": "",
+  "url": "https://www.intellif.com",
+  "desc": "自研视觉 AI 芯片与算法，主打城市治理与边缘智能，已登陆科创板。",
+  "tags": [
+   "vision"
+  ],
+  "category": "vision",
+  "founded": "2014",
+  "city": "深圳",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "汉王科技",
+  "logo": "",
+  "url": "https://www.hanvon.com",
+  "desc": "手写识别与 OCR 老牌厂商，做文本识别、电纸书与 AI 硬件。",
+  "tags": [
+   "ocr"
+  ],
+  "category": "vision",
+  "founded": "1998",
+  "city": "北京",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "合合信息",
+  "logo": "",
+  "url": "https://www.intsig.com",
+  "desc": "扫描全能王与名片全能王出品方，深耕 OCR 与文档智能。",
+  "tags": [
+   "ocr"
+  ],
+  "category": "vision",
+  "founded": "2006",
+  "city": "上海",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "出门问问",
+  "logo": "",
+  "url": "https://www.mobvoi.com",
+  "desc": "语音识别与 AI 硬件公司，做智能手表、车载语音与 AIGC 助手。",
+  "tags": [
+   "voice"
+  ],
+  "category": "audio",
+  "founded": "2012",
+  "city": "北京",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "声智科技",
+  "logo": "",
+  "url": "https://www.soundai.com",
+  "desc": "声学与语音 AI 公司，提供远场语音交互与声学感知方案。",
+  "tags": [
+   "voice"
+  ],
+  "category": "audio",
+  "founded": "2016",
+  "city": "北京",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "宇树科技",
+  "logo": "",
+  "url": "https://www.unitree.com",
+  "desc": "四足与人形机器人代表厂商，Unitree 系列机器人已批量出货。",
+  "tags": [
+   "robot",
+   "featured",
+   "featured"
+  ],
+  "category": "robotics",
+  "founded": "2016",
+  "city": "杭州",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "智元机器人",
+  "logo": "",
+  "url": "https://www.agibot.com",
+  "desc": "稚晖君参与创办，做人形机器人本体与具身智能软件，量产远征系列。",
+  "tags": [
+   "robot",
+   "featured",
+   "featured"
+  ],
+  "category": "robotics",
+  "founded": "2023",
+  "city": "上海",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "傅利叶智能",
+  "logo": "",
+  "url": "https://www.fftai.com",
+  "desc": "康复机器人与通用人形机器人厂商，推出 GR 系列人形机器人。",
+  "tags": [
+   "robot"
+  ],
+  "category": "robotics",
+  "founded": "2015",
+  "city": "上海",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "极智嘉",
+  "logo": "",
+  "url": "https://www.geekplus.com",
+  "desc": "仓储物流机器人厂商，提供货到人拣选与智能仓储方案，已在港交所上市。",
+  "tags": [
+   "robot"
+  ],
+  "category": "robotics",
+  "founded": "2015",
+  "city": "北京",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "节卡机器人",
+  "logo": "",
+  "url": "https://www.jaka.com",
+  "desc": "协作机器人厂商，产品覆盖工业装配、焊接与柔性生产线。",
+  "tags": [
+   "robot"
+  ],
+  "category": "robotics",
+  "founded": "2014",
+  "city": "上海",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "越疆科技",
+  "logo": "",
+  "url": "https://www.dobot.cn",
+  "desc": "桌面级与协作机器人厂商，Dobot 系列轻量机械臂已上市。",
+  "tags": [
+   "robot"
+  ],
+  "category": "robotics",
+  "founded": "2015",
+  "city": "深圳",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "埃夫特",
+  "logo": "",
+  "url": "https://www.efort.com.cn",
+  "desc": "工业机器人整机与核心零部件厂商，聚焦焊接、喷涂等场景。",
+  "tags": [
+   "robot"
+  ],
+  "category": "robotics",
+  "founded": "2007",
+  "city": "芜湖",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "禾赛科技",
+  "logo": "",
+  "url": "https://www.hesaitech.com",
+  "desc": "车载激光雷达龙头，为自动驾驶与机器人提供量产激光雷达。",
+  "tags": [
+   "lidar"
+  ],
+  "category": "auto",
+  "founded": "2014",
+  "city": "上海",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "速腾聚创",
+  "logo": "",
+  "url": "https://www.robosense.ai",
+  "desc": "激光雷达与感知方案厂商，面向智能驾驶量产供货。",
+  "tags": [
+   "lidar"
+  ],
+  "category": "auto",
+  "founded": "2014",
+  "city": "深圳",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "小鹏汽车",
+  "logo": "",
+  "url": "https://www.xiaopeng.com",
+  "desc": "新势力车企，自研端到端智驾与图灵 AI 芯片，城市智驾落地较早。",
+  "tags": [
+   "auto"
+  ],
+  "category": "auto",
+  "founded": "2014",
+  "city": "广州",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "蔚来",
+  "logo": "",
+  "url": "https://www.nio.com",
+  "desc": "新势力车企，自研神玑智驾芯片与 NIO OS 智能座舱。",
+  "tags": [
+   "auto"
+  ],
+  "category": "auto",
+  "founded": "2014",
+  "city": "上海",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "深睿医疗",
+  "logo": "",
+  "url": "https://www.deepwise.com",
+  "desc": "医学影像 AI 公司，做肺结节、脑血管等影像辅助诊断。",
+  "tags": [
+   "imaging"
+  ],
+  "category": "medical",
+  "founded": "2017",
+  "city": "北京",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "联影智能",
+  "logo": "",
+  "url": "https://www.uii-ai.com",
+  "desc": "联影系医疗 AI 公司，做影像诊断、放疗与手术规划算法。",
+  "tags": [
+   "imaging"
+  ],
+  "category": "medical",
+  "founded": "2017",
+  "city": "上海",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "鹰瞳科技",
+  "logo": "",
+  "url": "https://www.airdoc.com",
+  "desc": "视网膜影像 AI 厂商，糖网筛查与慢病风险评估产品已获批上市。",
+  "tags": [
+   "imaging"
+  ],
+  "category": "medical",
+  "founded": "2015",
+  "city": "北京",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "医渡科技",
+  "logo": "",
+  "url": "https://www.yiducloud.com.cn",
+  "desc": "医疗数据智能平台，提供医疗大数据与临床研究 AI 方案。",
+  "tags": [
+   "data"
+  ],
+  "category": "medical",
+  "founded": "2014",
+  "city": "北京",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "蚂蚁集团",
+  "logo": "",
+  "url": "https://www.antgroup.com",
+  "desc": "支付宝母公司，自研百灵大模型与 AI 生活管家，聚焦金融与生活服务智能。",
+  "tags": [
+   "chat"
+  ],
+  "category": "finance",
+  "founded": "2014",
+  "city": "杭州",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "大疆",
+  "logo": "",
+  "url": "https://www.dji.com",
+  "desc": "消费级与行业无人机龙头，机载视觉与 AI 影像能力领先。",
+  "tags": [
+   "robot",
+   "featured"
+  ],
+  "category": "hardware",
+  "founded": "2006",
+  "city": "深圳",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "石头科技",
+  "logo": "",
+  "url": "https://www.roborock.com",
+  "desc": "扫地机器人厂商，自研导航与视觉避障算法。",
+  "tags": [
+   "robot"
+  ],
+  "category": "hardware",
+  "founded": "2014",
+  "city": "北京",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "科沃斯",
+  "logo": "",
+  "url": "https://www.ecovacs.com",
+  "desc": "扫地机器人与家用服务机器人厂商，主打语音交互与视觉导航。",
+  "tags": [
+   "robot"
+  ],
+  "category": "hardware",
+  "founded": "1998",
+  "city": "苏州",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "追觅科技",
+  "logo": "",
+  "url": "https://www.dreame.tech",
+  "desc": "清洁机器人厂商，自研高速数字马达与视觉感知，向人形机器人延伸。",
+  "tags": [
+   "robot"
+  ],
+  "category": "hardware",
+  "founded": "2017",
+  "city": "苏州",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "影石创新",
+  "logo": "",
+  "url": "https://www.insta360.com",
+  "desc": "全景相机与运动相机厂商，用 AI 做自动剪辑与主体追踪。",
+  "tags": [
+   "camera"
+  ],
+  "category": "hardware",
+  "founded": "2015",
+  "city": "深圳",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "星环科技",
+  "logo": "",
+  "url": "https://www.transwarp.cn",
+  "desc": "大数据基础软件厂商，提供向量数据库与 AI 数据平台。",
+  "tags": [
+   "data"
+  ],
+  "category": "decision",
+  "founded": "2013",
+  "city": "上海",
+  "logofile": null
+ },
+ {
+  "id": "",
+  "name": "九章云极",
+  "logo": "",
+  "url": "https://www.datacanvas.com",
+  "desc": "数据科学与机器学习平台厂商，做企业级 AI 模型开发与调度。",
+  "tags": [
+   "data"
+  ],
+  "category": "decision",
+  "founded": "2013",
+  "city": "北京",
+  "logofile": null
  }
 ]
