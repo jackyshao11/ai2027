@@ -36,7 +36,7 @@ var els = {};
      'tipQrWrap','tipQr','tipNote',
      'lockModal','lockClose','lockQrWrap','lockQr','lockPayNote','lockDev','lockCopy',
      'lockInput','lockApply','lockMsg','trialText','trialBar','lockAfdian','lockPlan',
-     'lockClaim','lockManualToggle','lockManualRow'].forEach(function (id) {
+     'lockClaim','lockManualToggle','lockManualRow','lockAfdianYear','lockPricePerm','lockPriceYear'].forEach(function (id) {
   els[id] = document.getElementById(id);
 });
 
@@ -1002,13 +1002,14 @@ window.addEventListener('resize', function () { moveNeedle(true); vuResize(); vu
    计时完全在本机（localStorage），断网也成立；
    解锁码 = 本机设备码的哈希，付款后由作者生成。
    注意：纯前端限制，懂技术的人清空缓存就能绕过。 */
-var PAY = {
-  freeSec: 30 * 60,          // 免费试听时长
-  price: '9.9',              // 爱发电售价（仅用于文案，实际价格在爱发电后台改）
-  days: 0,                   // 0 = 永久解锁本机
-  afdianUrl: 'https://ifdian.net/a/jackyshao11',
-  note: '在爱发电付款后，页面会自动发一串激活码给你（形如 RX78-XXXX-XXXX-XXXX），复制回来填进下面的框就能听，不用等我处理。'
-};
+    var PAY = {
+      freeSec: 30 * 60,          // 免费试听时长
+      priceYear: '9.9',          // 一年价（仅文案，实际价格在爱发电后台改）
+      pricePerm: '19.9',         // 永久价
+      afdianYear: 'https://ifdian.net/a/jackyshao11',   // ← 换成「一年」商品的电铺链接
+      afdianPerm: 'https://ifdian.net/a/jackyshao11',   // ← 换成「永久」商品的电铺链接
+      note: '在爱发电买「永久」或「一年」，付款后页面会自动发激活码（RX78-XXXX-XXXX-XXXX），填进来立刻生效。一年码从首次激活当天起算 365 天。'
+    };
 
 var pay = {
   used: loadJSON('rx1978.used', 0) || 0,
@@ -1118,15 +1119,13 @@ function loadKeys(cb) {
 function keyOK(raw, done) {
   var v = normCode(raw);
   loadKeys(function () {
-    var ok = v === normCode(codeFor(deviceCode()));
-    var K = window.RX_KEYS;
-    if (!ok && K && K.hashes) {
-      var h = sha256hex(K.salt + v);
-      for (var i = 0; i < K.hashes.length; i++) {
-        if (K.hashes[i] === h) { ok = true; break; }
-      }
-    }
-    done(ok);
+    var K = window.RX_KEYS || {};
+    if (v === normCode(codeFor(deviceCode()))) { done('dev'); return; }
+    if (!K.salt) { done(''); return; }
+    var h = sha256hex(K.salt + v);
+    if (K.perm && K.perm.indexOf(h) >= 0) { done('perm'); return; }
+    if (K.year && K.year.indexOf(h) >= 0) { done('year'); return; }
+    done('');
   });
 }
 var B32 = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1166,7 +1165,7 @@ function updateTrialUI() {
   if (left > 0) {
     els.trialText.innerHTML = '免费试听还剩 <b>' + Math.ceil(left / 60) + '</b> 分钟';
   } else {
-    els.trialText.innerHTML = '试听已用完 · <b>¥' + PAY.price + '</b> ' + (PAY.days ? '解锁 ' + PAY.days + ' 天' : '永久解锁');
+        els.trialText.innerHTML = '试听已用完 · 一年 <b>¥' + PAY.priceYear + '</b> / 永久 <b>¥' + PAY.pricePerm + '</b>';
   }
   els.trialBar.style.width = (left / PAY.freeSec * 100) + '%';
 }
@@ -1176,7 +1175,8 @@ function openLock() {
   if (els.lockDev) els.lockDev.textContent = deviceCode();
   if (els.lockMsg) { els.lockMsg.classList.remove('ok'); els.lockMsg.textContent = ''; }
   if (els.lockInput) els.lockInput.value = '';
-  if (els.lockAfdian) els.lockAfdian.href = PAY.afdianUrl;
+  if (els.lockAfdian) els.lockAfdian.href = PAY.afdianPerm;
+  if (els.lockAfdianYear) els.lockAfdianYear.href = PAY.afdianYear;
   els.lockModal.hidden = false;
 }
 function closeLock() {
@@ -1208,9 +1208,11 @@ function payTick() {
   }
 }
 
-function grantUnlock() {
-  pay.until = PAY.days ? Date.now() + PAY.days * 86400000 : Date.now() + 100 * 365 * 86400000;
-  savePay();
+    function grantUnlock(plan) {
+      var add = plan === 'year' ? 365 * 86400000 : 100 * 365 * 86400000;
+      pay.until = Math.max(pay.until, Date.now() + add);
+      saveJSON('rx1978.plan', plan === 'year' ? 'year' : 'perm');
+      savePay();
   closeLock();
   updateTrialUI();
   if (state.current && !state.playing) play(state.current, true);
@@ -1227,12 +1229,12 @@ function applyUnlockCode() {
   }
   els.lockMsg.classList.remove('ok');
   els.lockMsg.textContent = '正在校验…';
-  keyOK(raw, function (ok) {
-    if (ok) {
-      els.lockMsg.classList.add('ok');
-      els.lockMsg.textContent = '激活成功，可以听了';
-      grantUnlock();
-    } else {
+      keyOK(raw, function (plan) {
+        if (plan) {
+          els.lockMsg.classList.add('ok');
+          els.lockMsg.textContent = plan === 'year' ? '激活成功，一年内随便听' : '激活成功，永久可听';
+          grantUnlock(plan);
+        } else {
       els.lockMsg.classList.remove('ok');
       els.lockMsg.textContent = '激活码不对，核对一下再试';
     }
@@ -1333,9 +1335,10 @@ function copyText(t) {
 
 (function initPaywall() {
   if (!els.lockModal) return;
-  if (els.lockAfdian) els.lockAfdian.href = PAY.afdianUrl;
+  if (els.lockAfdian) els.lockAfdian.href = PAY.afdianPerm;
+  if (els.lockAfdianYear) els.lockAfdianYear.href = PAY.afdianYear;
   if (els.lockPayNote) els.lockPayNote.textContent = PAY.note;
-  if (els.lockPlan) els.lockPlan.textContent = PAY.days ? '解锁 ' + PAY.days + ' 天' : '永久解锁';
+  if (els.lockPlan) els.lockPlan.textContent = '永久或一年';
 
   els.lockClose.addEventListener('click', closeLock);
   els.lockApply.addEventListener('click', applyUnlockCode);

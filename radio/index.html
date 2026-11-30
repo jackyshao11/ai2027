@@ -289,6 +289,7 @@ svg{display:block}
 .search-hint{padding:34px 16px;text-align:center;font:400 12px/1.8 var(--font-mono);color:var(--faint)}
 
 /* ── 安装引导 ─────────────────────────── */
+.foot-disc{margin:10px 0 0;font:400 11px/1.75 var(--font-display);color:var(--faint);text-align:left}
 .foot-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .tip{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 16px;background:var(--panel-2)}
 .tip-title{margin:0 0 8px;font:500 11px/1 var(--font-mono);letter-spacing:.12em;color:var(--brass);text-transform:uppercase}
@@ -401,6 +402,9 @@ svg{display:block}
 .lock-row .sup-input{margin:0;flex:1;letter-spacing:.14em;text-transform:uppercase}
 .lock-btn{width:auto;margin:0;padding:0 18px;white-space:nowrap;flex:0 0 auto}
 .lock-price{font:600 20px/1.2 var(--font-mono);color:var(--amber);letter-spacing:.03em}
+.lock-plans{display:flex;gap:8px;margin-top:10px}
+.lock-plans .lock-claim{flex:1;margin:0;text-align:center}
+.lock-plans b{font:600 13px/1 var(--font-mono);color:var(--amber)}
 .lock-claim{margin-top:14px;background:linear-gradient(180deg,#ffb656,#f08a1e);color:#2a1a06;font-weight:600;border:0}
 .lock-claim[disabled]{opacity:.6}
 .lock-claim.ok{background:rgba(255,190,110,.16);color:var(--amber)}
@@ -512,6 +516,7 @@ window.addEventListener('appinstalled', function () {
 
   <footer class="foot">
     内置 <span id="footCount"></span> 个精选电台 · 电台数据来自 <a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a> 开放社区库，音频流由各电台提供 · 搜索可在线检索全球 4 万余个电台
+    <p class="foot-disc">本站不存储、不转码、不代理任何音频，所有信号均来自第三方电台公开提供的地址，版权归各电台所有。若权利人认为有不妥，请通过「支持这个电台」里的联系方式告知，会及时移除相应条目。</p>
     <div class="foot-actions">
       <button class="foot-btn" id="iosGuideBtn" type="button">一键安装到桌面</button>
       <button class="foot-btn" id="supportBtn" type="button">支持这个电台</button>
@@ -622,12 +627,15 @@ window.addEventListener('appinstalled', function () {
       <button class="overlay-close" id="lockClose" type="button">稍后再说</button>
     </div>
     <div class="guide">
-      <p class="guide-lead">你已经免费听了 30 分钟。继续收听一次性支持 <span class="lock-price">¥9.9</span>，<span id="lockPlan">永久解锁</span>这台设备，之后所有电台随便听。</p>
+      <p class="guide-lead">你已经免费听了 30 分钟。继续收听可以在爱发电买 <span id="lockPlan">永久或一年</span>，付款后自动发激活码，填进来立刻生效。</p>
 
       <div class="lock-step">
-        <p class="tip-title">第一步 · 去爱发电支持</p>
-        <a class="sup-submit lock-claim" id="lockAfdian" href="https://ifdian.net/a/jackyshao11" target="_blank" rel="noopener">打开爱发电页面</a>
-        <p class="tip-note" id="lockPayNote">在爱发电付款后，页面会自动发一串激活码给你（形如 RX78-XXXX-XXXX-XXXX），复制回来填进下面的框就能听，不用等我处理。</p>
+        <p class="tip-title">第一步 · 去爱发电选一种</p>
+        <div class="lock-plans">
+          <a class="sup-submit lock-claim" id="lockAfdianYear" href="https://ifdian.net/a/jackyshao11" target="_blank" rel="noopener">一年 <b id="lockPriceYear">¥9.9</b></a>
+          <a class="sup-submit lock-claim" id="lockAfdian" href="https://ifdian.net/a/jackyshao11" target="_blank" rel="noopener">永久 <b id="lockPricePerm">¥19.9</b></a>
+        </div>
+        <p class="tip-note" id="lockPayNote">付款后爱发电会立刻自动发对应的激活码（形如 RX78-XXXX-XXXX-XXXX），复制回来填进下面的框就行，不用等我处理。一年码从首次激活当天起算 365 天。</p>
       </div>
 
       <div class="lock-step">
