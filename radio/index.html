@@ -127,7 +127,7 @@ svg{display:block}
     @media (prefers-reduced-motion: reduce){ .sponsor-strip{animation:none} }
     .sponsor-strip .ss-text{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
     .sponsor-strip .ss-cn{font:500 12.5px/1.25 inherit;color:var(--ink);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        @media (max-width:380px){ .sponsor-strip .ss-cn{font-size:12px} .sponsor-strip .ss-cta{font-size:10.5px;padding:6px 9px} .sponsor-strip{gap:8px;padding:8px 10px} }
+        @media (max-width:380px){ .sponsor-strip .ss-cn{font-size:12px} .sponsor-strip .ss-cta{font-size:10.5px;padding:6px 10px} .sponsor-strip{gap:8px;padding:8px 10px} }
     .sponsor-strip .ss-en{font:400 10px/1.2 var(--font-mono);color:var(--muted);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .sponsor-strip .ss-cta{
       flex-shrink:0;font:600 11px/1 var(--font-mono);letter-spacing:.04em;color:#14110D;
@@ -572,13 +572,14 @@ window.addEventListener('appinstalled', function () {
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
       </button>
     </div>
-    <div class="sponsor-strip" id="sponsorStrip" role="button" tabindex="0" aria-label="给收音机加颗电池 · Keep it on air">
+    <!-- 文案待定：等选定后只改下面三行文本（ss-cn 主句 / ss-en 英文副行 / ss-cn-sm 迷你态单行），样式不用动 -->
+    <div class="sponsor-strip" id="sponsorStrip" role="button" tabindex="0" aria-label="支持 · Support">
       <span class="ss-text">
             <span class="ss-cn">喜欢这台收音机？给它加颗电池</span>
             <span class="ss-en">Keep it on air</span>
-            <span class="ss-cn-sm">加颗电池 · Keep it on</span>
+            <span class="ss-cn-sm">加颗电池 · Battery?</span>
       </span>
-      <span class="ss-cta">加颗电池 ↗</span>
+      <span class="ss-cta">支持 ↗</span>
     </div>
   </header>
 
