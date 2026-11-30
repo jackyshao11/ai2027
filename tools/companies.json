@@ -127,7 +127,7 @@
   "category": "chat",
   "founded": "2023",
   "city": "北京",
-  "logofile": null
+  "logofile": "assets/logos/bb3e7afafd.png"
  },
  {
   "id": "",
@@ -141,7 +141,7 @@
   "category": "chat",
   "founded": "2023",
   "city": "合肥",
-  "logofile": null
+  "logofile": "assets/logos/cd48919259.png"
  },
  {
   "id": "",
@@ -256,7 +256,7 @@
   "category": "chip",
   "founded": "2019",
   "city": "上海",
-  "logofile": null
+  "logofile": "assets/logos/dce8ee7121.png"
  },
  {
   "id": "",
@@ -342,7 +342,7 @@
   "category": "chip",
   "founded": "2000",
   "city": "深圳",
-  "logofile": null
+  "logofile": "assets/logos/8f611577c6.png"
  },
  {
   "id": "",
@@ -385,7 +385,7 @@
   "category": "vision",
   "founded": "2014",
   "city": "上海",
-  "logofile": null
+  "logofile": "assets/logos/3100b5d9b1.png"
  },
  {
   "id": "",
@@ -526,7 +526,7 @@
   "category": "audio",
   "founded": "2007",
   "city": "苏州",
-  "logofile": null
+  "logofile": "assets/logos/17b51707a6.png"
  },
  {
   "id": "",
@@ -555,7 +555,7 @@
   "category": "aigc",
   "founded": "2019",
   "city": "北京",
-  "logofile": null
+  "logofile": "assets/logos/cabf0071db.png"
  },
  {
   "id": "",
@@ -569,7 +569,7 @@
   "category": "aigc",
   "founded": "2023",
   "city": "北京",
-  "logofile": null
+  "logofile": "assets/logos/005966d91c.png"
  },
  {
   "id": "",
@@ -612,7 +612,7 @@
   "category": "auto",
   "founded": "2017",
   "city": "广州",
-  "logofile": null
+  "logofile": "assets/logos/b574beb4e0.png"
  },
  {
   "id": "",
@@ -626,7 +626,7 @@
   "category": "auto",
   "founded": "2019",
   "city": "北京",
-  "logofile": null
+  "logofile": "assets/logos/7b30ceaa9d.png"
  },
  {
   "id": "",
@@ -668,7 +668,7 @@
   "category": "decision",
   "founded": "2014",
   "city": "深圳",
-  "logofile": null
+  "logofile": "assets/logos/7742b82732.png"
  },
  {
   "id": "",
@@ -772,7 +772,7 @@
   "category": "medical",
   "founded": "2016",
   "city": "北京",
-  "logofile": null
+  "logofile": "assets/logos/5e2d03489f.png"
  },
  {
   "id": "",
@@ -786,7 +786,7 @@
   "category": "medical",
   "founded": "2019",
   "city": "北京",
-  "logofile": null
+  "logofile": "assets/logos/ee4c5683eb.png"
  },
  {
   "id": "",
@@ -800,7 +800,7 @@
   "category": "medical",
   "founded": "1994",
   "city": "上海",
-  "logofile": null
+  "logofile": "assets/logos/f30e3376cf.png"
  },
  {
   "id": "",
@@ -814,7 +814,7 @@
   "category": "medical",
   "founded": "2002",
   "city": "广州",
-  "logofile": null
+  "logofile": "assets/logos/562e86cb43.png"
  },
  {
   "id": "",
@@ -828,7 +828,7 @@
   "category": "finance",
   "founded": "1995",
   "city": "杭州",
-  "logofile": null
+  "logofile": "assets/logos/08b63ffc28.png"
  },
  {
   "id": "",
@@ -842,7 +842,7 @@
   "category": "finance",
   "founded": "1995",
   "city": "杭州",
-  "logofile": null
+  "logofile": "assets/logos/71f5d2e78c.png"
  },
  {
   "id": "",
@@ -899,7 +899,7 @@
   "category": "robotics",
   "founded": "2003",
   "city": "苏州",
-  "logofile": null
+  "logofile": "assets/logos/5d17853acd.png"
  },
  {
   "id": "",
@@ -914,7 +914,7 @@
   "category": "chat",
   "founded": "2023",
   "city": "上海",
-  "logofile": null
+  "logofile": "assets/logos/5f250b6b2d.png"
  },
  {
   "id": "",
@@ -928,7 +928,7 @@
   "category": "chat",
   "founded": "2023",
   "city": "北京",
-  "logofile": null
+  "logofile": "assets/logos/2a62309d92.png"
  },
  {
   "id": "",
@@ -942,7 +942,7 @@
   "category": "chat",
   "founded": "2022",
   "city": "北京",
-  "logofile": null
+  "logofile": "assets/logos/fbc5a0b03e.png"
  },
  {
   "id": "",
@@ -985,7 +985,7 @@
   "category": "aigc",
   "founded": "2008",
   "city": "北京",
-  "logofile": null
+  "logofile": "assets/logos/a980d62fce.png"
  },
  {
   "id": "",
@@ -1001,7 +1001,7 @@
   "category": "aigc",
   "founded": "2011",
   "city": "北京",
-  "logofile": null
+  "logofile": "assets/logos/f32c0a2a49.png"
  },
  {
   "id": "",
@@ -1015,7 +1015,7 @@
   "category": "chat",
   "founded": "2010",
   "city": "北京",
-  "logofile": null
+  "logofile": "assets/logos/470c1cfc9a.png"
  },
  {
   "id": "",
@@ -1029,7 +1029,7 @@
   "category": "chat",
   "founded": "2005",
   "city": "北京",
-  "logofile": null
+  "logofile": "assets/logos/21c1ca387b.png"
  },
  {
   "id": "",
@@ -1043,7 +1043,7 @@
   "category": "aigc",
   "founded": "1997",
   "city": "杭州",
-  "logofile": null
+  "logofile": "assets/logos/f396b4655d.png"
  },
  {
   "id": "",
@@ -1057,7 +1057,7 @@
   "category": "decision",
   "founded": "1998",
   "city": "北京",
-  "logofile": null
+  "logofile": "assets/logos/135a69cbfe.png"
  },
  {
   "id": "",
@@ -1071,7 +1071,7 @@
   "category": "chip",
   "founded": "2015",
   "city": "上海",
-  "logofile": null
+  "logofile": "assets/logos/3eefd73709.png"
  },
  {
   "id": "",
@@ -1085,7 +1085,7 @@
   "category": "chip",
   "founded": "2019",
   "city": "上海",
-  "logofile": null
+  "logofile": "assets/logos/8cc1dbaa54.png"
  },
  {
   "id": "",
@@ -1099,7 +1099,7 @@
   "category": "chip",
   "founded": "2016",
   "city": "深圳",
-  "logofile": null
+  "logofile": "assets/logos/8ab946ddd4.png"
  },
  {
   "id": "",
@@ -1157,7 +1157,7 @@
   "category": "vision",
   "founded": "2001",
   "city": "杭州",
-  "logofile": null
+  "logofile": "assets/logos/9d5f3a5f1c.png"
  },
  {
   "id": "",
@@ -1171,7 +1171,7 @@
   "category": "vision",
   "founded": "2014",
   "city": "深圳",
-  "logofile": null
+  "logofile": "assets/logos/d8bfe7501c.png"
  },
  {
   "id": "",
@@ -1185,7 +1185,7 @@
   "category": "vision",
   "founded": "1998",
   "city": "北京",
-  "logofile": null
+  "logofile": "assets/logos/b81554f837.png"
  },
  {
   "id": "",
@@ -1199,7 +1199,7 @@
   "category": "vision",
   "founded": "2006",
   "city": "上海",
-  "logofile": null
+  "logofile": "assets/logos/7d3bf90c38.png"
  },
  {
   "id": "",
@@ -1213,7 +1213,7 @@
   "category": "audio",
   "founded": "2012",
   "city": "北京",
-  "logofile": null
+  "logofile": "assets/logos/5afa140c41.png"
  },
  {
   "id": "",
@@ -1227,7 +1227,7 @@
   "category": "audio",
   "founded": "2016",
   "city": "北京",
-  "logofile": null
+  "logofile": "assets/logos/d4b06bbb81.png"
  },
  {
   "id": "",
@@ -1243,7 +1243,7 @@
   "category": "robotics",
   "founded": "2016",
   "city": "杭州",
-  "logofile": null
+  "logofile": "assets/logos/2a729fb489.png"
  },
  {
   "id": "",
@@ -1259,7 +1259,7 @@
   "category": "robotics",
   "founded": "2023",
   "city": "上海",
-  "logofile": null
+  "logofile": "assets/logos/ebe1510cc3.png"
  },
  {
   "id": "",
@@ -1287,7 +1287,7 @@
   "category": "robotics",
   "founded": "2015",
   "city": "北京",
-  "logofile": null
+  "logofile": "assets/logos/4f40387d58.png"
  },
  {
   "id": "",
@@ -1301,7 +1301,7 @@
   "category": "robotics",
   "founded": "2014",
   "city": "上海",
-  "logofile": null
+  "logofile": "assets/logos/a4d4eab1e5.png"
  },
  {
   "id": "",
@@ -1315,7 +1315,7 @@
   "category": "robotics",
   "founded": "2015",
   "city": "深圳",
-  "logofile": null
+  "logofile": "assets/logos/544e200f49.png"
  },
  {
   "id": "",
@@ -1329,7 +1329,7 @@
   "category": "robotics",
   "founded": "2007",
   "city": "芜湖",
-  "logofile": null
+  "logofile": "assets/logos/2b98d05817.png"
  },
  {
   "id": "",
@@ -1343,7 +1343,7 @@
   "category": "auto",
   "founded": "2014",
   "city": "上海",
-  "logofile": null
+  "logofile": "assets/logos/106bc3fb46.png"
  },
  {
   "id": "",
@@ -1371,7 +1371,7 @@
   "category": "auto",
   "founded": "2014",
   "city": "广州",
-  "logofile": null
+  "logofile": "assets/logos/6b2a91552b.png"
  },
  {
   "id": "",
@@ -1385,7 +1385,7 @@
   "category": "auto",
   "founded": "2014",
   "city": "上海",
-  "logofile": null
+  "logofile": "assets/logos/789d757517.png"
  },
  {
   "id": "",
@@ -1399,7 +1399,7 @@
   "category": "medical",
   "founded": "2017",
   "city": "北京",
-  "logofile": null
+  "logofile": "assets/logos/d5f2a207df.png"
  },
  {
   "id": "",
@@ -1427,7 +1427,7 @@
   "category": "medical",
   "founded": "2015",
   "city": "北京",
-  "logofile": null
+  "logofile": "assets/logos/b0427fa0ac.png"
  },
  {
   "id": "",
@@ -1441,7 +1441,7 @@
   "category": "medical",
   "founded": "2014",
   "city": "北京",
-  "logofile": null
+  "logofile": "assets/logos/5cf2456440.png"
  },
  {
   "id": "",
@@ -1470,7 +1470,7 @@
   "category": "hardware",
   "founded": "2006",
   "city": "深圳",
-  "logofile": null
+  "logofile": "assets/logos/905efd41d2.png"
  },
  {
   "id": "",
@@ -1498,7 +1498,7 @@
   "category": "hardware",
   "founded": "1998",
   "city": "苏州",
-  "logofile": null
+  "logofile": "assets/logos/782708bd1c.png"
  },
  {
   "id": "",
@@ -1512,7 +1512,7 @@
   "category": "hardware",
   "founded": "2017",
   "city": "苏州",
-  "logofile": null
+  "logofile": "assets/logos/2ca725fc16.png"
  },
  {
   "id": "",
@@ -1526,7 +1526,7 @@
   "category": "hardware",
   "founded": "2015",
   "city": "深圳",
-  "logofile": null
+  "logofile": "assets/logos/703ebf3906.png"
  },
  {
   "id": "",
@@ -1540,7 +1540,7 @@
   "category": "decision",
   "founded": "2013",
   "city": "上海",
-  "logofile": null
+  "logofile": "assets/logos/1018643280.png"
  },
  {
   "id": "",
@@ -1554,6 +1554,6 @@
   "category": "decision",
   "founded": "2013",
   "city": "北京",
-  "logofile": null
+  "logofile": "assets/logos/bd9955065b.png"
  }
 ]
