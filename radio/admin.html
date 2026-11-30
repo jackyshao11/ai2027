@@ -70,7 +70,9 @@
 
 <script>
 (function () {
-  var API = '/api/unlock';
+  // 后端在 Cloudflare Worker 上；同源部署时可改成 '/api/unlock'
+  var API = window.RX_API_BASE || (location.hostname === 'aigroup2027.com' || /.netlify.app$/.test(location.hostname)
+    ? '/api/unlock' : 'https://rx1978-api.jackyshao11.workers.dev/api/unlock');
   var KEY = 'rx1978.admin.pw';
   var pw = '';
   var $ = function (id) { return document.getElementById(id); };

@@ -1,0 +1,12 @@
+name = "rx1978-api"
+main = "unlock.js"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rx1978"
+database_id = "REPLACE_WITH_D1_ID"
+
+[vars]
+# 后台密码，部署前改成你自己的；也可以用 wrangler secret put ADMIN_PW
+ADMIN_PW = "rx1978-admin-7Qm4Lk2P"

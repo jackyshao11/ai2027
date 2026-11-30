@@ -1030,8 +1030,13 @@ function applyUnlockCode() {
   }
 }
 
-/* ── 服务端解锁：付过钱的设备刷新即进 ── */
-var API = '/api/unlock';
+/* ── 服务端解锁：付过钱的设备刷新即进 ──
+   后端跑在 Cloudflare Worker 上（worker/unlock.js）。
+   同源部署（Netlify/Cloudflare Pages）时优先用 /api/unlock，纯静态托管（GitHub Pages）时走 worker 域名。 */
+var API_WORKER = 'https://rx1978-api.jackyshao11.workers.dev/api/unlock';
+var API = window.RX_API_BASE || (/\.netlify\.app$/.test(location.hostname) || location.pathname.indexOf('/.netlify/') === 0
+  ? '/api/unlock'
+  : (location.hostname === 'aigroup2027.com' || location.hostname === 'www.aigroup2027.com' ? '/api/unlock' : API_WORKER));
 var payPoll = null;
 
 function apiGrant(until) {
@@ -1093,13 +1098,15 @@ function claimPaid() {
     } else {
       if (els.lockClaim) { els.lockClaim.disabled = false; els.lockClaim.textContent = '我已付款，开通这台设备'; }
       copyText(dev);
-      if (els.lockMsg) els.lockMsg.textContent = '这台设备没有连上开通服务，设备码已复制，发给作者开通即可。';
+      if (els.lockManualRow) els.lockManualRow.hidden = false;
+      if (els.lockMsg) els.lockMsg.textContent = '没连上自动开通。设备码已复制，发给作者换解锁码，填到下面的框里即可。';
     }
   }).catch(function () {
     clearTimeout(timer);
     if (els.lockClaim) { els.lockClaim.disabled = false; els.lockClaim.textContent = '我已付款，开通这台设备'; }
     copyText(dev);
-    if (els.lockMsg) els.lockMsg.textContent = '网络不通，设备码已复制，发给作者开通即可。';
+    if (els.lockManualRow) els.lockManualRow.hidden = false;
+    if (els.lockMsg) els.lockMsg.textContent = '网络不通。设备码已复制，发给作者换解锁码，填到下面的框里即可。';
   });
 }
 
