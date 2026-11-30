@@ -69,8 +69,8 @@ function buildScale() {
       var lb = document.createElement('span');
       lb.className = 'tick-label';
       lb.style.left = (i / (steps - 1) * 100) + '%';
-      if (i === 0) lb.style.transform = 'translateX(2px)';
-      else if (i === steps - 1) lb.style.transform = 'translateX(calc(-100% - 2px))';
+          if (i === 0) lb.style.transform = 'translateX(10px)';
+          else if (i === steps - 1) lb.style.transform = 'translateX(calc(-100% - 10px))';
       lb.textContent = Math.round(f);
       frag.appendChild(lb);
     }
@@ -308,11 +308,12 @@ function streamError() {
   setStatus('err', '信号中断 NO SIGNAL');
   els.powerBtn.classList.remove('on');
   els.powerLamp.classList.remove('on');
-  els.dialWindow.classList.remove('playing');
-  renderListActive();
-}
-
-els.player.addEventListener('playing', function () {
+      els.dialWindow.classList.remove('playing');
+      document.body.classList.remove('is-playing');
+      renderListActive();
+    }
+    
+    els.player.addEventListener('playing', function () {
   if (tuneTimer) { clearTimeout(tuneTimer); tuneTimer = null; }
   state.playing = true;
   try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; } catch (e) {}
@@ -320,9 +321,10 @@ els.player.addEventListener('playing', function () {
   notifyNative(true);
   els.powerBtn.classList.add('on');
   els.powerLamp.classList.add('on');
-  els.dialWindow.classList.add('playing');
-  renderListActive();
-  vuKick();
+      els.dialWindow.classList.add('playing');
+      document.body.classList.add('is-playing');
+      renderListActive();
+      vuKick();
 });
 els.player.addEventListener('pause', function () {
   state.playing = false;
@@ -331,10 +333,11 @@ els.player.addEventListener('pause', function () {
   notifyNative(false);
   els.powerBtn.classList.remove('on');
   els.powerLamp.classList.remove('on');
-  els.dialWindow.classList.remove('playing');
-  renderListActive();
-});
-els.player.addEventListener('error', function () {
+      els.dialWindow.classList.remove('playing');
+      document.body.classList.remove('is-playing');
+      renderListActive();
+    });
+    els.player.addEventListener('error', function () {
   if (nativeProbe) return; // 原生试播失败会走 hls 降级，别急着报错
   if (els.player.src || hls) streamError();
 });
@@ -526,11 +529,31 @@ function renderGroups() {
     b.addEventListener('click', function () {
       state.group = g; state.cc = null; renderAll();
     });
-    els.groupTabs.appendChild(b);
-  });
-}
+        els.groupTabs.appendChild(b);
+      });
+      watchFade(els.groupTabs);
+      refreshFade(els.groupTabs);
+    }
 
-function renderChips() {
+    /* 横向滚动列表的可滚动提示 */
+    function refreshFade(el) {
+      if (!el) return;
+      var max = el.scrollWidth - el.clientWidth;
+      el.classList.toggle('fade-l', max > 4 && el.scrollLeft > 4);
+      el.classList.toggle('fade-r', max > 4 && el.scrollLeft < max - 4);
+    }
+    function watchFade(el) {
+      if (!el || el.dataset.fadeWatched) return;
+      el.dataset.fadeWatched = '1';
+      el.addEventListener('scroll', function () { refreshFade(el); }, { passive: true });
+      window.addEventListener('resize', function () { refreshFade(el); });
+    }
+    function refreshAllFades() {
+      refreshFade(els.groupTabs);
+      refreshFade(els.countryChips);
+    }
+    
+    function renderChips() {
   els.countryChips.innerHTML = '';
   if (state.group === '收藏') return;
   var countries = DB.countries.filter(function (c) {
@@ -547,11 +570,13 @@ function renderChips() {
     b.className = 'chip' + (state.cc === c.cc ? ' active' : '');
     var name = document.createElement('span'); name.textContent = c.zh;
     var n = document.createElement('span'); n.className = 'n'; n.textContent = c.n;
-    b.appendChild(name); b.appendChild(n);
-    b.addEventListener('click', function () { state.cc = c.cc; renderAll(); });
-    els.countryChips.appendChild(b);
-  });
-}
+        b.appendChild(name); b.appendChild(n);
+        b.addEventListener('click', function () { state.cc = c.cc; renderAll(); });
+        els.countryChips.appendChild(b);
+      });
+      watchFade(els.countryChips);
+      refreshFade(els.countryChips);
+    }
 
     function schedule(fn) {
       if (window.requestIdleCallback) window.requestIdleCallback(fn, { timeout: 200 });
@@ -1198,10 +1223,11 @@ function payTick() {
       setStatus('', '试听结束 TRIAL END');
       els.powerBtn.classList.remove('on');
       els.powerLamp.classList.remove('on');
-      els.dialWindow.classList.remove('playing');
-      renderListActive();
-    }
-    openLock();
+          els.dialWindow.classList.remove('playing');
+          document.body.classList.remove('is-playing');
+          renderListActive();
+        }
+        openLock();
     return;
   }
 
