@@ -145,6 +145,7 @@ function stopStream() {
 function play(station, autoplay) {
   if (!station) return;
   if (payBlocked()) { openLock(); return; }
+  wantPlay = !!autoplay;
   var switching = !state.current || state.current.url !== station.url;
   state.current = station;
   saveJSON('rx1978.last', station);
@@ -167,7 +168,8 @@ function play(station, autoplay) {
         ensureHls(function () { if (state.current === station) play(station, true); });
         return;
       }
-      if (isHls && window.Hls && window.Hls.isSupported()) {
+      // iOS / iPadOS 上 HLS 交给系统原生播放器：走 MSE 的话锁屏会被挂起
+      if (isHls && !isIOS && window.Hls && window.Hls.isSupported()) {
     hls = new window.Hls({ maxBufferLength: 20 });
     hls.loadSource(url);
     hls.attachMedia(audio);
@@ -189,6 +191,9 @@ function play(station, autoplay) {
 /* ── 音量：iOS Safari 把 audio.volume 当作只读，赋值会被忽略 ──
    1) 能用 navigator.audioSession 时声明为 playback，硬件音量键控制"媒体音量"而不是铃声
    2) 音量属性写不进去时，改走 Web Audio 增益，App 内的音量滑杆和硬件键就都能起作用 */
+var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
 var volWritable = (function () {
   try {
     var a = document.createElement('audio');
@@ -196,6 +201,10 @@ var volWritable = (function () {
     return Math.abs(a.volume - 0.42) < 0.02;
   } catch (e) { return false; }
 })();
+
+/* iOS 上一旦用 Web Audio 接管音频元素，锁屏 / 切后台 iOS 会挂起 AudioContext，
+   声音就停了。所以 iOS 永远走原生播放，锁屏后继续播；音量交给系统侧边键。 */
+var useWebAudioVolume = !volWritable && !isIOS;
 var audioCtx = null, gainNode = null;
 
 function setAudioSession() {
@@ -223,7 +232,7 @@ function ensureGain() {
 function applyVolume() {
   var v = Math.max(0, Math.min(1, state.volume / 100));
   try { els.player.volume = v; } catch (e) {}
-  if (!volWritable) {
+  if (useWebAudioVolume) {
     if (ensureGain() && gainNode) gainNode.gain.value = v * v; // 平方曲线，听感更接近旋钮
   } else if (gainNode) {
     gainNode.gain.value = v;
@@ -241,6 +250,7 @@ function startAudio(audio) {
 function streamError() {
   if (tuneTimer) { clearTimeout(tuneTimer); tuneTimer = null; }
   state.playing = false;
+  wantPlay = false;
   setStatus('err', '信号中断 NO SIGNAL');
   els.powerBtn.classList.remove('on');
   els.powerLamp.classList.remove('on');
@@ -251,6 +261,7 @@ function streamError() {
 els.player.addEventListener('playing', function () {
   if (tuneTimer) { clearTimeout(tuneTimer); tuneTimer = null; }
   state.playing = true;
+  try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; } catch (e) {}
   setStatus('live', '直播 ON AIR');
   els.powerBtn.classList.add('on');
   els.powerLamp.classList.add('on');
@@ -260,6 +271,7 @@ els.player.addEventListener('playing', function () {
 });
 els.player.addEventListener('pause', function () {
   state.playing = false;
+  try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; } catch (e) {}
   setStatus('', '待机 STANDBY');
   els.powerBtn.classList.remove('on');
   els.powerLamp.classList.remove('on');
@@ -270,6 +282,25 @@ els.player.addEventListener('error', function () {
   if (els.player.src || hls) streamError();
 });
 
+/* ── 锁屏 / 切后台 ────────────────────
+   iOS 只要不用 Web Audio 接管，音频元素在锁屏时会继续播。
+   wantPlay 记录"用户想听"，系统在后台把播放掐掉时用它来自动续上。 */
+var wantPlay = false;
+
+try {
+  els.player.setAttribute('playsinline', '');
+  els.player.setAttribute('webkit-playsinline', '');
+} catch (e) {}
+
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible') {
+    if (wantPlay && els.player.paused) startAudio(els.player);
+    return;
+  }
+  // 进入后台时保持解码器活跃，减少被系统回收的概率
+  try { if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {}
+});
+
 function updateMediaSession(s) {
   if (!('mediaSession' in navigator)) return;
   try {
@@ -278,6 +309,9 @@ function updateMediaSession(s) {
       artist: (s.country || '') + (s.tags && s.tags.length ? ' · ' + s.tags.join(' / ') : ''),
       album: '复古收音机 RX-1978'
     });
+    navigator.mediaSession.setActionHandler('play', function () { if (state.current) play(state.current, true); });
+    navigator.mediaSession.setActionHandler('pause', function () { els.player.pause(); });
+    navigator.mediaSession.setActionHandler('stop', function () { els.player.pause(); });
     navigator.mediaSession.setActionHandler('previoustrack', function () { stepStation(-1); });
     navigator.mediaSession.setActionHandler('nexttrack', function () { stepStation(1); });
   } catch (e) {}
@@ -598,6 +632,7 @@ function runSearch() {
 /* ── 事件绑定 ─────────────────────────── */
 els.powerBtn.addEventListener('click', function () {
   if (state.playing) {
+    wantPlay = false;
     els.player.pause();
   } else if (state.current) {
     play(state.current, true);
@@ -612,6 +647,11 @@ els.favBtn.addEventListener('click', toggleFav);
 
 els.vol.value = state.volume;
 els.vol.style.setProperty('--fill', state.volume + '%');
+// iOS 不允许网页改音量，滑杆只存偏好，真正调节靠系统侧边键
+if (isIOS && !volWritable) {
+  var vh = document.getElementById('volHint');
+  if (vh) vh.hidden = false;
+}
 applyVolume();
 els.vol.addEventListener('input', function () {
   state.volume = +els.vol.value;

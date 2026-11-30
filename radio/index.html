@@ -205,6 +205,7 @@ svg{display:block}
 .fav.active + .ctl-label{color:var(--amber)}
 .vol{display:flex;align-items:center;gap:12px}
 .vol label{font:400 10px/1 var(--font-mono);letter-spacing:.12em;color:var(--faint);flex-shrink:0}
+.vol-hint{font:400 10px/1 var(--font-mono);color:var(--faint);flex-shrink:0;white-space:nowrap}
 .vol input[type=range]{flex:1;appearance:none;-webkit-appearance:none;height:4px;border-radius:2px;
   background:linear-gradient(90deg,var(--amber) var(--fill,70%),#35301F var(--fill,70%));outline-offset:4px}
 .vol input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:20px;height:20px;border-radius:50%;
@@ -497,6 +498,7 @@ window.addEventListener('appinstalled', function () {
             <div class="vol">
               <label for="vol">音量</label>
               <input type="range" id="vol" min="0" max="100" value="70" aria-label="音量">
+              <span class="vol-hint" id="volHint" hidden>用侧边键</span>
             </div>
           </div>
         </div>
