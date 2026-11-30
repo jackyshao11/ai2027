@@ -986,8 +986,46 @@ function iosInstallHint() {
 
 els.searchBtn.addEventListener('click', openSearch);
 els.searchClose.addEventListener('click', closeSearch);
+/* 鸣谢名单：静态 sponsors.json，手工维护，只展示自愿公开的朋友 */
+var sponsorsLoaded = false;
+function loadSponsors() {
+  if (sponsorsLoaded) return;
+  sponsorsLoaded = true;
+  var box = document.getElementById('sponsorList');
+  var note = document.getElementById('sponsorNote');
+  if (!box) return;
+  fetch('sponsors.json', { cache: 'no-cache' }).then(function (r) {
+    return r.ok ? r.json() : null;
+  }).then(function (data) {
+    if (!data) return;
+    if (note && data.note) note.textContent = data.note;
+    var list = Array.isArray(data.sponsors) ? data.sponsors.slice() : [];
+    if (!list.length) {
+      box.innerHTML = '<p class="tip-note">还没有公开的赞助记录，想做第一个可以发邮件。</p>';
+      return;
+    }
+    list.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+    box.textContent = '';
+    var cnt = document.getElementById('sponsorCount');
+    if (cnt) cnt.textContent = ' ' + list.length + ' 位';
+    list.forEach(function (s) {
+      var name = (s && s.name) ? String(s.name) : '匿名朋友';
+      var el = document.createElement(s && s.url ? 'a' : 'span');
+      el.className = 'sponsor-chip';
+      el.textContent = name;
+      if (s && s.url && /^https?:\/\//i.test(s.url)) {
+        el.href = s.url;
+        el.target = '_blank';
+        el.rel = 'noopener noreferrer nofollow';
+      }
+      box.appendChild(el);
+    });
+  }).catch(function () {});
+}
+
 function openSupport() {
   if (els.supportModal) els.supportModal.hidden = false;
+  loadSponsors();
 }
 function closeSupport() {
   if (els.supportModal) els.supportModal.hidden = true;
@@ -996,6 +1034,14 @@ if (els.supportBtn) els.supportBtn.addEventListener('click', openSupport);
 /* 页脚「随意赞助」入口：只是打开同一个面板，不做任何弹窗提醒 */
 var tipLink = document.getElementById('tipLink');
 if (tipLink) tipLink.addEventListener('click', function (e) { e.preventDefault(); openSupport(); });
+/* 页脚「鸣谢」入口：直接打开面板并滚到鸣谢区，让赞助方的名字在站内可见 */
+var thanksLink = document.getElementById('thanksLink');
+if (thanksLink) thanksLink.addEventListener('click', function (e) {
+  e.preventDefault();
+  openSupport();
+  var box = document.getElementById('sponsorList');
+  if (box && box.scrollIntoView) setTimeout(function () { box.scrollIntoView({ block: 'center' }); }, 60);
+});
 if (els.supportClose) els.supportClose.addEventListener('click', closeSupport);
 if (els.supportModal) {
   els.supportModal.addEventListener('click', function (e) {
@@ -1206,7 +1252,7 @@ function codeFor(dev) {
     
     function updateTrialUI() {
       // 收听永久免费、无广告、不用登录，旧版的试听进度条直接隐藏
-      if (els.trialLine) els.trialLine.hidden = true;
+      if (els.trialLine) els.trialLine.hidden = false;
       if (els.trialText) els.trialText.textContent = '全部免费 · 无广告 · 不用登录';
       return;
     }

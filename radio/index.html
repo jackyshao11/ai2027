@@ -376,6 +376,9 @@ body.is-playing .vu-hint{opacity:0}
 .sup-submit{display:block;width:100%;padding:14px;border:none;border-radius:10px;background:var(--amber);color:#1A1206;font:600 14px/1 var(--font-display);letter-spacing:.04em;cursor:pointer}
 .sup-submit:hover{background:#FFB05C}
 .sup-submit[disabled]{opacity:.55;cursor:default}
+.sponsor-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sponsor-chip{font:500 12px/1.6 var(--font-display);padding:2px 9px;border:1px solid var(--line);border-radius:999px;color:var(--muted);text-decoration:none;background:#12100D}
+a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
 .sup-ok{margin:12px 0 0;font:400 12px/1.7 var(--font-display);color:var(--ok)}
 .foot-btn{display:inline-block;font:500 11px/1 var(--font-mono);letter-spacing:.08em;color:var(--muted);
   border:1px solid var(--line);border-radius:6px;padding:9px 12px;text-decoration:none;transition:all .2s var(--ease)}
@@ -464,6 +467,8 @@ body.is-playing .vu-hint{opacity:0}
 /* ── 试听与解锁 ── */
 .trial-line{display:flex;align-items:center;gap:10px;margin-top:12px;font:500 11px/1.4 var(--font-mono);letter-spacing:.06em;color:var(--muted);flex-wrap:wrap}
 .trial-line b{color:var(--amber)}
+    .foot-link{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
+    .foot-link:hover{color:var(--amber)}
 .trial-bar{flex:0 1 150px;height:3px;border-radius:2px;background:rgba(255,190,110,.16);overflow:hidden}
 .trial-bar i{display:block;height:100%;background:linear-gradient(90deg,rgba(205,123,31,.9),var(--amber));transition:width .5s}
 .lock-step{margin-top:16px;padding-top:14px;border-top:1px dashed rgba(255,190,110,.18)}
@@ -612,7 +617,9 @@ window.addEventListener('appinstalled', function () {
           <button class="foot-btn" id="supportBtn" type="button">赞助 · 反馈</button>
         </div>
         <div class="trial-line" id="trialLine">
-          <span id="trialText">全部免费 · 无广告 · 不用登录 · <a href="#" id="tipLink" style="color:inherit;text-decoration:underline">随意赞助</a></span>
+              <span id="trialText">全部免费 · 无广告 · 不用登录</span>
+              <a href="#" id="tipLink" class="foot-link">随意赞助</a>
+              <a href="#" id="thanksLink" class="foot-link">鸣谢<span id="sponsorCount"></span></a>
         </div>
   </footer>
 </div>
@@ -676,6 +683,12 @@ window.addEventListener('appinstalled', function () {
         <p class="tip-title">打赏支持</p>
             <p class="tip-note">打赏走爱发电，金额随意、纯自愿，不换取任何功能。也可以在那边留言提需求。</p>
         <a class="sup-submit" href="https://ifdian.net/a/jackyshao11" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px">去爱发电支持</a>
+      </div>
+
+      <div class="tip" style="margin-top:14px">
+        <p class="tip-title">鸣谢</p>
+        <p class="tip-note" id="sponsorNote">自愿公开的朋友，默认匿名，按时间倒序。上榜与金额无关，不换任何功能。</p>
+        <div class="sponsor-list" id="sponsorList"><p class="tip-note">还没有公开的赞助记录。</p></div>
       </div>
 
       <form class="sup-form" id="supportForm" name="radio-support" method="POST" data-netlify="true" netlify-honeypot="bot-field">
