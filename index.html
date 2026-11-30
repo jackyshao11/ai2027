@@ -5,768 +5,220 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="baidu-site-verification" content="codeva-1PasvZdzSe" />
 <title>AI Group · 中国人工智能企业大全 | China AI Company Index</title>
-<meta name="description" content="一个收录 China 90+ 家 AI 企业的中文索引：大模型、AI 芯片、计算机视觉、智能语音、自动驾驶、机器人、医疗与金融。China AI company directory.">
+<meta name="description" content="收录中国 60+ 家 AI 企业的中文索引：大模型、AI 芯片、计算机视觉、智能语音、自动驾驶、机器人、医疗与金融。China AI company directory.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="中国人工智能企业大全 · China AI Company Index">
 <meta property="og:description" content="A curated index of China's leading AI companies.">
 <link rel="canonical" href="https://aigroup2027.com/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.0.0-beta3/css/all.css">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --ink:#0d0d0f;
-  --ink-2:#3f3f42;
-  --muted:#82827c;
-  --line:#e6e5e0;
-  --line-2:#d6d5cf;
-  --bg:#faf9f7;
-  --card:#ffffff;
-  --accent:#1d4ed8;
-  --radius:14px;
+  --ink:#10132a; --ink2:#4b5070; --muted:#8b90ad;
+  --line:#e8e9f3; --bg:#f7f8fc; --card:#fff;
+  --brand:#4f46e5; --brand2:#7c3aed; --pink:#ec4899;
+  --r:18px;
 }
 *{margin:0;padding:0;box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{
-  background:var(--bg);
-  color:var(--ink);
-  font-family:'Inter','Helvetica Neue',-apple-system,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
-  font-size:15px;
-  line-height:1.55;
-  -webkit-font-smoothing:antialiased;
-  padding:0 0 24px;
-}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);line-height:1.6;
+  font-family:'Inter','Noto Sans SC',-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif}
 a{color:inherit;text-decoration:none}
-.container{max-width:1180px;margin:0 auto;padding:0 24px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
 
-/* ---------- 顶部导航 ---------- */
-.nav{
-  position:sticky;top:0;z-index:60;
-  background:rgba(250,249,247,.82);
-  backdrop-filter:saturate(180%) blur(14px);
-  -webkit-backdrop-filter:saturate(180%) blur(14px);
-  border-bottom:1px solid var(--line);
-}
-.nav-inner{max-width:1180px;margin:0 auto;padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between;gap:16px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.01em}
-.brand-mark{
-  width:26px;height:26px;border-radius:7px;background:var(--ink);color:#fff;
-  display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;letter-spacing:.02em;
-}
-.brand-tag{
-  font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.14em;
-  color:var(--muted);text-transform:uppercase;padding-left:10px;margin-left:2px;border-left:1px solid var(--line-2);
-}
-.nav-links{display:flex;gap:22px;font-size:13.5px;color:var(--ink-2)}
-.nav-links a:hover{color:var(--ink)}
+/* nav */
+.nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);
+  background:rgba(255,255,255,.82);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:62px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:-.02em;font-size:16px}
+.brand .dot{width:26px;height:26px;border-radius:9px;background:linear-gradient(135deg,var(--brand),var(--pink));
+  display:grid;place-items:center;color:#fff;font-size:12px;font-weight:800}
+.nav a.ghost{font-size:13px;font-weight:600;color:var(--ink2);padding:7px 13px;border-radius:99px;
+  border:1px solid var(--line);transition:.2s}
+.nav a.ghost:hover{color:var(--brand);border-color:#cfd0f5;background:#fff}
 
-/* ---------- Hero ---------- */
-.hero{padding-top:64px;padding-bottom:34px}
-.eyebrow{
-  font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.18em;
-  text-transform:uppercase;color:var(--muted);margin-bottom:18px;
-}
-.hero h1{
-  font-size:clamp(2rem,5.2vw,3.3rem);font-weight:700;letter-spacing:-.035em;
-  line-height:1.12;margin-bottom:16px;
-}
-.hero-sub{font-size:1.02rem;color:var(--ink-2);max-width:640px;line-height:1.65}
-.stats{display:flex;gap:40px;flex-wrap:wrap;margin-top:30px;padding-top:22px;border-top:1px solid var(--line)}
-.stat-num{font-family:'IBM Plex Mono',monospace;font-size:1.5rem;font-weight:500;letter-spacing:-.02em;display:block;line-height:1.2}
-.stat-label{font-size:12px;color:var(--muted);letter-spacing:.02em}
+/* hero */
+.hero{position:relative;overflow:hidden;background:#0e102a;color:#fff;padding:84px 0 96px;text-align:center}
+.hero:before{content:"";position:absolute;inset:0;
+  background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);
+  background-size:56px 56px;mask-image:radial-gradient(circle at 50% 35%,#000 20%,transparent 72%)}
+.blob{position:absolute;border-radius:50%;filter:blur(72px);opacity:.55;pointer-events:none}
+.b1{width:460px;height:460px;background:#4f46e5;top:-190px;left:-90px}
+.b2{width:420px;height:420px;background:#ec4899;top:-140px;right:-80px}
+.b3{width:380px;height:380px;background:#06b6d4;bottom:-230px;left:42%}
+.hero .inner{position:relative;z-index:2}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;color:#c7c9ff;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);
+  padding:7px 15px;border-radius:99px;margin-bottom:26px}
+.eyebrow i{width:6px;height:6px;border-radius:50%;background:#7dffb3;box-shadow:0 0 10px #7dffb3;display:block}
+h1{font-size:clamp(34px,6.2vw,60px);line-height:1.1;font-weight:800;letter-spacing:-.035em}
+h1 .grad{background:linear-gradient(100deg,#8b8bff,#f0a6ff 45%,#7fdfff);-webkit-background-clip:text;
+  background-clip:text;color:transparent}
+.sub{margin-top:18px;color:#b9bce0;font-size:clamp(14px,2.2vw,17px)}
+.sub b{color:#fff;font-weight:600}
 
-/* ---------- 搜索与筛选 ---------- */
-.toolbar{
-  position:sticky;top:60px;z-index:50;
-  background:rgba(250,249,247,.92);
-  backdrop-filter:saturate(180%) blur(14px);
-  -webkit-backdrop-filter:saturate(180%) blur(14px);
-  padding:14px 0 12px;
-  border-bottom:1px solid var(--line);
-  display:flex;flex-direction:column;gap:12px;
-}
-.search-box{position:relative;width:100%;max-width:420px}
-.search-box i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:13px}
-.search-box input{
-  width:100%;padding:11px 16px 11px 38px;font-size:14px;color:var(--ink);
-  background:#fff;border:1px solid var(--line-2);border-radius:10px;outline:none;
-  font-family:inherit;transition:border-color .15s ease,box-shadow .15s ease;
-}
-.search-box input::placeholder{color:#a8a8a2}
-.search-box input:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(13,13,15,.06)}
-.filter-buttons{display:flex;gap:7px;flex-wrap:wrap}
-.filter-btn{
-  background:#fff;border:1px solid var(--line-2);color:var(--ink-2);
-  padding:6px 13px;border-radius:999px;cursor:pointer;font-family:inherit;
-  font-size:12.5px;font-weight:500;display:inline-flex;align-items:center;gap:6px;
-  transition:all .15s ease;white-space:nowrap;
-}
-.filter-btn i{font-size:11px;opacity:.75}
-.filter-btn:hover{border-color:var(--ink);color:var(--ink)}
-.filter-btn.active{background:var(--ink);border-color:var(--ink);color:#fff}
-.filter-btn.active i{opacity:.9}
+.search{position:relative;max-width:520px;margin:34px auto 0}
+.search input{width:100%;height:54px;border-radius:16px;border:1px solid rgba(255,255,255,.2);
+  background:rgba(255,255,255,.1);color:#fff;padding:0 18px 0 50px;font-size:15px;
+  font-family:inherit;outline:none;backdrop-filter:blur(6px);transition:.2s}
+.search input::placeholder{color:#a3a7cf}
+.search input:focus{background:rgba(255,255,255,.16);border-color:#8b8bff;box-shadow:0 0 0 4px rgba(124,58,237,.25)}
+.search svg{position:absolute;left:18px;top:17px;width:20px;height:20px;stroke:#b0b4dd;fill:none;stroke-width:2}
 
-/* ---------- 分类与卡片 ---------- */
-.category-sticky{
-  margin:38px 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line);
-  display:flex;align-items:center;gap:8px;
-  font-family:'IBM Plex Mono',monospace;font-size:11.5px;font-weight:500;
-  letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
-}
-.category-sticky i{font-size:11px}
-.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(272px,1fr));gap:14px}
-.card{
-  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
-  padding:18px;cursor:pointer;display:flex;flex-direction:column;gap:10px;
-  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
-}
-.card:hover{transform:translateY(-2px);border-color:var(--line-2);box-shadow:0 10px 28px rgba(13,13,15,.07)}
-.card-header{display:flex;align-items:center;gap:11px}
-.card-icon,.card-icon-placeholder{
-  width:40px;height:40px;border-radius:10px;flex:none;
-  display:flex;align-items:center;justify-content:center;
-  font-weight:600;font-size:16px;color:#fff;object-fit:cover;
-}
-img.card-icon{background:#fff;border:1px solid var(--line);padding:5px}
-.card-title{font-weight:600;font-size:.98rem;letter-spacing:-.01em}
-.card-meta{display:flex;gap:16px;font-size:11.5px;color:var(--muted);font-family:'IBM Plex Mono',monospace}
-.card-meta i{font-size:10px;margin-right:4px;opacity:.8}
-.card-desc{font-size:13px;line-height:1.62;color:var(--ink-2);flex:1}
-.card-tags{display:flex;gap:5px;flex-wrap:wrap}
-.tag{
-  font-size:10.5px;letter-spacing:.02em;padding:3px 7px;border-radius:5px;
-  background:#f4f3ef;color:#6a6a64;border:1px solid #eceae4;
-}
-.tag.featured{background:#eef3ff;color:var(--accent);border-color:#dde7ff}
-.tag i{font-size:9px;margin-right:3px}
-.card-footer{
-  display:flex;align-items:center;justify-content:space-between;
-  padding-top:10px;border-top:1px dashed var(--line);font-size:12.5px;
-}
-.card-link{color:var(--ink);font-weight:500;display:inline-flex;align-items:center;gap:6px}
-.card-link i{font-size:10px;transition:transform .18s ease}
-.card:hover .card-link i{transform:translateX(3px)}
-.favorite-btn{
-  background:none;border:none;cursor:pointer;color:#bcbcb6;font-size:14px;
-  padding:2px 4px;line-height:1;transition:color .15s ease,transform .15s ease;
-}
-.favorite-btn:hover{color:#f0b429;transform:scale(1.1)}
-.favorite-btn.active{color:#f0b429}
-.no-results{text-align:center;padding:80px 0;color:var(--muted);font-size:14px}
-.no-results i{font-size:1.6rem !important;display:block;margin-bottom:14px !important;opacity:.5}
-.no-results .filter-btn{margin-top:14px}
+.stats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:28px}
+.stat{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;
+  padding:9px 16px;font-size:13px;color:#c3c6e8}
+.stat b{color:#fff;font-weight:700;font-size:15px;margin-right:5px}
 
-/* ---------- 联系表单 ---------- */
-.contact-section{
-  margin:72px 0 0;scroll-margin-top:196px;background:#fff;border:1px solid var(--line);
-  border-radius:18px;padding:40px;
-}
-.contact-title{margin-bottom:24px}
-.contact-title h2{font-size:1.45rem;font-weight:600;letter-spacing:-.025em;display:flex;align-items:center;gap:10px}
-.contact-title h2 i{font-size:1rem !important;color:var(--muted) !important;margin-right:0 !important}
-.contact-title p{font-size:13.5px;color:var(--muted);margin-top:6px}
-.success-message{
-  display:none;background:#ecfdf3;border:1px solid #cfefdc;color:#067647;
-  padding:12px 14px;border-radius:10px;font-size:13.5px;margin-bottom:18px;
-}
-.success-message.show{display:block}
-.contact-form{display:flex;flex-direction:column;gap:14px}
-.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.form-group{display:flex;flex-direction:column;gap:6px}
-.form-group label{font-size:12.5px;font-weight:500;color:var(--ink-2)}
-.form-group label i{font-size:11px;color:var(--muted);margin-right:4px}
-.form-group input,.form-group textarea{
-  width:100%;padding:11px 13px;font-family:inherit;font-size:14px;color:var(--ink);
-  background:#fcfcfb;border:1px solid var(--line-2);border-radius:9px;outline:none;
-  transition:border-color .15s ease,box-shadow .15s ease;
-}
-.form-group textarea{min-height:118px;resize:vertical}
-.form-group input::placeholder,.form-group textarea::placeholder{color:#a8a8a2}
-.form-group input:focus,.form-group textarea:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(13,13,15,.06);background:#fff}
-.submit-btn{
-  align-self:flex-start;margin-top:4px;background:var(--ink);color:#fff;border:none;
-  padding:12px 26px;border-radius:9px;font-family:inherit;font-size:14px;font-weight:500;
-  cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background .15s ease,transform .15s ease;
-}
-.submit-btn:hover{background:#26262a;transform:translateY(-1px)}
-.submit-btn i{font-size:12px}
-.form-note{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
-.form-note i{font-size:10px}
+/* filters */
+.filters{position:sticky;top:62px;z-index:40;background:rgba(247,248,252,.9);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);padding:14px 0}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--ink2);font-size:13px;font-weight:600;
+  padding:8px 14px;border-radius:99px;cursor:pointer;transition:.18s;font-family:inherit;white-space:nowrap}
+.chip span{color:var(--muted);font-weight:500;margin-left:5px;font-size:12px}
+.chip:hover{border-color:#cfd0f5;color:var(--brand)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip.on span{color:#9aa0c9}
 
-/* ---------- 页脚 / 返回顶部 ---------- */
-.back-to-top{
-  position:fixed;right:24px;bottom:24px;width:42px;height:42px;border-radius:50%;
-  background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;
-  cursor:pointer;opacity:0;pointer-events:none;transform:translateY(8px);
-  transition:opacity .2s ease,transform .2s ease;z-index:70;font-size:14px;
-  box-shadow:0 6px 18px rgba(13,13,15,.18);
-}
-.back-to-top.show{opacity:1;pointer-events:auto;transform:translateY(0)}
-.footer{
-  margin-top:56px;padding-top:24px;border-top:1px solid var(--line);
-  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
-  font-size:12.5px;color:var(--muted);
-}
-.footer a{color:var(--ink);border-bottom:1px solid var(--line-2)}
-.footer a:hover{border-color:var(--ink)}
-.visitor-stats{display:flex;gap:10px}
-.visitor-card{display:flex;align-items:center;gap:7px}
-.visitor-card i{font-size:11px;opacity:.7}
-.visitor-text{font-size:12px}
-.visitor-number{display:inline-flex;align-items:center}
-.visitor-number img{height:17px;display:block}
+/* grid */
+main{padding:34px 0 70px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(292px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;
+  display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s,border-color .2s;position:relative;overflow:hidden}
+.card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c,#4f46e5);opacity:0;transition:.2s}
+.card:hover{transform:translateY(-3px);box-shadow:0 14px 34px -14px rgba(25,28,70,.26);border-color:#dcdcf3}
+.card:hover:before{opacity:1}
+.top{display:flex;gap:13px;align-items:center;margin-bottom:13px}
+.logo{width:52px;height:52px;border-radius:14px;object-fit:contain;padding:7px;
+  background:var(--tint,#f4f4fb);border:1px solid var(--line);flex:0 0 auto}
+.badge{width:52px;height:52px;border-radius:14px;flex:0 0 auto;display:grid;place-items:center;
+  color:#fff;font-weight:800;font-size:19px;letter-spacing:-.02em;background:var(--c,#4f46e5);
+  background-image:linear-gradient(135deg,var(--c,#4f46e5),var(--c2,#7c3aed))}
+h3{font-size:16px;font-weight:700;letter-spacing:-.01em;line-height:1.3}
+.cat{font-size:11.5px;font-weight:700;color:var(--c,#4f46e5);margin-top:3px;letter-spacing:.02em}
+.desc{font-size:13.2px;color:var(--ink2);line-height:1.65;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:44px}
+.meta{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:12px;color:var(--muted);font-weight:500}
+.meta .pill{background:#f4f5fb;border-radius:99px;padding:3px 9px}
+.go{margin-left:auto;font-size:12px;font-weight:700;color:var(--c,#4f46e5);display:inline-flex;align-items:center;gap:4px}
+.card:hover .go{gap:7px}
+.empty{grid-column:1/-1;text-align:center;padding:70px 0;color:var(--muted);font-size:14px}
 
-@media (max-width:768px){
-  .container{padding:0 16px}
-  .nav-inner{padding:0 16px;height:54px}
-  .brand-tag{display:none}
-  .nav-links{gap:16px;font-size:13px}
-  .hero{padding-top:44px;padding-bottom:24px}
-  .stats{gap:26px;margin-top:24px;padding-top:18px}
-  .stat-num{font-size:1.3rem}
-  .toolbar{position:static;top:auto;padding:12px 0 10px}
-  .search-box{max-width:none}
-  .filter-btn{padding:6px 11px;font-size:12px}
-  .card-grid{grid-template-columns:1fr}
-  .contact-section{padding:24px 18px;margin-top:48px;border-radius:14px;scroll-margin-top:70px}
-  .form-row{grid-template-columns:1fr}
-  .submit-btn{width:100%;justify-content:center}
-  .footer{flex-direction:column;align-items:flex-start}
+footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--muted);font-size:12.5px;background:#fff}
+footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center}
+footer a{color:var(--ink2);border-bottom:1px solid var(--line)}
+footer a:hover{color:var(--brand)}
+@media (max-width:640px){
+  .hero{padding:62px 0 70px}
+  .grid{grid-template-columns:1fr;gap:12px}
+  .filters{top:0;padding:11px 0}
+  .nav{position:relative}
 }
 </style>
 </head>
 <body>
+
 <header class="nav">
-  <div class="nav-inner">
-    <a class="brand" href="/">
-      <span class="brand-mark">AI</span>
-      <span>AI Group 中国</span>
-      <span class="brand-tag">China AI Index</span>
-    </a>
-    <nav class="nav-links">
-      <a href="#directory">企业名录</a>
-      <a href="#contact">联系我们</a>
-    </nav>
+  <div class="wrap">
+    <div class="brand"><span class="dot">AI</span>AI Group<span style="color:#8b90ad;font-weight:500;font-size:12px;margin-left:4px">.中国</span></div>
+    <a class="ghost" href="https://radio.aigroup2027.com/">🎧 复古收音机</a>
   </div>
 </header>
 
-<section class="hero container">
-  <p class="eyebrow">China · AI Company Directory · 2026</p>
-  <h1>中国人工智能企业大全</h1>
-  <p class="hero-sub">A curated index of China's leading AI companies — foundation models, chips, computer vision, autonomous driving, robotics, medtech and fintech. 按领域检索，持续更新。</p>
-  <div class="stats">
-    <div class="stat"><span class="stat-num" id="statCompanies">—</span><span class="stat-label">收录企业 · Companies</span></div>
-    <div class="stat"><span class="stat-num" id="statFields">—</span><span class="stat-label">覆盖领域 · Sectors</span></div>
-    <div class="stat"><span class="stat-num" id="statCities">—</span><span class="stat-label">分布城市 · Cities</span></div>
+<section class="hero">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <div class="wrap inner">
+    <div class="eyebrow"><i></i>China AI Company Index · 2027</div>
+    <h1>中国<span class="grad">人工智能</span>企业大全</h1>
+    <p class="sub">收录 <b>63</b> 家 AI 领军企业 · 覆盖大模型、芯片、视觉、语音、自动驾驶、机器人与医疗金融</p>
+    <div class="search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+      <input id="q" type="search" placeholder="搜索企业、产品、城市…" autocomplete="off">
+    </div>
+    <div class="stats">
+      <div class="stat"><b>63</b>家企业</div>
+      <div class="stat"><b>11</b>大领域</div>
+      <div class="stat"><b>13</b>个城市分布</div>
+    </div>
   </div>
 </section>
 
-<div class="container">
-  <div class="toolbar" id="directory">
-    <div class="search-box">
-      <i class="fas fa-search"></i>
-      <input type="text" id="searchInput" placeholder="搜索企业、城市、领域…">
-    </div>
-    <div class="filter-buttons" id="filterButtons"></div>
-  </div>
-
-  <div id="categoriesContainer"></div>
-
-  <div class="contact-section" id="contact">
-    <div class="contact-title">
-      <h2><i class="fas fa-comments"></i>联系我们</h2>
-      <p>收录纠错、企业推荐或商务合作，欢迎留言</p>
-    </div>
-
-    <div class="success-message" id="successMessage">
-      <i class="fas fa-check-circle" style="margin-right:6px;"></i>
-      留言提交成功，我们会尽快回复您。
-    </div>
-
-    <form class="contact-form" name="contact" method="POST" data-netlify="true" data-netlify-honeypot="bot-field" onsubmit="return handleSubmit(event)">
-      <input type="hidden" name="form-name" value="contact" />
-      <p hidden><label>不要填写这个：<input name="bot-field" /></label></p>
-
-      <div class="form-row">
-        <div class="form-group">
-          <label><i class="fas fa-user"></i>姓名 *</label>
-          <input type="text" name="name" required placeholder="请输入您的姓名" />
-        </div>
-        <div class="form-group">
-          <label><i class="fas fa-building"></i>公司</label>
-          <input type="text" name="company" placeholder="公司名称（选填）" />
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group">
-          <label><i class="fas fa-envelope"></i>邮箱 *</label>
-          <input type="email" name="email" required placeholder="我们会通过邮箱回复您" />
-        </div>
-        <div class="form-group">
-          <label><i class="fas fa-phone"></i>电话</label>
-          <input type="tel" name="phone" placeholder="选填" />
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label><i class="fas fa-tag"></i>留言主题 *</label>
-        <input type="text" name="subject" required placeholder="如：商务合作、信息纠错、建议反馈" />
-      </div>
-
-      <div class="form-group">
-        <label><i class="fas fa-comment-dots"></i>留言内容 *</label>
-        <textarea name="message" required placeholder="请详细描述您的需求或建议…"></textarea>
-      </div>
-
-      <button type="submit" class="submit-btn"><i class="fas fa-paper-plane"></i>提交留言</button>
-      <div class="form-note"><i class="fas fa-lock"></i>所有留言仅管理员可见，您的隐私将得到保护</div>
-    </form>
-  </div>
-
-  <div class="back-to-top" id="backToTop"><i class="fas fa-arrow-up"></i></div>
-
-  <div class="footer">
-    <p>数据综合自公开资料 · <a href="#" id="resetFilters">显示全部</a> · 收录中国 AI 企业</p>
-    <div class="visitor-stats">
-      <div class="visitor-card">
-        <i class="fas fa-eye"></i>
-        <span class="visitor-text">访客</span>
-        <span class="visitor-number"><img src="https://visitor-badge.laobi.icu/badge?page_id=aigroup.china" alt="访客统计"></span>
-      </div>
-    </div>
-  </div>
+<div class="filters">
+  <div class="wrap"><div class="chips" id="chips"></div></div>
 </div>
 
+<main>
+  <div class="wrap"><div class="grid" id="grid"></div></div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>© 2027 AI Group · aigroup2027.com — 信息仅供参考，不构成投资建议</div>
+    <div>姊妹站：<a href="https://radio.aigroup2027.com/">复古收音机 RX-1978</a> · <a href="https://jackyshao11.github.io/ai2027/">GitHub 镜像</a></div>
+  </div>
+</footer>
+
 <script>
+const CATS = [{"id": "chat", "label": "对话产品", "color": "#4f46e5", "color2": "#7c3aed", "tint": "#f2f1fd"}, {"id": "chip", "label": "AI 芯片", "color": "#f59e0b", "color2": "#f97316", "tint": "#fef6e7"}, {"id": "vision", "label": "计算机视觉", "color": "#ec4899", "color2": "#f43f5e", "tint": "#fdeef5"}, {"id": "hardware", "label": "智能硬件", "color": "#14b8a6", "color2": "#0ea5e9", "tint": "#e9f8f6"}, {"id": "aigc", "label": "AIGC 创作", "color": "#8b5cf6", "color2": "#d946ef", "tint": "#f5effd"}, {"id": "auto", "label": "自动驾驶", "color": "#3b82f6", "color2": "#06b6d4", "tint": "#ecf4ff"}, {"id": "audio", "label": "智能语音", "color": "#f97316", "color2": "#ef4444", "tint": "#fff1e8"}, {"id": "decision", "label": "决策智能", "color": "#0ea5e9", "color2": "#6366f1", "tint": "#eaf6fd"}, {"id": "finance", "label": "金融科技", "color": "#d97706", "color2": "#eab308", "tint": "#fdf7e2"}, {"id": "medical", "label": "医疗健康", "color": "#10b981", "color2": "#22c55e", "tint": "#e9faf2"}, {"id": "robotics", "label": "机器人", "color": "#ef4444", "color2": "#f97316", "tint": "#fdecec"}];
+const DATA = [{"n":"DeepSeek","u":"https://chat.deepseek.com","d":"深度求索出品，免费AI对话助手，支持超长上下文和联网搜索。","c":"chat","cat":"对话产品","city":"杭州","f":"2023","tags":["chat"],"l":"assets/logos/264d9bb481.png","b":"D"},{"n":"通义千问","u":"https://www.qianwen.com/?source=tongyigw","d":"阿里云推出的AI大模型，支持多轮对话和文档处理。","c":"chat","cat":"对话产品","city":"杭州","f":"2023","tags":["chat"],"l":null,"b":"通"},{"n":"文心一言","u":"https://yiyan.baidu.com","d":"百度知识增强大语言模型，月活用户突破2亿。","c":"chat","cat":"对话产品","city":"北京","f":"2023","tags":["chat"],"l":"assets/logos/c11c3f755a.png","b":"文"},{"n":"Kimi","u":"https://kimi.moonshot.cn","d":"月之暗面出品，超长文本处理能力。","c":"chat","cat":"对话产品","city":"北京","f":"2023","tags":["chat"],"l":"assets/logos/0760f96ab4.png","b":"K"},{"n":"寒武纪","u":"https://www.cambricon.com","d":"AI芯片龙头企业，思元系列云端智能芯片。","c":"chip","cat":"AI 芯片","city":"北京","f":"2016","tags":["chip"],"l":"assets/logos/01aee16bb2.png","b":"寒"},{"n":"摩尔线程","u":"https://www.mthreads.com","d":"国产GPU企业，构建中国视觉计算及AI平台。","c":"chip","cat":"AI 芯片","city":"北京","f":"2020","tags":["chip"],"l":"assets/logos/d044976b53.png","b":"摩"},{"n":"新紫光集团","u":"https://www.tsinghua.com","d":"聚焦半导体及数字经济全产业链，自研3D堆叠SeDRAM®技术。","c":"chip","cat":"AI 芯片","city":"北京","f":"1988","tags":["chip"],"l":null,"b":"新"},{"n":"商汤科技","u":"https://www.sensetime.com","d":"人工智能软件公司，坚持原创，让AI引领人类进步。","c":"vision","cat":"计算机视觉","city":"上海","f":"2014","tags":["vision"],"l":null,"b":"商"},{"n":"联想集团","u":"https://www.lenovo.com","d":"全栈AI布局，AI PC全球销量领先。","c":"hardware","cat":"智能硬件","city":"北京","f":"1984","tags":["hardware"],"l":"assets/logos/0826c7ea65.png","b":"联"},{"n":"华为","u":"https://www.huawei.com","d":"盘古大模型、昇腾AI芯片，全栈AI能力。","c":"hardware","cat":"智能硬件","city":"深圳","f":"1987","tags":["hardware","chip"],"l":"assets/logos/d63e7ea059.png","b":"华"},{"n":"月之暗面","u":"https://www.moonshot.cn","d":"Kimi Chat开发者，专注于超长文本处理能力。","c":"aigc","cat":"AIGC 创作","city":"北京","f":"2023","tags":["aigc"],"l":"assets/logos/e562c56041.png","b":"月"},{"n":"小马智行","u":"https://www.pony.ai","d":"提供安全、先进、可靠的全栈式自动驾驶技术。","c":"auto","cat":"自动驾驶","city":"广州","f":"2016","tags":["auto"],"l":"assets/logos/8753d8b890.png","b":"小"},{"n":"科大讯飞","u":"https://www.iflytek.com","d":"中国智能语音与人工智能产业领导者。","c":"audio","cat":"智能语音","city":"合肥","f":"1999","tags":["audio"],"l":"assets/logos/7a598c6667.png","b":"科"},{"n":"推想科技","u":"https://www.infervision.com","d":"医疗AI影像诊断，服务全球2000+医疗机构。","c":"medical","cat":"医疗健康","city":"北京","f":"2016","tags":["medical"],"l":null,"b":"推"},{"n":"新松机器人","u":"http://www.siasun.com","d":"工业机器人、服务机器人龙头企业。","c":"robotics","cat":"机器人","city":"沈阳","f":"2000","tags":["robotics"],"l":"assets/logos/856f0ddc7e.png","b":"新"},{"n":"元宝","u":"https://yuanbao.tencent.com","d":"腾讯元宝AI助手，集成腾讯生态。","c":"chat","cat":"对话产品","city":"深圳","f":"2023","tags":["chat"],"l":"assets/logos/82104fd1e0.png","b":"元"},{"n":"智谱清言","u":"https://chatglm.cn","d":"智谱AI基于GLM模型的对话助手。","c":"chat","cat":"对话产品","city":"北京","f":"2022","tags":["chat"],"l":"assets/logos/1db4d1b84b.png","b":"智"},{"n":"豆包","u":"https://www.doubao.com","d":"字节跳动AI对话助手，日活跃用户突破1亿。","c":"chat","cat":"对话产品","city":"北京","f":"2023","tags":["chat"],"l":"assets/logos/7eced918d3.png","b":"豆"},{"n":"商量","u":"https://www.sensechat.com","d":"商汤科技AI对话产品，支持多模态交互。","c":"chat","cat":"对话产品","city":"上海","f":"2023","tags":["chat"],"l":null,"b":"商"},{"n":"天工","u":"https://www.tiangong.cn","d":"昆仑万维AI搜索和对话助手。","c":"chat","cat":"对话产品","city":"北京","f":"2023","tags":["chat"],"l":null,"b":"天"},{"n":"讯飞星火","u":"https://xinghuo.xfyun.cn","d":"科大讯飞认知智能大模型。","c":"chat","cat":"对话产品","city":"合肥","f":"2023","tags":["chat"],"l":null,"b":"讯"},{"n":"混元","u":"https://hunyuan.tencent.com","d":"腾讯混元大模型，支持多模态生成。","c":"chat","cat":"对话产品","city":"深圳","f":"2023","tags":["chat"],"l":"assets/logos/266416cfde.png","b":"混"},{"n":"盘古","u":"https://www.huaweicloud.com/pangu","d":"华为盘古大模型，已开源70亿参数模型。","c":"chat","cat":"对话产品","city":"深圳","f":"2021","tags":["chat"],"l":"assets/logos/5b69fd7c49.png","b":"盘"},{"n":"沐曦","u":"https://www.metax-tech.com","d":"中国首批全流程国产化高端GPU企业。","c":"chip","cat":"AI 芯片","city":"上海","f":"2020","tags":["chip"],"l":"assets/logos/a2ee84936c.png","b":"沐"},{"n":"地平线","u":"https://www.horizon.auto/business","d":"边缘人工智能芯片领导者，专注于智能驾驶。","c":"chip","cat":"AI 芯片","city":"北京","f":"2015","tags":["chip","auto"],"l":"assets/logos/2c103478d7.png","b":"地"},{"n":"瑞芯微","u":"https://www.rock-chips.com","d":"SoC芯片设计公司，产品广泛应用于AIoT领域。","c":"chip","cat":"AI 芯片","city":"福州","f":"2001","tags":["chip"],"l":"assets/logos/b0e3860bef.png","b":"瑞"},{"n":"壁仞科技","u":"https://www.biren.com","d":"原创性通用计算体系，高效软硬件平台。","c":"chip","cat":"AI 芯片","city":"上海","f":"2019","tags":["chip"],"l":null,"b":"壁"},{"n":"燧原科技","u":"https://www.enflame-tech.com","d":"专注于人工智能云端算力产品。","c":"chip","cat":"AI 芯片","city":"上海","f":"2018","tags":["chip"],"l":null,"b":"燧"},{"n":"黑芝麻智能","u":"https://www.blacksesame.com.cn","d":"智能汽车计算芯片和解决方案提供商。","c":"chip","cat":"AI 芯片","city":"武汉","f":"2016","tags":["chip","auto"],"l":null,"b":"黑"},{"n":"紫光国芯","u":"https://www.tsinghua.com","d":"新紫光旗下，3D堆叠SeDRAM®技术领先。","c":"chip","cat":"AI 芯片","city":"北京","f":"2001","tags":["chip"],"l":null,"b":"紫"},{"n":"景嘉微","u":"http://www.jingjiamicro.com","d":"国产GPU龙头企业，专注于图形处理芯片。","c":"chip","cat":"AI 芯片","city":"长沙","f":"2006","tags":["chip"],"l":null,"b":"景"},{"n":"国民技术","u":"https://www.nationstech.com","d":"信息安全芯片设计企业，布局AIoT安全芯片。","c":"chip","cat":"AI 芯片","city":"深圳","f":"2000","tags":["chip"],"l":null,"b":"国"},{"n":"北京君正","u":"http://www.ingenic.com","d":"嵌入式CPU芯片设计企业，布局AIoT处理器。","c":"chip","cat":"AI 芯片","city":"北京","f":"2005","tags":["chip"],"l":null,"b":"北"},{"n":"全志科技","u":"http://www.allwinnertech.com","d":"智能应用处理器芯片设计企业。","c":"chip","cat":"AI 芯片","city":"珠海","f":"2007","tags":["chip"],"l":null,"b":"全"},{"n":"旷视科技","u":"https://www.megvii.com","d":"聚焦物联网场景的世界级人工智能公司。","c":"vision","cat":"计算机视觉","city":"北京","f":"2011","tags":["vision"],"l":"assets/logos/aa894f7b5a.png","b":"旷"},{"n":"云从科技","u":"https://www.cloudwalk.com","d":"高效的人机协同解决方案提供商。","c":"vision","cat":"计算机视觉","city":"广州","f":"2015","tags":["vision"],"l":"assets/logos/777caa9579.png","b":"云"},{"n":"奥比中光","u":"https://www.orbbec.com","d":"3D视觉感知领域的领军企业。","c":"vision","cat":"计算机视觉","city":"深圳","f":"2013","tags":["vision"],"l":"assets/logos/a443f3665e.png","b":"奥"},{"n":"依图科技","u":"https://www.yitu.com","d":"专注于计算机视觉和人工智能核心技术研发。","c":"vision","cat":"计算机视觉","city":"上海","f":"2012","tags":["vision"],"l":null,"b":"依"},{"n":"格灵深瞳","u":"https://www.deepglint.com","d":"专注于计算机视觉和深度学习，应用于智慧零售。","c":"vision","cat":"计算机视觉","city":"北京","f":"2013","tags":["vision"],"l":"assets/logos/4911e2c96c.png","b":"格"},{"n":"虹软科技","u":"https://www.arcsoft.com","d":"计算机视觉技术提供商，主打影像增强、人脸识别。","c":"vision","cat":"计算机视觉","city":"杭州","f":"2003","tags":["vision"],"l":null,"b":"虹"},{"n":"当虹科技","u":"https://www.danghong.com","d":"专注于智能视频处理与计算机视觉技术。","c":"vision","cat":"计算机视觉","city":"杭州","f":"2010","tags":["vision"],"l":null,"b":"当"},{"n":"小米","u":"https://www.mi.com","d":"AIoT生态布局，小爱同学智能助手。","c":"hardware","cat":"智能硬件","city":"北京","f":"2010","tags":["hardware"],"l":"assets/logos/2be4465777.png","b":"小"},{"n":"优必选","u":"https://www.ubtrobot.com","d":"人形机器人研发，布局教育、服务机器人。","c":"hardware","cat":"智能硬件","city":"深圳","f":"2012","tags":["hardware","robotics"],"l":"assets/logos/9dc0dd9542.png","b":"优"},{"n":"科大智能","u":"http://www.chinacsg.com","d":"工业机器人、智能装备制造商。","c":"hardware","cat":"智能硬件","city":"上海","f":"2002","tags":["hardware","robotics"],"l":null,"b":"科"},{"n":"智谱华章","u":"https://www.zhipu.ai","d":"研发中英双语千亿级超大规模预训练模型GLM-130B。","c":"aigc","cat":"AIGC 创作","city":"北京","f":"2019","tags":["aigc"],"l":null,"b":"智"},{"n":"百川智能","u":"https://www.baichuan-ai.com","d":"由王小川创立，致力于研发通用人工智能。","c":"aigc","cat":"AIGC 创作","city":"北京","f":"2023","tags":["aigc"],"l":null,"b":"百"},{"n":"稀宇科技","u":"https://www.minimax.ai","d":"MiniMax，ABAB大模型开发者。","c":"aigc","cat":"AIGC 创作","city":"上海","f":"2021","tags":["aigc"],"l":"assets/logos/0f709fa94a.png","b":"稀"},{"n":"文远知行","u":"https://www.weride.ai","d":"全球领先的L4级自动驾驶科技公司。","c":"auto","cat":"自动驾驶","city":"广州","f":"2017","tags":["auto"],"l":null,"b":"文"},{"n":"毫末智行","u":"https://www.haomo.ai","d":"自动驾驶解决方案提供商，背靠长城汽车。","c":"auto","cat":"自动驾驶","city":"北京","f":"2019","tags":["auto"],"l":null,"b":"毫"},{"n":"Momenta","u":"https://www.momenta.cn","d":"自动驾驶大脑，提供数据驱动的自动驾驶解决方案。","c":"auto","cat":"自动驾驶","city":"苏州","f":"2016","tags":["auto"],"l":"assets/logos/164f0bf768.png","b":"M"},{"n":"云知声","u":"https://www.unisound.com","d":"为企业和用户提供智能语音技术和综合解决方案。","c":"audio","cat":"智能语音","city":"北京","f":"2012","tags":["audio"],"l":"assets/logos/060b096b99.png","b":"云"},{"n":"思必驰","u":"https://www.aispeech.com","d":"对话式人工智能平台公司。","c":"audio","cat":"智能语音","city":"苏州","f":"2007","tags":["audio"],"l":null,"b":"思"},{"n":"第四范式","u":"https://www.4paradigm.com","d":"企业级人工智能服务提供商，核心产品是先知平台。","c":"decision","cat":"决策智能","city":"北京","f":"2014","tags":["decision"],"l":"assets/logos/bd76c2d463.png","b":"第"},{"n":"晶泰科技","u":"https://www.xtalpi.com","d":"以量子物理、AI和机器人驱动创新的研发平台。","c":"decision","cat":"决策智能","city":"深圳","f":"2014","tags":["decision"],"l":null,"b":"晶"},{"n":"明略科技","u":"https://www.mininglamp.com","d":"企业级数据智能服务商，帮助组织实现数字化转型。","c":"decision","cat":"决策智能","city":"北京","f":"2014","tags":["decision"],"l":"assets/logos/5228a87346.png","b":"明"},{"n":"恒生电子","u":"http://www.hundsun.com","d":"金融科技服务商，布局AI投顾、智能风控。","c":"finance","cat":"金融科技","city":"杭州","f":"1995","tags":["finance"],"l":null,"b":"恒"},{"n":"同花顺","u":"http://www.10jqka.com.cn","d":"AI投资助手，智能投顾、AI问答。","c":"finance","cat":"金融科技","city":"杭州","f":"1995","tags":["finance"],"l":null,"b":"同"},{"n":"东方财富","u":"http://www.eastmoney.com","d":"金融信息服务，布局AI投顾。","c":"finance","cat":"金融科技","city":"上海","f":"2005","tags":["finance"],"l":"assets/logos/ddee68dfc0.png","b":"东"},{"n":"京东健康","u":"https://www.jdhealth.com","d":"医疗AI领域核心企业，肺部结节AI诊断准确率高。","c":"medical","cat":"医疗健康","city":"北京","f":"2019","tags":["medical"],"l":null,"b":"京"},{"n":"卫宁健康","u":"http://www.winning.com.cn","d":"医疗信息化服务商，布局AI辅助诊断。","c":"medical","cat":"医疗健康","city":"上海","f":"1994","tags":["medical"],"l":null,"b":"卫"},{"n":"乐心医疗","u":"http://www.lexin.com","d":"智能医疗健康设备，布局AI健康管理。","c":"medical","cat":"医疗健康","city":"广州","f":"2002","tags":["medical"],"l":null,"b":"乐"},{"n":"埃斯顿","u":"http://www.estun.com","d":"工业机器人、智能制造解决方案。","c":"robotics","cat":"机器人","city":"南京","f":"1993","tags":["robotics"],"l":"assets/logos/a691dc77ce.png","b":"埃"},{"n":"汇川技术","u":"http://www.inovance.com","d":"工业AI标杆，设备预测性维护准确率高。","c":"robotics","cat":"机器人","city":"苏州","f":"2003","tags":["robotics"],"l":null,"b":"汇"}];
+const grid = document.getElementById('grid');
+const chips = document.getElementById('chips');
+let cur = 'all', kw = '';
 
-        // ==================== 辅助函数 ====================
-        function getColorFromName(name) {
-            const colors = [
-                '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7',
-                '#DDA0DD', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E2',
-                '#F8C471', '#82E0AA', '#F1948A', '#85C1E2', '#D7BDE2',
-                '#A3E4D7', '#F9E79F', '#AED6F1', '#F5B7B1', '#CCD1D1'
-            ];
-            let hash = 0;
-            for (let i = 0; i < name.length; i++) {
-                hash = ((hash << 5) - hash) + name.charCodeAt(i);
-                hash = hash & hash;
-            }
-            const index = Math.abs(hash) % colors.length;
-            return colors[index];
-        }
-
-        // ==================== 表单提交处理 ====================
-        function handleSubmit(event) {
-            // 显示提交成功消息
-            const successMsg = document.getElementById('successMessage');
-            successMsg.classList.add('show');
-            
-            // 3秒后自动隐藏
-            setTimeout(() => {
-                successMsg.classList.remove('show');
-            }, 3000);
-            
-            return true; // 继续正常提交表单
-        }
-
-        // ==================== 数据 ====================
-        const aiCompanies = [
-            // 对话产品类 - 已更新通义千问URL和DeepSeek logo
-            { id: 101, name: 'DeepSeek', logo: 'https://cdn.deepseek.com/logo.png', url: 'https://chat.deepseek.com', desc: '深度求索出品，免费AI对话助手，支持超长上下文和联网搜索。', tags: ['chat', 'featured'], category: 'chat', founded: '2023', city: '杭州' },
-            { id: 102, name: '通义千问', logo: 'https://img.alicdn.com/imgextra/i3/O1CN01H3RqFg1eN0b1x1D1N_!!6000000003862-2-tps-200-200.png', url: 'https://www.qianwen.com/?source=tongyigw', desc: '阿里云推出的AI大模型，支持多轮对话和文档处理。', tags: ['chat', 'featured'], category: 'chat', founded: '2023', city: '杭州' },
-            { id: 103, name: '元宝', logo: 'https://yuanbao.tencent.com/favicon.ico', url: 'https://yuanbao.tencent.com', desc: '腾讯元宝AI助手，集成腾讯生态。', tags: ['chat'], category: 'chat', founded: '2023', city: '深圳' },
-            { id: 104, name: '文心一言', logo: 'https://nlp-eb.cdn.bcebos.com/logo/favicon.ico', url: 'https://yiyan.baidu.com', desc: '百度知识增强大语言模型，月活用户突破2亿。', tags: ['chat', 'featured'], category: 'chat', founded: '2023', city: '北京' },
-            { id: 105, name: '智谱清言', logo: 'https://chatglm.cn/favicon.ico', url: 'https://chatglm.cn', desc: '智谱AI基于GLM模型的对话助手。', tags: ['chat'], category: 'chat', founded: '2022', city: '北京' },
-            { id: 106, name: 'Kimi', logo: 'https://kimi.moonshot.cn/favicon.ico', url: 'https://kimi.moonshot.cn', desc: '月之暗面出品，超长文本处理能力。', tags: ['chat', 'featured'], category: 'chat', founded: '2023', city: '北京' },
-            { id: 107, name: '豆包', logo: 'https://www.doubao.com/favicon.ico', url: 'https://www.doubao.com', desc: '字节跳动AI对话助手，日活跃用户突破1亿。', tags: ['chat'], category: 'chat', founded: '2023', city: '北京' },
-            { id: 108, name: '商量', logo: 'https://www.sensechat.com/favicon.ico', url: 'https://www.sensechat.com', desc: '商汤科技AI对话产品，支持多模态交互。', tags: ['chat'], category: 'chat', founded: '2023', city: '上海' },
-            { id: 109, name: '天工', logo: 'https://www.tiangong.cn/favicon.ico', url: 'https://www.tiangong.cn', desc: '昆仑万维AI搜索和对话助手。', tags: ['chat'], category: 'chat', founded: '2023', city: '北京' },
-            { id: 110, name: '讯飞星火', logo: 'https://xinghuo.xfyun.cn/favicon.ico', url: 'https://xinghuo.xfyun.cn', desc: '科大讯飞认知智能大模型。', tags: ['chat'], category: 'chat', founded: '2023', city: '合肥' },
-            { id: 111, name: '混元', logo: 'https://hunyuan.tencent.com/favicon.ico', url: 'https://hunyuan.tencent.com', desc: '腾讯混元大模型，支持多模态生成。', tags: ['chat'], category: 'chat', founded: '2023', city: '深圳' },
-            { id: 112, name: '盘古', logo: 'https://www.huaweicloud.com/pangu/favicon.ico', url: 'https://www.huaweicloud.com/pangu', desc: '华为盘古大模型，已开源70亿参数模型。', tags: ['chat'], category: 'chat', founded: '2021', city: '深圳' },
-
-            // AI芯片类
-            { id: 1, name: '寒武纪', logo: 'https://www.cambricon.com/favicon.ico', url: 'https://www.cambricon.com', desc: 'AI芯片龙头企业，思元系列云端智能芯片。', tags: ['chip', 'featured'], category: 'chip', founded: '2016', city: '北京' },
-            { id: 2, name: '摩尔线程', logo: 'https://www.mthreads.com/favicon.ico', url: 'https://www.mthreads.com', desc: '国产GPU企业，构建中国视觉计算及AI平台。', tags: ['chip', 'featured'], category: 'chip', founded: '2020', city: '北京' },
-            { id: 3, name: '沐曦', logo: 'https://www.metax-tech.com/favicon.ico', url: 'https://www.metax-tech.com', desc: '中国首批全流程国产化高端GPU企业。', tags: ['chip'], category: 'chip', founded: '2020', city: '上海' },
-            // 更新地平线的URL为新的业务页面
-            { id: 4, name: '地平线', logo: 'https://www.horizon.ai/favicon.ico', url: 'https://www.horizon.auto/business', desc: '边缘人工智能芯片领导者，专注于智能驾驶。', tags: ['chip', 'auto'], category: 'chip', founded: '2015', city: '北京' },
-            { id: 5, name: '瑞芯微', logo: 'https://www.rock-chips.com/favicon.ico', url: 'https://www.rock-chips.com', desc: 'SoC芯片设计公司，产品广泛应用于AIoT领域。', tags: ['chip'], category: 'chip', founded: '2001', city: '福州' },
-            { id: 6, name: '壁仞科技', logo: 'https://www.biren.com/favicon.ico', url: 'https://www.biren.com', desc: '原创性通用计算体系，高效软硬件平台。', tags: ['chip'], category: 'chip', founded: '2019', city: '上海' },
-            { id: 27, name: '燧原科技', logo: 'https://www.enflame-tech.com/favicon.ico', url: 'https://www.enflame-tech.com', desc: '专注于人工智能云端算力产品。', tags: ['chip'], category: 'chip', founded: '2018', city: '上海' },
-            { id: 28, name: '黑芝麻智能', logo: 'https://www.blacksesame.com.cn/favicon.ico', url: 'https://www.blacksesame.com.cn', desc: '智能汽车计算芯片和解决方案提供商。', tags: ['chip', 'auto'], category: 'chip', founded: '2016', city: '武汉' },
-            { id: 201, name: '新紫光集团', logo: '', url: 'https://www.tsinghua.com', desc: '聚焦半导体及数字经济全产业链，自研3D堆叠SeDRAM®技术。', tags: ['chip', 'featured'], category: 'chip', founded: '1988', city: '北京' },
-            { id: 202, name: '紫光国芯', logo: '', url: 'https://www.tsinghua.com', desc: '新紫光旗下，3D堆叠SeDRAM®技术领先。', tags: ['chip'], category: 'chip', founded: '2001', city: '北京' },
-            { id: 203, name: '景嘉微', logo: '', url: 'http://www.jingjiamicro.com', desc: '国产GPU龙头企业，专注于图形处理芯片。', tags: ['chip'], category: 'chip', founded: '2006', city: '长沙' },
-            { id: 204, name: '国民技术', logo: '', url: 'https://www.nationstech.com', desc: '信息安全芯片设计企业，布局AIoT安全芯片。', tags: ['chip'], category: 'chip', founded: '2000', city: '深圳' },
-            { id: 205, name: '北京君正', logo: '', url: 'http://www.ingenic.com', desc: '嵌入式CPU芯片设计企业，布局AIoT处理器。', tags: ['chip'], category: 'chip', founded: '2005', city: '北京' },
-            { id: 206, name: '全志科技', logo: '', url: 'http://www.allwinnertech.com', desc: '智能应用处理器芯片设计企业。', tags: ['chip'], category: 'chip', founded: '2007', city: '珠海' },
-
-            // 计算机视觉类
-            { id: 7, name: '商汤科技', logo: 'https://www.sensetime.com/favicon.ico', url: 'https://www.sensetime.com', desc: '人工智能软件公司，坚持原创，让AI引领人类进步。', tags: ['vision', 'featured'], category: 'vision', founded: '2014', city: '上海' },
-            { id: 8, name: '旷视科技', logo: 'https://www.megvii.com/favicon.ico', url: 'https://www.megvii.com', desc: '聚焦物联网场景的世界级人工智能公司。', tags: ['vision'], category: 'vision', founded: '2011', city: '北京' },
-            { id: 9, name: '云从科技', logo: 'https://www.cloudwalk.com/favicon.ico', url: 'https://www.cloudwalk.com', desc: '高效的人机协同解决方案提供商。', tags: ['vision'], category: 'vision', founded: '2015', city: '广州' },
-            { id: 10, name: '奥比中光', logo: 'https://www.orbbec.com/favicon.ico', url: 'https://www.orbbec.com', desc: '3D视觉感知领域的领军企业。', tags: ['vision'], category: 'vision', founded: '2013', city: '深圳' },
-            { id: 29, name: '依图科技', logo: 'https://www.yitu.com/favicon.ico', url: 'https://www.yitu.com', desc: '专注于计算机视觉和人工智能核心技术研发。', tags: ['vision'], category: 'vision', founded: '2012', city: '上海' },
-            { id: 207, name: '格灵深瞳', logo: '', url: 'https://www.deepglint.com', desc: '专注于计算机视觉和深度学习，应用于智慧零售。', tags: ['vision'], category: 'vision', founded: '2013', city: '北京' },
-            { id: 208, name: '虹软科技', logo: '', url: 'https://www.arcsoft.com', desc: '计算机视觉技术提供商，主打影像增强、人脸识别。', tags: ['vision'], category: 'vision', founded: '2003', city: '杭州' },
-            { id: 209, name: '当虹科技', logo: '', url: 'https://www.danghong.com', desc: '专注于智能视频处理与计算机视觉技术。', tags: ['vision'], category: 'vision', founded: '2010', city: '杭州' },
-
-            // 智能语音类
-            { id: 11, name: '科大讯飞', logo: 'https://www.iflytek.com/favicon.ico', url: 'https://www.iflytek.com', desc: '中国智能语音与人工智能产业领导者。', tags: ['audio', 'featured'], category: 'audio', founded: '1999', city: '合肥' },
-            { id: 12, name: '云知声', logo: 'https://www.unisound.com/favicon.ico', url: 'https://www.unisound.com', desc: '为企业和用户提供智能语音技术和综合解决方案。', tags: ['audio'], category: 'audio', founded: '2012', city: '北京' },
-            { id: 30, name: '思必驰', logo: 'https://www.aispeech.com/favicon.ico', url: 'https://www.aispeech.com', desc: '对话式人工智能平台公司。', tags: ['audio'], category: 'audio', founded: '2007', city: '苏州' },
-
-            // AIGC大模型类
-            { id: 13, name: '月之暗面', logo: 'https://www.moonshot.cn/favicon.ico', url: 'https://www.moonshot.cn', desc: 'Kimi Chat开发者，专注于超长文本处理能力。', tags: ['aigc', 'featured'], category: 'aigc', founded: '2023', city: '北京' },
-            { id: 14, name: '智谱华章', logo: 'https://www.zhipu.ai/favicon.ico', url: 'https://www.zhipu.ai', desc: '研发中英双语千亿级超大规模预训练模型GLM-130B。', tags: ['aigc'], category: 'aigc', founded: '2019', city: '北京' },
-            { id: 15, name: '百川智能', logo: 'https://www.baichuan-ai.com/favicon.ico', url: 'https://www.baichuan-ai.com', desc: '由王小川创立，致力于研发通用人工智能。', tags: ['aigc'], category: 'aigc', founded: '2023', city: '北京' },
-            { id: 16, name: '稀宇科技', logo: 'https://www.minimax.ai/favicon.ico', url: 'https://www.minimax.ai', desc: 'MiniMax，ABAB大模型开发者。', tags: ['aigc'], category: 'aigc', founded: '2021', city: '上海' },
-
-            // 自动驾驶类
-            { id: 17, name: '小马智行', logo: 'https://www.pony.ai/favicon.ico', url: 'https://www.pony.ai', desc: '提供安全、先进、可靠的全栈式自动驾驶技术。', tags: ['auto', 'featured'], category: 'auto', founded: '2016', city: '广州' },
-            { id: 18, name: '文远知行', logo: 'https://www.weride.ai/favicon.ico', url: 'https://www.weride.ai', desc: '全球领先的L4级自动驾驶科技公司。', tags: ['auto'], category: 'auto', founded: '2017', city: '广州' },
-            { id: 32, name: '毫末智行', logo: 'https://www.haomo.ai/favicon.ico', url: 'https://www.haomo.ai', desc: '自动驾驶解决方案提供商，背靠长城汽车。', tags: ['auto'], category: 'auto', founded: '2019', city: '北京' },
-            { id: 33, name: 'Momenta', logo: 'https://www.momenta.cn/favicon.ico', url: 'https://www.momenta.cn', desc: '自动驾驶大脑，提供数据驱动的自动驾驶解决方案。', tags: ['auto'], category: 'auto', founded: '2016', city: '苏州' },
-
-            // 数据分析类
-            { id: 19, name: '第四范式', logo: 'https://www.4paradigm.com/favicon.ico', url: 'https://www.4paradigm.com', desc: '企业级人工智能服务提供商，核心产品是先知平台。', tags: ['decision'], category: 'decision', founded: '2014', city: '北京' },
-            { id: 20, name: '晶泰科技', logo: 'https://www.xtalpi.com/favicon.ico', url: 'https://www.xtalpi.com', desc: '以量子物理、AI和机器人驱动创新的研发平台。', tags: ['decision'], category: 'decision', founded: '2014', city: '深圳' },
-            { id: 34, name: '明略科技', logo: 'https://www.mininglamp.com/favicon.ico', url: 'https://www.mininglamp.com', desc: '企业级数据智能服务商，帮助组织实现数字化转型。', tags: ['decision'], category: 'decision', founded: '2014', city: '北京' },
-
-            // 智能硬件类
-            { id: 301, name: '联想集团', logo: 'https://www.lenovo.com/favicon.ico', url: 'https://www.lenovo.com', desc: '全栈AI布局，AI PC全球销量领先。', tags: ['hardware', 'featured'], category: 'hardware', founded: '1984', city: '北京' },
-            { id: 302, name: '华为', logo: 'https://www.huawei.com/favicon.ico', url: 'https://www.huawei.com', desc: '盘古大模型、昇腾AI芯片，全栈AI能力。', tags: ['hardware', 'chip', 'featured'], category: 'hardware', founded: '1987', city: '深圳' },
-            { id: 303, name: '小米', logo: 'https://www.mi.com/favicon.ico', url: 'https://www.mi.com', desc: 'AIoT生态布局，小爱同学智能助手。', tags: ['hardware'], category: 'hardware', founded: '2010', city: '北京' },
-            { id: 304, name: '优必选', logo: 'https://www.ubtrobot.com/favicon.ico', url: 'https://www.ubtrobot.com', desc: '人形机器人研发，布局教育、服务机器人。', tags: ['hardware', 'robotics'], category: 'hardware', founded: '2012', city: '深圳' },
-            { id: 305, name: '科大智能', logo: '', url: 'http://www.chinacsg.com', desc: '工业机器人、智能装备制造商。', tags: ['hardware', 'robotics'], category: 'hardware', founded: '2002', city: '上海' },
-
-            // AI医疗类
-            { id: 401, name: '推想科技', logo: 'https://www.infervision.com/favicon.ico', url: 'https://www.infervision.com', desc: '医疗AI影像诊断，服务全球2000+医疗机构。', tags: ['medical', 'featured'], category: 'medical', founded: '2016', city: '北京' },
-            { id: 402, name: '京东健康', logo: 'https://www.jdhealth.com/favicon.ico', url: 'https://www.jdhealth.com', desc: '医疗AI领域核心企业，肺部结节AI诊断准确率高。', tags: ['medical'], category: 'medical', founded: '2019', city: '北京' },
-            { id: 403, name: '卫宁健康', logo: '', url: 'http://www.winning.com.cn', desc: '医疗信息化服务商，布局AI辅助诊断。', tags: ['medical'], category: 'medical', founded: '1994', city: '上海' },
-            { id: 404, name: '乐心医疗', logo: '', url: 'http://www.lexin.com', desc: '智能医疗健康设备，布局AI健康管理。', tags: ['medical'], category: 'medical', founded: '2002', city: '广州' },
-
-            // AI金融类
-            { id: 501, name: '恒生电子', logo: '', url: 'http://www.hundsun.com', desc: '金融科技服务商，布局AI投顾、智能风控。', tags: ['finance'], category: 'finance', founded: '1995', city: '杭州' },
-            { id: 502, name: '同花顺', logo: '', url: 'http://www.10jqka.com.cn', desc: 'AI投资助手，智能投顾、AI问答。', tags: ['finance'], category: 'finance', founded: '1995', city: '杭州' },
-            { id: 503, name: '东方财富', logo: '', url: 'http://www.eastmoney.com', desc: '金融信息服务，布局AI投顾。', tags: ['finance'], category: 'finance', founded: '2005', city: '上海' },
-
-            // 机器人类
-            { id: 601, name: '新松机器人', logo: '', url: 'http://www.siasun.com', desc: '工业机器人、服务机器人龙头企业。', tags: ['robotics', 'featured'], category: 'robotics', founded: '2000', city: '沈阳' },
-            { id: 602, name: '埃斯顿', logo: '', url: 'http://www.estun.com', desc: '工业机器人、智能制造解决方案。', tags: ['robotics'], category: 'robotics', founded: '1993', city: '南京' },
-            { id: 603, name: '汇川技术', logo: '', url: 'http://www.inovance.com', desc: '工业AI标杆，设备预测性维护准确率高。', tags: ['robotics'], category: 'robotics', founded: '2003', city: '苏州' }
-        ];
-
-        // 分类定义
-        const categories = [
-            { id: 'chat', name: '对话产品', en: 'Chat & Assistants', icon: 'fa-comments' },
-            { id: 'chip', name: 'AI芯片', en: 'AI Chips', icon: 'fa-microchip' },
-            { id: 'vision', name: '计算机视觉', en: 'Computer Vision', icon: 'fa-eye' },
-            { id: 'audio', name: '智能语音', en: 'Speech & Audio', icon: 'fa-headphones' },
-            { id: 'aigc', name: 'AIGC大模型', en: 'Foundation Models', icon: 'fa-pen-fancy' },
-            { id: 'auto', name: '自动驾驶', en: 'Autonomous Driving', icon: 'fa-car' },
-            { id: 'decision', name: '数据分析', en: 'Data & Decision', icon: 'fa-brain' },
-            { id: 'hardware', name: '智能硬件', en: 'Smart Hardware', icon: 'fa-microchip' },
-            { id: 'medical', name: 'AI医疗', en: 'Healthcare AI', icon: 'fa-hospital' },
-            { id: 'finance', name: 'AI金融', en: 'Fintech AI', icon: 'fa-coins' },
-            { id: 'robotics', name: '机器人', en: 'Robotics', icon: 'fa-robot' }
-        ];
-
-        // DOM 元素
-        const categoriesContainer = document.getElementById('categoriesContainer');
-        const searchInput = document.getElementById('searchInput');
-        const filterButtonsContainer = document.getElementById('filterButtons');
-        const backToTop = document.getElementById('backToTop');
-        const resetFiltersBtn = document.getElementById('resetFilters');
-
-        // 状态管理
-        let currentFilter = 'all';
-        let currentSearch = '';
-        let favorites = JSON.parse(localStorage.getItem('aiFavorites')) || [];
-        let scrollTimeout;
-        let renderTimeout;
-
-        // ==================== 工具函数 ====================
-        function throttle(func, limit) {
-            let inThrottle;
-            return function() {
-                const args = arguments;
-                const context = this;
-                if (!inThrottle) {
-                    func.apply(context, args);
-                    inThrottle = true;
-                    setTimeout(() => inThrottle = false, limit);
-                }
-            };
-        }
-
-        function saveFavorites() {
-            localStorage.setItem('aiFavorites', JSON.stringify(favorites));
-        }
-
-        function toggleFavorite(id) {
-            if (favorites.includes(id)) {
-                favorites = favorites.filter(favId => favId !== id);
-            } else {
-                favorites.push(id);
-            }
-            saveFavorites();
-            document.querySelectorAll(`.favorite-btn[data-id="${id}"]`).forEach(btn => {
-                btn.classList.toggle('active');
-                const icon = btn.querySelector('i');
-                if (icon) {
-                    icon.className = favorites.includes(id) ? 'fas fa-star' : 'far fa-star';
-                }
-            });
-        }
-
-        function isFavorite(id) {
-            return favorites.includes(id);
-        }
-
-        // ==================== 渲染函数 ====================
-        function renderFilterButtons() {
-            const buttons = [
-                { filter: 'all', icon: 'fa-th-large', text: '全部' },
-                { filter: 'chat', icon: 'fa-comments', text: '对话产品' },
-                { filter: 'chip', icon: 'fa-microchip', text: 'AI芯片' },
-                { filter: 'vision', icon: 'fa-eye', text: '计算机视觉' },
-                { filter: 'audio', icon: 'fa-headphones', text: '智能语音' },
-                { filter: 'aigc', icon: 'fa-pen-fancy', text: 'AIGC大模型' },
-                { filter: 'auto', icon: 'fa-car', text: '自动驾驶' },
-                { filter: 'decision', icon: 'fa-brain', text: '数据分析' },
-                { filter: 'hardware', icon: 'fa-microchip', text: '智能硬件' },
-                { filter: 'medical', icon: 'fa-hospital', text: 'AI医疗' },
-                { filter: 'finance', icon: 'fa-coins', text: 'AI金融' },
-                { filter: 'robotics', icon: 'fa-robot', text: '机器人' }
-            ];
-            
-            filterButtonsContainer.innerHTML = buttons.map(btn => 
-                `<button class="filter-btn ${currentFilter === btn.filter ? 'active' : ''}" data-filter="${btn.filter}">
-                    <i class="fas ${btn.icon}"></i> ${btn.text}
-                </button>`
-            ).join('');
-        }
-
-        function renderCategories() {
-            if (renderTimeout) cancelAnimationFrame(renderTimeout);
-            renderTimeout = requestAnimationFrame(() => {
-                const filteredCompanies = aiCompanies.filter(company => {
-                    if (currentFilter !== 'all' && company.category !== currentFilter) return false;
-                    if (currentSearch) {
-                        const searchLower = currentSearch.toLowerCase();
-                        return company.name.toLowerCase().includes(searchLower) || 
-                               company.desc.toLowerCase().includes(searchLower) ||
-                               (company.city && company.city.toLowerCase().includes(searchLower));
-                    }
-                    return true;
-                });
-
-                if (filteredCompanies.length === 0) {
-                    categoriesContainer.innerHTML = `
-                        <div class="no-results">
-                            <i class="fas fa-frown" style="font-size: 3rem; margin-bottom: 20px;"></i>
-                            <p>没有找到匹配的企业</p>
-                            <button class="filter-btn" onclick="resetAllFilters()">
-                                <i class="fas fa-undo"></i> 重置筛选
-                            </button>
-                        </div>
-                    `;
-                    return;
-                }
-
-                const fragment = document.createDocumentFragment();
-                
-                if (currentFilter === 'all') {
-                    categories.forEach(category => {
-                        const categoryCompanies = filteredCompanies.filter(c => c.category === category.id);
-                        if (categoryCompanies.length > 0) {
-                            fragment.appendChild(renderCategoryElement(category, categoryCompanies));
-                        }
-                    });
-                } else {
-                    const category = categories.find(c => c.id === currentFilter);
-                    if (category) {
-                        fragment.appendChild(renderCategoryElement(category, filteredCompanies));
-                    }
-                }
-
-                categoriesContainer.innerHTML = '';
-                categoriesContainer.appendChild(fragment);
-            });
-        }
-
-        function renderCategoryElement(category, companies) {
-            const section = document.createElement('div');
-            
-            const title = document.createElement('div');
-            title.className = 'category-sticky';
-            title.innerHTML = `<i class="fas ${category.icon}"></i> ${category.name} · ${category.en || ''} <span style="opacity:.55">(${companies.length})</span>`;
-            section.appendChild(title);
-
-            const grid = document.createElement('div');
-            grid.className = 'card-grid';
-            
-            companies.forEach(company => {
-                grid.appendChild(renderCardElement(company));
-            });
-            
-            section.appendChild(grid);
-            return section;
-        }
-
-        function renderCardElement(company) {
-            const card = document.createElement('div');
-            card.className = 'card';
-            card.dataset.url = company.url;
-            
-            const favorited = isFavorite(company.id);
-            const bgColor = getColorFromName(company.name);
-            
-            let iconHtml;
-            
-            if (company.logo) {
-                iconHtml = `<img class="card-icon" 
-                    src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='50' viewBox='0 0 50 50'%3E%3Crect width='50' height='50' fill='%23${bgColor.slice(1)}'/%3E%3Ctext x='25' y='32' font-size='24' text-anchor='middle' fill='%23ffffff' font-family='Arial'%3E${company.name.charAt(0)}%3C/text%3E%3C/svg%3E"
-                    data-src="${company.logo}"
-                    alt="${company.name}"
-                    loading="lazy"
-                    onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'50\' height=\'50\' viewBox=\'0 0 50 50\'%3E%3Crect width=\'50\' height=\'50\' fill=\'%23${bgColor.slice(1)}\'/%3E%3Ctext x=\'25\' y=\'32\' font-size=\'24\' text-anchor=\'middle\' fill=\'%23ffffff\' font-family=\'Arial\'%3E${company.name.charAt(0)}%3C/text%3E%3C/svg%3E';">`;
-            } else {
-                iconHtml = `<div class="card-icon-placeholder" style="background-color: ${bgColor};">${company.name.charAt(0)}</div>`;
-            }
-            
-            card.innerHTML = `
-                <div class="card-header">
-                    ${iconHtml}
-                    <div class="card-title">${company.name}</div>
-                </div>
-                <div class="card-meta">
-                    <span><i class="fas fa-city"></i> ${company.city || '中国'}</span>
-                    <span><i class="fas fa-calendar-alt"></i> ${company.founded || '—'}</span>
-                </div>
-                <div class="card-desc">${company.desc}</div>
-                <div class="card-tags">
-                    ${company.tags.map(tag => {
-                        if (tag === 'featured') {
-                            return '<span class="tag featured"><i class="fas fa-crown"></i> 推荐</span>';
-                        }
-                        const tagNames = { 
-                            'chat': '对话', 'chip': 'AI芯片', 'vision': '视觉', 
-                            'audio': '语音', 'aigc': '大模型', 'auto': '自动驾驶', 
-                            'decision': '决策智能', 'hardware': '智能硬件', 
-                            'medical': 'AI医疗', 'finance': 'AI金融', 'robotics': '机器人'
-                        };
-                        return `<span class="tag">${tagNames[tag] || tag}</span>`;
-                    }).join('')}
-                </div>
-                <div class="card-footer">
-                    <span class="card-link">
-                        访问官网 <i class="fas fa-arrow-right"></i>
-                    </span>
-                    <button class="favorite-btn ${favorited ? 'active' : ''}" data-id="${company.id}">
-                        <i class="${favorited ? 'fas' : 'far'} fa-star"></i>
-                    </button>
-                </div>
-            `;
-
-            const img = card.querySelector('img');
-            if (img && img.dataset.src) {
-                const observer = new IntersectionObserver((entries) => {
-                    entries.forEach(entry => {
-                        if (entry.isIntersecting) {
-                            img.src = img.dataset.src;
-                            observer.unobserve(img);
-                        }
-                    });
-                }, { rootMargin: '50px' });
-                observer.observe(img);
-            }
-
-            return card;
-        }
-
-        // ==================== 事件处理 ====================
-        function resetAllFilters() {
-            currentFilter = 'all';
-            currentSearch = '';
-            searchInput.value = '';
-            renderFilterButtons();
-            renderCategories();
-        }
-
-        filterButtonsContainer.addEventListener('click', (e) => {
-            const btn = e.target.closest('.filter-btn');
-            if (!btn) return;
-            
-            currentFilter = btn.dataset.filter;
-            renderFilterButtons();
-            renderCategories();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        });
-
-        let searchTimeout;
-        searchInput.addEventListener('input', (e) => {
-            clearTimeout(searchTimeout);
-            searchTimeout = setTimeout(() => {
-                currentSearch = e.target.value;
-                renderCategories();
-            }, 300);
-        });
-
-        categoriesContainer.addEventListener('click', (e) => {
-            const btn = e.target.closest('.favorite-btn');
-            if (btn) {
-                e.stopPropagation();
-                e.preventDefault();
-                toggleFavorite(parseInt(btn.dataset.id));
-            }
-        });
-
-        categoriesContainer.addEventListener('click', (e) => {
-            const card = e.target.closest('.card');
-            if (!card || e.target.closest('.favorite-btn')) return;
-            
-            const url = card.dataset.url;
-            if (url) window.open(url, '_blank');
-        });
-
-        resetFiltersBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            resetAllFilters();
-        });
-
-        window.addEventListener('scroll', throttle(() => {
-            if (window.scrollY > 300) {
-                backToTop.classList.add('show');
-            } else {
-                backToTop.classList.remove('show');
-            }
-        }, 100));
-
-        backToTop.addEventListener('click', () => {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        });
-
-        // 初始化
-        renderFilterButtons();
-        renderCategories();
-
-        // 统计数字
-        (function fillStats() {
-            const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-            setText('statCompanies', aiCompanies.length + '+');
-            setText('statFields', categories.length);
-            setText('statCities', new Set(aiCompanies.map(c => c.city).filter(Boolean)).size);
-        })();
-
-        // 将 resetAllFilters 暴露给全局
-        window.resetAllFilters = resetAllFilters;
-    
+function chip(label, id, n){
+  const b = document.createElement('button');
+  b.className = 'chip' + (id === cur ? ' on' : '');
+  b.innerHTML = label + '<span>' + n + '</span>';
+  b.onclick = function(){ cur = id; render(); };
+  return b;
+}
+function renderChips(){
+  chips.innerHTML = '';
+  chips.appendChild(chip('全部', 'all', DATA.length));
+  CATS.forEach(function(c){
+    const n = DATA.filter(function(d){ return d.c === c.id; }).length;
+    if (n) chips.appendChild(chip(c.label, c.id, n));
+  });
+}
+function render(){
+  renderChips();
+  const k = kw.trim().toLowerCase();
+  const list = DATA.filter(function(d){
+    const okC = cur === 'all' || d.c === cur;
+    const hay = (d.n + ' ' + d.d + ' ' + d.city + ' ' + d.cat + ' ' + d.tags.join(' ')).toLowerCase();
+    return okC && (!k || hay.indexOf(k) > -1);
+  });
+  grid.innerHTML = '';
+  if (!list.length){
+    grid.innerHTML = '<div class="empty">没有匹配的企业，换个关键词试试。</div>';
+    return;
+  }
+  list.forEach(function(d){
+    const cat = CATS.filter(function(c){ return c.id === d.c; })[0] || {label:'AI', color:'#4f46e5', color2:'#7c3aed', tint:'#f4f4fb'};
+    const a = document.createElement('a');
+    a.className = 'card';
+    a.href = d.u; a.target = '_blank'; a.rel = 'noopener';
+    a.style.setProperty('--c', cat.color);
+    a.style.setProperty('--c2', cat.color2);
+    a.style.setProperty('--tint', cat.tint);
+    const media = d.l
+      ? '<img class="logo" src="' + d.l + '" alt="' + d.n + '" loading="lazy">'
+      : '<div class="badge">' + d.b + '</div>';
+    const meta = ['<span class="pill">' + (d.city || '中国') + '</span>'];
+    if (d.f) meta.push('<span>' + d.f + '</span>');
+    a.innerHTML =
+      '<div class="top">' + media + '<div><h3>' + d.n + '</h3><div class="cat">' + cat.label + '</div></div></div>' +
+      '<p class="desc">' + d.d + '</p>' +
+      '<div class="meta">' + meta.join('') + '<span class="go">官网 →</span></div>';
+    grid.appendChild(a);
+  });
+}
+document.getElementById('q').addEventListener('input', function(e){ kw = e.target.value; render(); });
+render();
 </script>
 </body>
 </html>
