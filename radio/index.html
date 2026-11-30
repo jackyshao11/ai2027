@@ -612,8 +612,7 @@ window.addEventListener('appinstalled', function () {
       <button class="foot-btn" id="supportBtn" type="button">支持这个电台</button>
     </div>
     <div class="trial-line" id="trialLine">
-      <span id="trialText">免费试听 30 分钟</span>
-      <span class="trial-bar"><i id="trialBar" style="width:100%"></i></span>
+      <span id="trialText">全部免费 · 无广告 · 不用登录</span>
     </div>
   </footer>
 </div>
@@ -662,7 +661,7 @@ window.addEventListener('appinstalled', function () {
     </div>
   </div>
 
-<div class="overlay" id="supportModal" role="dialog" aria-modal="true" aria-label="支持与高级版" hidden>
+<div class="overlay" id="supportModal" role="dialog" aria-modal="true" aria-label="支持这个收音机" hidden>
   <div class="overlay-panel">
     <div class="overlay-head">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9z"/></svg>
@@ -670,11 +669,12 @@ window.addEventListener('appinstalled', function () {
       <button class="overlay-close" id="supportClose" type="button">关闭</button>
     </div>
     <div class="guide">
-      <p class="guide-lead">这个电台一直<b>免费、无广告、不用登录</b>。音频流由各电台免费提供，我只承担一点托管费用。想让它继续更新，可以打赏，或者直接告诉我你想要什么功能。</p>
+          <p class="guide-lead">这个收音机<b>全部功能免费、无广告、不用登录、也没有任何需要付费才能听的内容</b>。音频流由各电台官方或其公开地址提供，本站在线转播，只承担一点托管费用。</p>
+          <p class="guide-lead" style="margin-top:10px">如果它对你有点用，可以<b>随便打赏几块钱</b>——打赏是纯赠与，<b>不换取任何功能、内容或权限</b>，不给也照样全功能使用。</p>
 
       <div class="tip">
         <p class="tip-title">打赏支持</p>
-        <p class="tip-note">打赏走爱发电，几块钱都行，也可以直接在那里留言提需求。</p>
+            <p class="tip-note">打赏走爱发电，金额随意、纯自愿，不换取任何功能。也可以在那边留言提需求。</p>
         <a class="sup-submit" href="https://ifdian.net/a/jackyshao11" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px">去爱发电支持</a>
       </div>
 
@@ -684,15 +684,9 @@ window.addEventListener('appinstalled', function () {
         <label class="sup-label">联系方式（邮箱或微信号，方便通知你）
           <input class="sup-input" type="text" name="contact" required placeholder="you@example.com">
         </label>
-        <label class="sup-label">如果要收费，你能接受哪种
-          <select class="sup-input" name="price">
-            <option>保持免费，愿意随手打赏</option>
-            <option>6 元/月 订阅</option>
-            <option>12 元/月 订阅</option>
-            <option>30 元 一次买断</option>
-            <option>先看看，不付费</option>
-          </select>
-        </label>
+            <label class="sup-label">你想它接下来做什么（一句话就行）
+              <input class="sup-input" type="text" name="want_text" placeholder="比如：加一个广东本地台分类">
+            </label>
         <fieldset class="sup-field">
           <legend>最想要的功能（可多选）</legend>
           <label class="sup-check"><input type="checkbox" name="want" value="录音回放"> 录音回放</label>
@@ -703,40 +697,13 @@ window.addEventListener('appinstalled', function () {
           <label class="sup-check"><input type="checkbox" name="want" value="更多列表"> 更多主题电台列表</label>
         </fieldset>
         <button class="sup-submit" id="supportSubmit" type="submit">提交</button>
-        <p class="sup-ok" id="supportOk" hidden>收到了，谢谢。有结果我第一时间通知你。</p>
-      </form>
-    </div>
-  </div>
-</div>
-
-<div class="overlay" id="lockModal" role="dialog" aria-modal="true" aria-label="试听已用完" hidden>
-  <div class="overlay-panel">
-    <div class="overlay-head">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-      <strong style="flex:1;font:500 15px/1.3 var(--font-display);letter-spacing:.02em">免费试听已用完</strong>
-      <button class="overlay-close" id="lockClose" type="button">稍后再说</button>
-    </div>
-    <div class="guide">
-      <p class="guide-lead">你已经免费听了 30 分钟。继续收听可以在爱发电买 <span id="lockPlan">永久或一年</span>，付款后自动发激活码，填进来立刻生效。</p>
-
-      <div class="lock-step">
-        <p class="tip-title">第一步 · 去爱发电选一种</p>
-        <div class="lock-plans">
-          <a class="sup-submit lock-claim" id="lockAfdianYear" href="https://ifdian.net/a/jackyshao11" target="_blank" rel="noopener">一年 <b id="lockPriceYear">¥9.9</b></a>
-          <a class="sup-submit lock-claim" id="lockAfdian" href="https://ifdian.net/a/jackyshao11" target="_blank" rel="noopener">永久 <b id="lockPricePerm">¥19.9</b></a>
-        </div>
-        <p class="tip-note" id="lockPayNote">付款后爱发电会立刻自动发对应的激活码（形如 RX78-XXXX-XXXX-XXXX），复制回来填进下面的框就行，不用等我处理。一年码从首次激活当天起算 365 天。</p>
-      </div>
-
-      <div class="lock-step">
-        <p class="tip-title">第二步 · 填激活码</p>
-        <div class="lock-row">
-          <input class="sup-input" id="lockInput" type="text" placeholder="RX78-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
-          <button class="sup-submit lock-btn" id="lockApply" type="button">解锁</button>
-        </div>
-        <p class="tip-note" id="lockMsg"></p>
-        <p class="lock-dev">设备码 <b id="lockDev">------</b><button class="lock-copy" id="lockCopy" type="button">复制</button>（旧版付款方式用，一般不用管）</p>
-      </div>
+            <p class="sup-ok" id="supportOk" hidden>收到了，谢谢。有结果我第一时间通知你。</p>
+          </form>
+    
+          <div class="tip" style="margin-top:18px">
+            <p class="tip-title">声明</p>
+            <p class="tip-note">本站不存储任何音频文件，也不转码、不代理任何音频流，只是把各广播电台官方公开发布的在线收听地址列在一起，收听时由浏览器直接连接电台服务器。所有节目内容的著作权归各电台及权利人所有。若您是权利人且不希望本站收录某个地址，请来信说明，我会在 24 小时内移除。本站不提供任何付费收听服务。</p>
+          </div>
     </div>
   </div>
 </div>

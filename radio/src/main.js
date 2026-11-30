@@ -35,7 +35,7 @@ var els = {};
  'supportBtn','supportModal','supportClose','supportForm','supportSubmit','supportOk',
      'tipQrWrap','tipQr','tipNote',
      'lockModal','lockClose','lockQrWrap','lockQr','lockPayNote','lockDev','lockCopy',
-     'lockInput','lockApply','lockMsg','trialText','trialBar','lockAfdian','lockPlan',
+     'lockInput','lockApply','lockMsg','trialText','trialBar','lockAfdian','lockPlan','trialLine',
      'lockClaim','lockManualToggle','lockManualRow','lockAfdianYear','lockPricePerm','lockPriceYear',
  'miniName','miniFreq','miniSub','miniFav','miniStatus','miniStatusText'].forEach(function (id) {
   els[id] = document.getElementById(id);
@@ -1047,21 +1047,12 @@ els.searchInput.addEventListener('input', function () {
 
 window.addEventListener('resize', function () { moveNeedle(true); vuResize(); vuDrawStatic(); });
 
-/* ── 免费试听 30 分钟 + 付费解锁 ──────────
-   计时完全在本机（localStorage），断网也成立；
-   解锁码 = 本机设备码的哈希，付款后由作者生成。
-   注意：纯前端限制，懂技术的人清空缓存就能绕过。 */
-    var PAY = {
-      freeSec: 30 * 60,          // 免费试听时长
-      priceYear: '9.9',          // 一年价（仅文案，实际价格在爱发电后台改）
-      pricePerm: '19.9',         // 永久价
-      afdianYear: 'https://ifdian.net/a/jackyshao11',   // ← 换成「一年」商品的电铺链接
-      afdianPerm: 'https://ifdian.net/a/jackyshao11',   // ← 换成「永久」商品的电铺链接
-      note: '在爱发电买「永久」或「一年」，付款后页面会自动发激活码（RX78-XXXX-XXXX-XXXX），填进来立刻生效。一年码从首次激活当天起算 365 天。'
-    };
-
-    // GitHub Pages 版只做免费演示，不收费（Pages 条款不允许以商业交易为主的站点）
-    if (/(^|\.)github\.io$/i.test(location.hostname)) { PAY.freeSec = 999999999; }
+    /* ── 全部免费，不做任何门禁 ──────────
+       2026-12 起移除「试听 30 分钟 + 付费激活码」，收听完全免费、无需登录。
+       页面上只保留无对价的打赏入口：打赏不换取任何功能或内容。 */
+        var PAY = {
+          afdian: 'https://ifdian.net/a/jackyshao11'
+        };
 
 var pay = {
   used: loadJSON('rx1978.used', 0) || 0,
@@ -1202,25 +1193,15 @@ function codeFor(dev) {
          b32(fnv(CODE_SECRET + '|' + d + '|b', 0x1b873593), 4);
 }
 
-function payUnlocked() { return pay.until > Date.now(); }
-function payBlocked() { return !payUnlocked() && pay.used >= PAY.freeSec; }
-
-function updateTrialUI() {
-  if (!els.trialText) return;
-  if (payUnlocked()) {
-    var d = Math.ceil((pay.until - Date.now()) / 86400000);
-    els.trialText.innerHTML = d > 36000 ? '已解锁 · <b>永久</b>' : '已解锁 · 还剩 <b>' + d + '</b> 天';
-    els.trialBar.style.width = '100%';
-    return;
-  }
-  var left = Math.max(0, PAY.freeSec - pay.used);
-  if (left > 0) {
-    els.trialText.innerHTML = '免费试听还剩 <b>' + Math.ceil(left / 60) + '</b> 分钟';
-  } else {
-        els.trialText.innerHTML = '试听已用完 · 一年 <b>¥' + PAY.priceYear + '</b> / 永久 <b>¥' + PAY.pricePerm + '</b>';
-  }
-  els.trialBar.style.width = (left / PAY.freeSec * 100) + '%';
-}
+    function payUnlocked() { return true; }     // 不再有解锁概念
+    function payBlocked() { return false; }     // 永不拦截播放
+    
+    function updateTrialUI() {
+      // 收听永久免费、无广告、不用登录，旧版的试听进度条直接隐藏
+      if (els.trialLine) els.trialLine.hidden = true;
+      if (els.trialText) els.trialText.textContent = '全部免费 · 无广告 · 不用登录';
+      return;
+    }
 
 function openLock() {
   if (!els.lockModal) return;
@@ -1235,11 +1216,13 @@ function closeLock() {
   if (els.lockModal) els.lockModal.hidden = true;
 }
 
-function payTick() {
-  updateTrialUI();
-  if (payUnlocked()) return;
-
-  if (pay.used >= PAY.freeSec) {
+    function payTick() {
+      updateTrialUI();
+      return;
+    }
+    
+    function payTickLegacy() {
+      if (pay.used >= 1e12) {
     if (els.lockModal && !els.lockModal.hidden) return;
     savePay();
     if (state.playing || els.player.src) {
@@ -1386,8 +1369,10 @@ function copyText(t) {
   } catch (e) { return false; }
 }
 
-(function initPaywall() {
-  if (!els.lockModal) return;
+    (function initPaywall() {
+      // 付费弹窗已移除：收听全部免费，这里只同步一下打赏链接
+      updateTrialUI();
+      if (!els.lockModal) return;
   if (els.lockAfdian) els.lockAfdian.href = PAY.afdianPerm;
   if (els.lockAfdianYear) els.lockAfdianYear.href = PAY.afdianYear;
   if (els.lockPayNote) els.lockPayNote.textContent = PAY.note;
