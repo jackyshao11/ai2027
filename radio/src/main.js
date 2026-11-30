@@ -1158,7 +1158,7 @@ function updateTrialUI() {
   if (!els.trialText) return;
   if (payUnlocked()) {
     var d = Math.ceil((pay.until - Date.now()) / 86400000);
-    els.trialText.innerHTML = d > 36500 ? '已解锁 · <b>永久</b>' : '已解锁 · 还剩 <b>' + d + '</b> 天';
+    els.trialText.innerHTML = d > 36000 ? '已解锁 · <b>永久</b>' : '已解锁 · 还剩 <b>' + d + '</b> 天';
     els.trialBar.style.width = '100%';
     return;
   }
