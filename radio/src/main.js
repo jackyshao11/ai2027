@@ -221,8 +221,9 @@ function playNative(url, audio, waitMs) {
   function onErr() { if (settled) return; settled = true; cleanup(); toHls(url, audio); }
   function toHls(u, a) {
     nativeProbe = false;
-    if (!window.Hls || !window.Hls.isSupported()) { streamError(); return; }
+    // 先把 hls.js 按需下载下来再看它能不能用（之前顺序反了，导致降级直接判死）
     ensureHls(function () {
+      if (!window.Hls || !window.Hls.isSupported()) { streamError(); return; }
       if (!state.current || playableUrl(state.current.url) !== u) return;
       attachHls(u, a);
     });
