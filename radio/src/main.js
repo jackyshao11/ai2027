@@ -1035,23 +1035,16 @@ if (els.supportBtn) els.supportBtn.addEventListener('click', openSupport);
 var tipLink = document.getElementById('tipLink');
 if (tipLink) tipLink.addEventListener('click', function (e) { e.preventDefault(); openSupport(); });
 
-// 表头下第二表头的赞助条：点过之后不再出现
+// 表头下第二表头的赞助条：常驻。点开面板也照旧留着，只有真想撤下才手动改代码
 var sponsorStrip = document.getElementById('sponsorStrip');
-var STRIP_KEY = 'rx1978.sponsorstrip.done';
-function hideSponsorStrip() {
-  if (!sponsorStrip || sponsorStrip.hidden) return;
-  sponsorStrip.hidden = true;
-  sponsorStrip.setAttribute('aria-hidden', 'true');
-}
+/* 老版本点过就隐藏，这里把残留的标记清掉，让之前点过的用户也能重新看到 */
+try { localStorage.removeItem('rx1978.sponsorstrip.done'); } catch (e) {}
 function enterSupportFromStrip() {
-  try { localStorage.setItem(STRIP_KEY, '1'); } catch (e) {}
-  hideSponsorStrip();
   openSupport();
 }
 if (sponsorStrip) {
-  var stripDone = false;
-  try { stripDone = localStorage.getItem(STRIP_KEY) === '1'; } catch (e) {}
-  if (stripDone) hideSponsorStrip();
+  sponsorStrip.hidden = false;
+  sponsorStrip.removeAttribute('aria-hidden');
   sponsorStrip.addEventListener('click', function (e) {
     e.stopPropagation();
     enterSupportFromStrip();
