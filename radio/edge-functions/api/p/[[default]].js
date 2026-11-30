@@ -1,7 +1,7 @@
 // CNR/CRI/CCTV HLS 代理：这些 CDN 只给 app.cctv.com/vod.cctv.cn 发 CORS 头，
 // 浏览器里 hls.js 拉流会被拦。这里同源转发并给 playlist 里的分片补上代理地址。
 const ALLOW = /^(ngcdn001\.cnr\.cn|ngcdn002\.cnr\.cn|sk\.cri\.cn|piccpndali\.v\.myalicdn\.com)$/;
-const SELF = "https://radio.aigroup2027.com";
+// 用请求自身的域名，部署预览域名/自定义域名都能用
 
 function withCors(res) {
   res.headers.set("access-control-allow-origin", "*");
@@ -49,7 +49,7 @@ export default async function onRequest(context) {
       const l = line.trim();
       if (!l || l.charAt(0) === "#") return line;
       const abs = /^https?:\/\//.test(l) ? l : baseDir + l;
-      return SELF + "/api/p/" + abs.replace(/^https?:\/\//, "");
+      return url.origin + "/api/p/" + abs.replace(/^https?:\/\//, "");
     }).join("\n");
     return withCors(new Response(out, {
       status: up.status,
