@@ -1429,7 +1429,13 @@ function copyText(t) {
     vuDrawStatic();
     moveNeedle(true);
     var last = loadJSON('rx1978.last', null);
-    if (last && last.url) { state.current = last; updateNow(); }
+    if (last && last.url) {
+      state.current = last;
+      moveNeedle(true);
+      updateNow();
+      updateFavBtn();
+      renderListActive();
+    }
 
     function loadStations(next) {
       if (window.STATION_DB) { next(); return; }
