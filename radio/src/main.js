@@ -187,6 +187,14 @@ function play(station, autoplay) {
 var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
+var volWritable = (function () {
+  try {
+    var a = document.createElement('audio');
+    a.volume = 0.42;
+    return Math.abs(a.volume - 0.42) < 0.02;
+  } catch (e) { return false; }
+})();
+
 /* 一律不再用 Web Audio 接管 <audio>：一旦 createMediaElementSource 接管音频元素，
    锁屏 / 切后台时浏览器会挂起 AudioContext，声音当场就停（iOS 和不少安卓浏览器都这样）。
    代价：音量属性只读的浏览器里滑杆无效，界面会提示用手机侧键调音量。 */
@@ -807,8 +815,24 @@ els.prevBtn.addEventListener('click', function () { stepStation(-1); });
 els.nextBtn.addEventListener('click', function () { stepStation(1); });
 els.favBtn.addEventListener('click', toggleFav);
 
-// App 内不再放音量滑杆：音量完全交给手机/系统侧边键，这里只把偏好值写进 <audio>
+els.vol.value = state.volume;
+els.vol.style.setProperty('--fill', state.volume + '%');
+// 有些浏览器（iOS 全部、部分安卓内置浏览器）不允许网页改音量，滑杆只存偏好，
+// 真正调节靠手机侧键，这时给个提示
+if (!volWritable) {
+  var vh = document.getElementById('volHint');
+  if (vh) vh.hidden = false;
+} else {
+  var vh2 = document.getElementById('volHint');
+  if (vh2) vh2.hidden = true;
+}
 applyVolume();
+els.vol.addEventListener('input', function () {
+  state.volume = +els.vol.value;
+  els.vol.style.setProperty('--fill', state.volume + '%');
+  applyVolume();
+  saveJSON('rx1978.volume', state.volume);
+});
 
 /* ── 安装引导（iOS PWA） ─────────────── */
 var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
