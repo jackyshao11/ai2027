@@ -156,6 +156,7 @@ function play(station, autoplay) {
   if (!autoplay) { setStatus('', '待机 STANDBY'); return; }
 
   stopStream();
+  lastProgressAt = Date.now();
   setStatus('tuning', '调谐中 TUNING…');
   var url = playableUrl(station.url);
   var audio = els.player;
@@ -263,7 +264,18 @@ var nativeProbe = false;
 
 function attachHls(url, audio) {
   if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
-  hls = new window.Hls({ maxBufferLength: 30, backBufferLength: 30 });
+  hls = new window.Hls({
+    maxBufferLength: 20,
+    backBufferLength: 45,
+    liveSyncDurationCount: 3,
+    lowLatencyMode: false,
+    manifestLoadingMaxRetry: 6,
+    levelLoadingMaxRetry: 6,
+    fragLoadingMaxRetry: 8,
+    manifestLoadingRetryDelay: 800,
+    fragLoadingRetryDelay: 1000,
+    fragLoadingMaxRetryDelay: 6000
+  });
   hls.loadSource(url);
   hls.attachMedia(audio);
   hls.on(window.Hls.Events.MANIFEST_PARSED, function () { startAudio(audio); });
@@ -273,7 +285,8 @@ function attachHls(url, audio) {
     try {
       if (data.type === E.MEDIA_ERROR) hls.recoverMediaError();
       else if (data.type === E.NETWORK_ERROR) hls.startLoad();
-      else streamError();
+      else if (data.type === E.OTHER_ERROR) hls.startLoad();
+      else hardReconnect('hls');
     } catch (e) { streamError(); }
   });
 }
@@ -303,6 +316,7 @@ els.player.addEventListener('playing', function () {
   state.playing = true;
   try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; } catch (e) {}
   setStatus('live', '直播 ON AIR');
+  notifyNative(true);
   els.powerBtn.classList.add('on');
   els.powerLamp.classList.add('on');
   els.dialWindow.classList.add('playing');
@@ -313,6 +327,7 @@ els.player.addEventListener('pause', function () {
   state.playing = false;
   try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; } catch (e) {}
   setStatus('', '待机 STANDBY');
+  notifyNative(false);
   els.powerBtn.classList.remove('on');
   els.powerLamp.classList.remove('on');
   els.dialWindow.classList.remove('playing');
@@ -335,11 +350,90 @@ try {
 
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState === 'visible') {
-    if (wantPlay && els.player.paused) startAudio(els.player);
+    // 回到前台：多半是熄屏/切后台时连接已经被系统掐断，直接重建一次连接
+    if (wantPlay && (els.player.paused || els.player.readyState < 2)) hardReconnect('visible');
     return;
   }
   // 进入后台不再动音频链路：交给系统媒体管线继续解码，熄屏后也能接着出声
 });
+
+window.addEventListener('online', function () {
+  if (wantPlay && els.player.paused) hardReconnect('online');
+});
+
+/* ── 断流自愈 ──────────────────────────
+   网络抖动、电台侧卡顿、熄屏后连接被系统回收，都会表现为"还在播但不动了"。
+   这里每 4 秒看一眼进度：超过 22 秒没有任何数据推进就自动重连，不需要用户手动按电源键。 */
+var lastProgressAt = Date.now();
+var recoverTimer = null;
+var recovering = false;
+
+function markProgress() { lastProgressAt = Date.now(); }
+els.player.addEventListener('timeupdate', markProgress);
+els.player.addEventListener('progress', markProgress);
+els.player.addEventListener('playing', markProgress);
+els.player.addEventListener('loadeddata', markProgress);
+
+function hardReconnect(why) {
+  if (recovering || !wantPlay || !state.current) return;
+  recovering = true;
+  if (recoverTimer) { clearTimeout(recoverTimer); recoverTimer = null; }
+
+  var s = state.current;
+  var url = playableUrl(s.url);
+  var audio = els.player;
+
+  recoverTimer = setTimeout(function () {
+    recovering = false;
+    if (!wantPlay || !state.current || state.current.url !== s.url) return;
+    lastProgressAt = Date.now();
+    if (hls) {
+      // MSE 链路：整个重建一次最稳
+      if (tuneTimer) { clearTimeout(tuneTimer); tuneTimer = null; }
+      try { hls.destroy(); } catch (e) {}
+      hls = null;
+      try { audio.pause(); } catch (e) {}
+      try { audio.removeAttribute('src'); audio.load(); } catch (e) {}
+      var isHlsU = /\.m3u8($|\?)/.test(url);
+      if (isHlsU && nativeHlsOK) playNative(url, audio, 2500);
+      else if (isHlsU) hlsStart(url, audio);
+      else { audio.src = url; startAudio(audio); }
+      tuneTimer = setTimeout(function () { if (!state.playing) streamError(); }, 14000);
+      return;
+    }
+    // 渐进流：换一次 src 就能重连
+    try { audio.pause(); } catch (e) {}
+    try { audio.src = url; audio.load(); } catch (e) {}
+    startAudio(audio);
+  }, why === 'visible' ? 250 : 1200);
+}
+
+setInterval(function () {
+  if (!wantPlay || recovering || !state.current) return;
+  var a = els.player;
+  var idle = Date.now() - lastProgressAt;
+  if (a.paused) {
+    if (idle > 15000) hardReconnect('paused');
+    return;
+  }
+  if (a.readyState < 3 && idle > 22000) hardReconnect('stall');
+}, 4000);
+
+els.player.addEventListener('ended', function () {
+  if (wantPlay) setTimeout(function () { hardReconnect('ended'); }, 600);
+});
+
+/* 安卓 App（WebView 壳）里把"正在播放"告诉原生层，原生层据此挂前台服务：
+   进程不被回收、CPU 不进深度休眠、Wi-Fi 不降压，熄屏后照样出声。
+   浏览器里没有这个对象，什么也不做。 */
+function notifyNative(on) {
+  try {
+    if (window.RX1978 && window.RX1978.playStarted) {
+      if (on) window.RX1978.playStarted();
+      else window.RX1978.playStopped();
+    }
+  } catch (e) {}
+}
 
 function updateMediaSession(s) {
   if (!('mediaSession' in navigator)) return;
@@ -350,7 +444,7 @@ function updateMediaSession(s) {
       album: '复古收音机 RX-1978'
     });
     navigator.mediaSession.setActionHandler('play', function () { if (state.current) play(state.current, true); });
-    navigator.mediaSession.setActionHandler('pause', function () { els.player.pause(); });
+    navigator.mediaSession.setActionHandler('pause', function () { wantPlay = false; els.player.pause(); });
     navigator.mediaSession.setActionHandler('stop', function () { els.player.pause(); });
     navigator.mediaSession.setActionHandler('previoustrack', function () { stepStation(-1); });
     navigator.mediaSession.setActionHandler('nexttrack', function () { stepStation(1); });
