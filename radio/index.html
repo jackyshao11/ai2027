@@ -91,11 +91,11 @@ svg{display:block}
       backdrop-filter:blur(14px) saturate(140%);
       transition:padding .28s var(--ease),background .28s var(--ease),box-shadow .28s var(--ease),border-color .28s var(--ease);
     }
-    .topbar.scrolled{
-      padding:calc(5px + env(safe-area-inset-top)) 14px 5px;
-      background:rgba(16,13,10,.6);
-      -webkit-backdrop-filter:blur(18px) saturate(150%);
-      backdrop-filter:blur(18px) saturate(150%);
+        .topbar.scrolled{
+          padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
+          background:rgba(13,10,8,.93);
+          -webkit-backdrop-filter:blur(22px) saturate(160%);
+          backdrop-filter:blur(22px) saturate(160%);
       border-bottom-color:rgba(255,158,64,.3);
       box-shadow:0 14px 30px -22px #000;
       cursor:pointer;
@@ -104,28 +104,27 @@ svg{display:block}
     .topbar.scrolled .brand,
     .topbar.scrolled .top-meta{display:none}
     .topbar.scrolled .mini{display:flex}
-    .mini{
-      display:none;flex:1;align-items:center;justify-content:space-between;gap:10px;min-width:0;
-      min-height:40px;
-    }
-    .mini-main{display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0;flex:1}
-    .mini-line1{display:flex;align-items:baseline;gap:7px;min-width:0}
-    .mini-sub{
-      font:400 10px/1.2 var(--font-mono);color:var(--muted);letter-spacing:.05em;
-      overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-    }
-    .mini-freq{
-      font:500 11px/1 var(--font-mono);letter-spacing:.06em;color:var(--amber);
-      text-shadow:0 0 10px rgba(255,158,64,.3);white-space:nowrap;flex-shrink:0;
-    }
-    .mini-name{
-      font:600 15px/1.15 var(--font-display);letter-spacing:.02em;
-      overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1;
-    }
-    .mini-status{
-      display:flex;align-items:center;gap:4px;flex-shrink:0;
-      font:400 9px/1 var(--font-mono);letter-spacing:.08em;color:var(--muted);white-space:nowrap;
-    }
+        .mini{
+          display:none;flex:1;align-items:center;justify-content:space-between;gap:12px;min-width:0;
+        }
+        .mini-main{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+        .mini-line1{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+        .mini-sub{
+          font:400 10.5px/1.2 var(--font-mono);color:var(--muted);letter-spacing:.05em;
+          overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+        }
+        .mini-freq{
+          font:500 15px/1 var(--font-mono);letter-spacing:.06em;color:var(--amber);
+          text-shadow:0 0 12px rgba(255,158,64,.35);white-space:nowrap;flex-shrink:0;
+        }
+        .mini-name{
+          display:block;font:600 19px/1.15 var(--font-display);letter-spacing:.02em;
+          overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;
+        }
+        .mini-status{
+          display:flex;align-items:center;gap:5px;flex-shrink:0;
+          font:400 10px/1 var(--font-mono);letter-spacing:.08em;color:var(--muted);white-space:nowrap;
+        }
     .mini-status .status-dot{width:5px;height:5px;border-radius:50%;background:var(--faint)}
     .mini-status.live{color:var(--ok)}
     .mini-status.live .status-dot{background:var(--ok);box-shadow:0 0 6px rgba(127,176,105,.8)}
@@ -133,8 +132,8 @@ svg{display:block}
     .mini-status.err .status-dot{background:var(--bad);box-shadow:0 0 6px rgba(216,92,70,.8)}
     .mini-status.tuning{color:var(--amber)}
     .mini-status.tuning .status-dot{background:var(--amber);animation:blink 1s steps(2) infinite}
-    .mini-fav{
-      flex-shrink:0;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;
+        .mini-fav{
+          flex-shrink:0;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;
       color:var(--muted);border:1px solid var(--line);background:rgba(255,158,64,.03);
       transition:color .2s var(--ease),border-color .2s var(--ease),background .2s var(--ease),transform .15s var(--ease);
     }
@@ -515,13 +514,13 @@ window.addEventListener('appinstalled', function () {
         搜索
       </button>
     </div>
-    <div class="mini" id="miniBar">
+      <div class="mini" id="miniBar">
       <div class="mini-main">
         <div class="mini-line1">
           <span class="mini-freq" id="miniFreq">--.- MHz</span>
-          <span class="mini-name" id="miniName">尚未选台</span>
           <span class="mini-status" id="miniStatus"><span class="status-dot"></span><span id="miniStatusText">待机 STANDBY</span></span>
         </div>
+        <div class="mini-name" id="miniName">尚未选台</div>
         <div class="mini-sub" id="miniSub">选择电台后显示国家 / 编码</div>
       </div>
       <button class="mini-fav" id="miniFav" aria-label="收藏当前电台" aria-pressed="false">
