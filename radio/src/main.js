@@ -166,7 +166,8 @@ function play(station, autoplay) {
   // HLS 先交给浏览器原生播放器：原生解码由系统媒体管线负责，熄屏、切后台都能继续出声；
   // 走 hls.js（MSE）的话页面被挂起就断。原生放不了（桌面 Chrome 等）再降级 hls.js。
   if (isHls) {
-    playNative(url, audio, 4500);
+    if (nativeHlsOK) playNative(url, audio, 2500);
+    else hlsStart(url, audio);
   } else {
     audio.src = url;
     startAudio(audio);
@@ -205,6 +206,25 @@ function setAudioSession() {
 function applyVolume() {
   var v = Math.max(0, Math.min(1, state.volume / 100));
   try { els.player.volume = v; } catch (e) {}
+}
+
+/* 浏览器是否自带 HLS 解码（iOS Safari、安卓部分浏览器、Safari 桌面）。
+   不支持就不要再拿 m3u8 去喂 <audio>，直接上 hls.js，省掉一段必然失败的等待 */
+var nativeHlsOK = (function () {
+  try {
+    var a = document.createElement('audio');
+    return !!a.canPlayType('application/vnd.apple.mpegurl') && !!a.canPlayType('application/x-mpegURL');
+  } catch (e) { return false; }
+})();
+
+/* 直接用 hls.js 播放（桌面 Chrome/Edge/Firefox、安卓 Chrome） */
+function hlsStart(u, a) {
+  nativeProbe = false;
+  ensureHls(function () {
+    if (!window.Hls || !window.Hls.isSupported()) { streamError(); return; }
+    if (!state.current || playableUrl(state.current.url) !== u) return;
+    attachHls(u, a);
+  });
 }
 
 /* 原生播放 HLS；放不出来再降级到 hls.js */
@@ -262,7 +282,8 @@ function startAudio(audio) {
   setAudioSession();
   var p = audio.play();
   if (p && p.catch) p.catch(function (err) {
-    if (err && err.name !== 'AbortError') streamError();
+    // 原生 HLS 试播被拒是预期内的（下面会转 hls.js），别当场判死
+    if (err && err.name !== 'AbortError' && !nativeProbe) streamError();
   });
 }
 
