@@ -1,0 +1,890 @@
+[
+ {
+  "name": "秘塔AI搜索",
+  "domain": "metaso.cn",
+  "category": "chat",
+  "city": "上海",
+  "founded": "2022",
+  "desc": "无广告的AI搜索引擎，支持学术库检索和深度研究模式。"
+ },
+ {
+  "name": "澜舟科技",
+  "domain": "langboat.com",
+  "category": "chat",
+  "city": "北京",
+  "founded": "2020",
+  "desc": "周明创立，孟子大模型与金融/营销行业大模型方案。"
+ },
+ {
+  "name": "小冰公司",
+  "domain": "xiaoice.com",
+  "category": "chat",
+  "city": "北京",
+  "founded": "2020",
+  "desc": "原微软小冰团队，AI Being数字人情感交互。"
+ },
+ {
+  "name": "竹间智能",
+  "domain": "emotibot.com",
+  "category": "chat",
+  "city": "上海",
+  "founded": "2015",
+  "desc": "情感计算与企业级对话机器人平台。"
+ },
+ {
+  "name": "追一科技",
+  "domain": "zhuiyi.ai",
+  "category": "chat",
+  "city": "深圳",
+  "founded": "2016",
+  "desc": "企业智能客服与语音机器人。"
+ },
+ {
+  "name": "天壤智能",
+  "domain": "tianrang.com",
+  "category": "chat",
+  "city": "上海",
+  "founded": "2016",
+  "desc": "城市治理与企业AI，数字人交互。"
+ },
+ {
+  "name": "循环智能",
+  "domain": "recruite.ai",
+  "category": "chat",
+  "city": "北京",
+  "founded": "2016",
+  "desc": "销售对话分析，金融与保险场景落地。"
+ },
+ {
+  "name": "超参数科技",
+  "domain": "chaocanshu.ai",
+  "category": "chat",
+  "city": "深圳",
+  "founded": "2019",
+  "desc": "游戏AI，机器学习智能体。"
+ },
+ {
+  "name": "rwkv元象",
+  "domain": "xverse.cn",
+  "category": "chat",
+  "city": "深圳",
+  "founded": "2021",
+  "desc": "元象XVERSE，3D数字人与大模型。"
+ },
+ {
+  "name": "迈富时",
+  "domain": "marketingforce.com",
+  "category": "decision",
+  "city": "上海",
+  "founded": "2016",
+  "desc": "营销SaaS与AI智能体应用。"
+ },
+ {
+  "name": "硅基流动",
+  "domain": "siliconflow.cn",
+  "category": "decision",
+  "city": "北京",
+  "founded": "2023",
+  "desc": "大模型推理加速与模型API平台，OneAPI聚合。"
+ },
+ {
+  "name": "潞晨科技",
+  "domain": "luchentech.com",
+  "category": "decision",
+  "city": "北京",
+  "founded": "2021",
+  "desc": "Colossal-AI开源框架，大模型训练与推理优化。"
+ },
+ {
+  "name": "火山引擎",
+  "domain": "volcengine.com",
+  "category": "decision",
+  "city": "北京",
+  "founded": "2020",
+  "desc": "字节跳动旗下云与AI服务平台，豆包大模型底座。"
+ },
+ {
+  "name": "百度智能云",
+  "domain": "cloud.baidu.com",
+  "category": "decision",
+  "city": "北京",
+  "founded": "2015",
+  "desc": "文心大模型与千帆平台，企业AI基础设施。"
+ },
+ {
+  "name": "阿里云",
+  "domain": "aliyun.com",
+  "category": "decision",
+  "city": "杭州",
+  "founded": "2009",
+  "desc": "通义大模型与公共云算力服务。"
+ },
+ {
+  "name": "腾讯云",
+  "domain": "cloud.tencent.com",
+  "category": "decision",
+  "city": "深圳",
+  "founded": "2010",
+  "desc": "混元大模型与AI算力服务。"
+ },
+ {
+  "name": "华为云",
+  "domain": "huaweicloud.com",
+  "category": "decision",
+  "city": "深圳",
+  "founded": "2011",
+  "desc": "盘古大模型与昇腾算力云服务。"
+ },
+ {
+  "name": "金山云",
+  "domain": "ksyun.com",
+  "category": "decision",
+  "city": "北京",
+  "founded": "2012",
+  "desc": "公有云与AI算力服务。"
+ },
+ {
+  "name": "优刻得",
+  "domain": "ucloud.cn",
+  "category": "decision",
+  "city": "上海",
+  "founded": "2012",
+  "desc": "中立云计算服务商，智算中心。"
+ },
+ {
+  "name": "青云科技",
+  "domain": "qingcloud.com",
+  "category": "decision",
+  "city": "北京",
+  "founded": "2012",
+  "desc": "云原生与AI算力调度平台。"
+ },
+ {
+  "name": "派欧算力云",
+  "domain": "ppio.com",
+  "category": "decision",
+  "city": "上海",
+  "founded": "2018",
+  "desc": "PPIO边缘云与GPU算力平台。"
+ },
+ {
+  "name": "用友网络",
+  "domain": "yonyou.com",
+  "category": "decision",
+  "city": "北京",
+  "founded": "1988",
+  "desc": "企业ERP，YonGPT企业服务大模型。"
+ },
+ {
+  "name": "金蝶国际",
+  "domain": "kingdee.com",
+  "category": "decision",
+  "city": "深圳",
+  "founded": "1993",
+  "desc": "企业云服务，苍穹AI智能体。"
+ },
+ {
+  "name": "达观数据",
+  "domain": "datagrand.com",
+  "category": "decision",
+  "city": "上海",
+  "founded": "2015",
+  "desc": "智能文档处理与RPA，曹植大模型。"
+ },
+ {
+  "name": "拓尔思",
+  "domain": "trs.com.cn",
+  "category": "decision",
+  "city": "北京",
+  "founded": "1993",
+  "desc": "语义智能与行业大模型，拓天大模型。"
+ },
+ {
+  "name": "神州泰岳",
+  "domain": "ultrapower.com.cn",
+  "category": "decision",
+  "city": "北京",
+  "founded": "2001",
+  "desc": "AI运维与自然语言处理。"
+ },
+ {
+  "name": "同盾科技",
+  "domain": "tongdun.cn",
+  "category": "decision",
+  "city": "杭州",
+  "founded": "2013",
+  "desc": "智能风控与决策智能。"
+ },
+ {
+  "name": "数美科技",
+  "domain": "ishumei.com",
+  "category": "decision",
+  "city": "北京",
+  "founded": "2015",
+  "desc": "内容风控与AI反欺诈。"
+ },
+ {
+  "name": "瑞莱智慧",
+  "domain": "realai.ai",
+  "category": "decision",
+  "city": "北京",
+  "founded": "2018",
+  "desc": "AI安全与安全可控大模型。"
+ },
+ {
+  "name": "万得信息",
+  "domain": "wind.com.cn",
+  "category": "decision",
+  "city": "上海",
+  "founded": "1994",
+  "desc": "Wind金融数据终端，AI金融助手。"
+ },
+ {
+  "name": "昆仑芯",
+  "domain": "kunlunxin.com",
+  "category": "chip",
+  "city": "北京",
+  "founded": "2021",
+  "desc": "百度旗下AI芯片，昆仑芯系列加速卡。"
+ },
+ {
+  "name": "平头哥",
+  "domain": "t-head.cn",
+  "category": "chip",
+  "city": "杭州",
+  "founded": "2018",
+  "desc": "阿里旗下芯片公司，含光AI推理芯片。"
+ },
+ {
+  "name": "海光信息",
+  "domain": "hygon.cn",
+  "category": "chip",
+  "city": "天津",
+  "founded": "2014",
+  "desc": "国产CPU与DCU加速卡。"
+ },
+ {
+  "name": "算能科技",
+  "domain": "sophgo.com",
+  "category": "chip",
+  "city": "北京",
+  "founded": "2021",
+  "desc": "算丰AI芯片与智算产品。"
+ },
+ {
+  "name": "瀚博半导体",
+  "domain": "vastaitech.com",
+  "category": "chip",
+  "city": "上海",
+  "founded": "2018",
+  "desc": "云端AI推理芯片与加速卡。"
+ },
+ {
+  "name": "后摩智能",
+  "domain": "houmo.ai",
+  "category": "chip",
+  "city": "南京",
+  "founded": "2020",
+  "desc": "存算一体AI芯片。"
+ },
+ {
+  "name": "清微智能",
+  "domain": "tsingmicro.com",
+  "category": "chip",
+  "city": "北京",
+  "founded": "2018",
+  "desc": "可重构计算架构AI芯片。"
+ },
+ {
+  "name": "灵汐科技",
+  "domain": "lynxi.com",
+  "category": "chip",
+  "city": "北京",
+  "founded": "2018",
+  "desc": "类脑计算芯片与计算平台。"
+ },
+ {
+  "name": "时识科技",
+  "domain": "synsense.com",
+  "category": "chip",
+  "city": "苏州",
+  "founded": "2017",
+  "desc": "类脑感知与脉冲神经网络芯片。"
+ },
+ {
+  "name": "芯驰科技",
+  "domain": "semidrive.com",
+  "category": "chip",
+  "city": "南京",
+  "founded": "2018",
+  "desc": "车规级智能座舱与自动驾驶芯片。"
+ },
+ {
+  "name": "奕斯伟计算",
+  "domain": "eswin.com",
+  "category": "chip",
+  "city": "北京",
+  "founded": "2016",
+  "desc": "RISC-V与AI计算芯片。"
+ },
+ {
+  "name": "兆芯",
+  "domain": "zhaoxin.com",
+  "category": "chip",
+  "city": "上海",
+  "founded": "2013",
+  "desc": "国产x86通用处理器。"
+ },
+ {
+  "name": "龙芯中科",
+  "domain": "loongson.cn",
+  "category": "chip",
+  "city": "北京",
+  "founded": "2001",
+  "desc": "国产自主指令集CPU。"
+ },
+ {
+  "name": "飞腾信息",
+  "domain": "phytium.com.cn",
+  "category": "chip",
+  "city": "广州",
+  "founded": "2014",
+  "desc": "国产飞腾CPU，AI服务器方案。"
+ },
+ {
+  "name": "芯动科技",
+  "domain": "innosilicon.com",
+  "category": "chip",
+  "city": "武汉",
+  "founded": "2006",
+  "desc": "芯片IP与GPU，风华系列。"
+ },
+ {
+  "name": "比特大陆",
+  "domain": "bitmain.com",
+  "category": "chip",
+  "city": "北京",
+  "founded": "2013",
+  "desc": "算力芯片与AI服务器。"
+ },
+ {
+  "name": "思谋科技",
+  "domain": "smartmore.com",
+  "category": "vision",
+  "city": "深圳",
+  "founded": "2019",
+  "desc": "工业视觉检测与智能制造。"
+ },
+ {
+  "name": "极视角",
+  "domain": "extremevision.com",
+  "category": "vision",
+  "city": "深圳",
+  "founded": "2015",
+  "desc": "计算机视觉算法平台。"
+ },
+ {
+  "name": "宇视科技",
+  "domain": "uniview.com",
+  "category": "vision",
+  "city": "杭州",
+  "founded": "2011",
+  "desc": "智能安防与视频物联。"
+ },
+ {
+  "name": "影谱科技",
+  "domain": "moviebook.com",
+  "category": "aigc",
+  "city": "北京",
+  "founded": "2009",
+  "desc": "AI影像生成与数字内容生产。"
+ },
+ {
+  "name": "智慧眼",
+  "domain": "zhihuiyan.com",
+  "category": "vision",
+  "city": "北京",
+  "founded": "2009",
+  "desc": "生物识别与视觉分析。"
+ },
+ {
+  "name": "触景无限",
+  "domain": "chuangkit.com",
+  "category": "vision",
+  "city": "北京",
+  "founded": "2010",
+  "desc": "嵌入式视觉与AI感知。"
+ },
+ {
+  "name": "云迹科技",
+  "domain": "yunjichina.com",
+  "category": "robotics",
+  "city": "北京",
+  "founded": "2014",
+  "desc": "酒店服务机器人。"
+ },
+ {
+  "name": "擎朗智能",
+  "domain": "keenon.com",
+  "category": "robotics",
+  "city": "上海",
+  "founded": "2010",
+  "desc": "配送服务机器人。"
+ },
+ {
+  "name": "普渡科技",
+  "domain": "pudurobotics.com",
+  "category": "robotics",
+  "city": "深圳",
+  "founded": "2016",
+  "desc": "商用配送与清洁机器人。"
+ },
+ {
+  "name": "高仙机器人",
+  "domain": "gs-robot.com",
+  "category": "robotics",
+  "city": "上海",
+  "founded": "2013",
+  "desc": "商用清洁机器人。"
+ },
+ {
+  "name": "快仓智能",
+  "domain": "quicktron.com",
+  "category": "robotics",
+  "city": "上海",
+  "founded": "2014",
+  "desc": "仓储物流移动机器人。"
+ },
+ {
+  "name": "海柔创新",
+  "domain": "hairobotics.com",
+  "category": "robotics",
+  "city": "深圳",
+  "founded": "2016",
+  "desc": "箱式仓储机器人ACR。"
+ },
+ {
+  "name": "斯坦德机器人",
+  "domain": "standard-robots.com",
+  "category": "robotics",
+  "city": "深圳",
+  "founded": "2016",
+  "desc": "工业移动机器人AMR。"
+ },
+ {
+  "name": "遨博智能",
+  "domain": "aubo-robotics.cn",
+  "category": "robotics",
+  "city": "北京",
+  "founded": "2015",
+  "desc": "协作机器人。"
+ },
+ {
+  "name": "非夕科技",
+  "domain": "flexiv.com",
+  "category": "robotics",
+  "city": "上海",
+  "founded": "2016",
+  "desc": "自适应力控机械臂。"
+ },
+ {
+  "name": "珞石机器人",
+  "domain": "rokae.com",
+  "category": "robotics",
+  "city": "北京",
+  "founded": "2015",
+  "desc": "轻量工业机器人与柔性生产。"
+ },
+ {
+  "name": "思灵机器人",
+  "domain": "agile-robots.com",
+  "category": "robotics",
+  "city": "北京",
+  "founded": "2018",
+  "desc": "力控智能机器人。"
+ },
+ {
+  "name": "银河通用",
+  "domain": "galbot.com",
+  "category": "robotics",
+  "city": "北京",
+  "founded": "2023",
+  "desc": "具身智能通用机器人。"
+ },
+ {
+  "name": "逐际动力",
+  "domain": "limxdynamics.com",
+  "category": "robotics",
+  "city": "深圳",
+  "founded": "2022",
+  "desc": "双足与四足机器人本体。"
+ },
+ {
+  "name": "达闼机器人",
+  "domain": "cloudminds.com",
+  "category": "robotics",
+  "city": "上海",
+  "founded": "2015",
+  "desc": "云端智能服务机器人。"
+ },
+ {
+  "name": "绿的谐波",
+  "domain": "leaderdrive.cn",
+  "category": "robotics",
+  "city": "苏州",
+  "founded": "2011",
+  "desc": "谐波减速器，人形机器人核心零部件。"
+ },
+ {
+  "name": "三花智控",
+  "domain": "sanhuagroup.com",
+  "category": "robotics",
+  "city": "绍兴",
+  "founded": "1994",
+  "desc": "热管理与机电执行器，机器人零部件。"
+ },
+ {
+  "name": "元戎启行",
+  "domain": "deeproute.ai",
+  "category": "auto",
+  "city": "深圳",
+  "founded": "2019",
+  "desc": "L4自动驾驶与量产辅助驾驶方案。"
+ },
+ {
+  "name": "轻舟智航",
+  "domain": "qcraft.ai",
+  "category": "auto",
+  "city": "北京",
+  "founded": "2019",
+  "desc": "自动驾驶通用方案， Drivate。"
+ },
+ {
+  "name": "佑驾创新",
+  "domain": "minieye.cc",
+  "category": "auto",
+  "city": "深圳",
+  "founded": "2014",
+  "desc": "智能驾驶感知与量产方案。"
+ },
+ {
+  "name": "福瑞泰克",
+  "domain": "freetech.com",
+  "category": "auto",
+  "city": "杭州",
+  "founded": "2016",
+  "desc": "ADAS与智能驾驶系统。"
+ },
+ {
+  "name": "智加科技",
+  "domain": "plus.ai",
+  "category": "auto",
+  "city": "苏州",
+  "founded": "2016",
+  "desc": "重卡自动驾驶。"
+ },
+ {
+  "name": "主线科技",
+  "domain": "trunk.tech",
+  "category": "auto",
+  "city": "北京",
+  "founded": "2017",
+  "desc": "港口与干线物流自动驾驶。"
+ },
+ {
+  "name": "四维图新",
+  "domain": "navinfo.com.cn",
+  "category": "auto",
+  "city": "北京",
+  "founded": "2002",
+  "desc": "高精地图与智能驾驶芯片。"
+ },
+ {
+  "name": "中科创达",
+  "domain": "thundersoft.com",
+  "category": "auto",
+  "city": "北京",
+  "founded": "2008",
+  "desc": "智能操作系统与智能汽车软件。"
+ },
+ {
+  "name": "图达通",
+  "domain": "seyond.com",
+  "category": "auto",
+  "city": "苏州",
+  "founded": "2016",
+  "desc": "车规级激光雷达。"
+ },
+ {
+  "name": "百度Apollo",
+  "domain": "apollo.auto",
+  "category": "auto",
+  "city": "北京",
+  "founded": "2017",
+  "desc": "自动驾驶开放平台与萝卜快跑。"
+ },
+ {
+  "name": "理想汽车",
+  "domain": "lixiang.com",
+  "category": "auto",
+  "city": "北京",
+  "founded": "2015",
+  "desc": "智能电动车，端到端智驾。"
+ },
+ {
+  "name": "零跑汽车",
+  "domain": "leapmotor.com",
+  "category": "auto",
+  "city": "杭州",
+  "founded": "2015",
+  "desc": "智能电动车与自研智驾。"
+ },
+ {
+  "name": "斑马智行",
+  "domain": "banma.com",
+  "category": "auto",
+  "city": "上海",
+  "founded": "2015",
+  "desc": "智能座舱操作系统。"
+ },
+ {
+  "name": "数坤科技",
+  "domain": "shukun.net",
+  "category": "medical",
+  "city": "北京",
+  "founded": "2017",
+  "desc": "心血管AI影像辅助诊断。"
+ },
+ {
+  "name": "英矽智能",
+  "domain": "insilico.com",
+  "category": "medical",
+  "city": "上海",
+  "founded": "2014",
+  "desc": "AI药物研发，端到端生成式平台。"
+ },
+ {
+  "name": "百图生科",
+  "domain": "biomap.com",
+  "category": "medical",
+  "city": "北京",
+  "founded": "2020",
+  "desc": "生命科学大模型与蛋白质设计。"
+ },
+ {
+  "name": "深势科技",
+  "domain": "dp.tech",
+  "category": "medical",
+  "city": "北京",
+  "founded": "2018",
+  "desc": "AI for Science，分子模拟与药物设计。"
+ },
+ {
+  "name": "医准智能",
+  "domain": "yizhun.ai",
+  "category": "medical",
+  "city": "北京",
+  "founded": "2017",
+  "desc": "医学影像AI辅助诊断。"
+ },
+ {
+  "name": "睿心医疗",
+  "domain": "rayseens.com",
+  "category": "medical",
+  "city": "北京",
+  "founded": "2017",
+  "desc": "心血管影像与血流仿真。"
+ },
+ {
+  "name": "九号公司",
+  "domain": "ninebot.com",
+  "category": "hardware",
+  "city": "北京",
+  "founded": "2012",
+  "desc": "电动平衡车与智能短交通。"
+ },
+ {
+  "name": "安克创新",
+  "domain": "anker.com",
+  "category": "hardware",
+  "city": "长沙",
+  "founded": "2011",
+  "desc": "智能充电与AI消费电子。"
+ },
+ {
+  "name": "歌尔股份",
+  "domain": "goertek.com",
+  "category": "hardware",
+  "city": "潍坊",
+  "founded": "2001",
+  "desc": "声学与智能硬件代工。"
+ },
+ {
+  "name": "瑞声科技",
+  "domain": "aactechnologies.com",
+  "category": "hardware",
+  "city": "深圳",
+  "founded": "1993",
+  "desc": "声学与光学器件。"
+ },
+ {
+  "name": "漫步者",
+  "domain": "edifier.com",
+  "category": "hardware",
+  "city": "深圳",
+  "founded": "1996",
+  "desc": "音频产品与智能音箱。"
+ },
+ {
+  "name": "云鲸智能",
+  "domain": "narwal.com",
+  "category": "hardware",
+  "city": "深圳",
+  "founded": "2016",
+  "desc": "自清洁扫拖机器人。"
+ },
+ {
+  "name": "小度科技",
+  "domain": "dueros.baidu.com",
+  "category": "hardware",
+  "city": "北京",
+  "founded": "2020",
+  "desc": "百度旗下智能音箱与AI助手硬件。"
+ },
+ {
+  "name": "思必驰",
+  "domain": "aispeech.com",
+  "category": "audio",
+  "city": "苏州",
+  "founded": "2007",
+  "desc": "对话式AI与语音芯片。"
+ },
+ {
+  "name": "标贝科技",
+  "domain": "data-baker.com",
+  "category": "audio",
+  "city": "北京",
+  "founded": "2016",
+  "desc": "语音合成与数据服务。"
+ },
+ {
+  "name": "大象声科",
+  "domain": "elevoc.com",
+  "category": "audio",
+  "city": "深圳",
+  "founded": "2017",
+  "desc": "AI降噪与语音增强。"
+ },
+ {
+  "name": "海天瑞声",
+  "domain": "htsdata.com",
+  "category": "audio",
+  "city": "北京",
+  "founded": "2005",
+  "desc": "AI训练数据与语音数据服务。"
+ },
+ {
+  "name": "度小满",
+  "domain": "duxiaoman.com",
+  "category": "finance",
+  "city": "北京",
+  "founded": "2018",
+  "desc": "百度旗下金融科技，AI风控与信贷。"
+ },
+ {
+  "name": "奇富科技",
+  "domain": "360shuke.com",
+  "category": "finance",
+  "city": "上海",
+  "founded": "2016",
+  "desc": "AI信贷科技服务。"
+ },
+ {
+  "name": "生数科技",
+  "domain": "shengshu.com",
+  "category": "aigc",
+  "city": "北京",
+  "founded": "2023",
+  "desc": "Vidu视频大模型。"
+ },
+ {
+  "name": "爱诗科技",
+  "domain": "pixverse.ai",
+  "category": "aigc",
+  "city": "北京",
+  "founded": "2023",
+  "desc": "PixVerse AI视频生成。"
+ },
+ {
+  "name": "无界AI",
+  "domain": "wujieai.com",
+  "category": "aigc",
+  "city": "杭州",
+  "founded": "2022",
+  "desc": "AI绘画与设计工具。"
+ },
+ {
+  "name": "稿定设计",
+  "domain": "gaoding.com",
+  "category": "aigc",
+  "city": "厦门",
+  "founded": "2010",
+  "desc": "在线设计与AI图片工具。"
+ },
+ {
+  "name": "创客贴",
+  "domain": "chuangkit.com",
+  "category": "aigc",
+  "city": "北京",
+  "founded": "2014",
+  "desc": "在线设计与AI创意工具。"
+ },
+ {
+  "name": "右脑科技",
+  "domain": "rightbrain.ai",
+  "category": "aigc",
+  "city": "北京",
+  "founded": "2022",
+  "desc": "AI视频创作工具。"
+ },
+ {
+  "name": "浪潮信息",
+  "domain": "inspur.com",
+  "category": "hardware",
+  "city": "济南",
+  "founded": "1998",
+  "desc": "AI服务器与智算中心。"
+ },
+ {
+  "name": "中科曙光",
+  "domain": "sugon.com",
+  "category": "hardware",
+  "city": "北京",
+  "founded": "2006",
+  "desc": "高性能计算与智算中心。"
+ },
+ {
+  "name": "新华三",
+  "domain": "h3c.com",
+  "category": "hardware",
+  "city": "杭州",
+  "founded": "2016",
+  "desc": "ICT基础设施与AI网络。"
+ },
+ {
+  "name": "数据堂",
+  "domain": "datatang.com",
+  "category": "decision",
+  "city": "北京",
+  "founded": "2011",
+  "desc": "AI训练数据服务。"
+ },
+ {
+  "name": "云测数据",
+  "domain": "testin.cn",
+  "category": "decision",
+  "city": "北京",
+  "founded": "2011",
+  "desc": "AI数据标注与测试服务。"
+ }
+]

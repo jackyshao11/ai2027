@@ -81,16 +81,32 @@ svg{display:block}
 .app{max-width:880px;margin:0 auto;padding:0 16px calc(32px + env(safe-area-inset-bottom))}
 
 /* ── 顶栏 ─────────────────────────────── */
-.topbar{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:18px 0 14px;border-bottom:1px solid var(--line);
-}
+    .topbar{
+      position:sticky;top:0;z-index:35;
+      display:flex;align-items:center;justify-content:space-between;gap:12px;
+      margin:0 -16px;padding:calc(18px + env(safe-area-inset-top)) 16px 14px;
+      border-bottom:1px solid var(--line);
+      background:rgba(20,17,13,.62);
+      -webkit-backdrop-filter:blur(14px) saturate(140%);
+      backdrop-filter:blur(14px) saturate(140%);
+      transition:padding .28s var(--ease),background .28s var(--ease),box-shadow .28s var(--ease),border-color .28s var(--ease);
+    }
+    .topbar.scrolled{
+      padding:calc(10px + env(safe-area-inset-top)) 16px 9px;
+      background:rgba(13,11,8,.93);
+      border-bottom-color:rgba(255,158,64,.34);
+      box-shadow:0 16px 34px -20px #000,0 1px 0 rgba(255,190,110,.09);
+    }
+    .topbar.scrolled .brand h1{font-size:18px}
+    .topbar.scrolled .brand-mark{border-color:var(--amber);color:var(--amber);background:rgba(255,158,64,.08)}
 .brand{display:flex;align-items:baseline;gap:10px;min-width:0}
-.brand h1{font:600 22px/1.1 var(--font-display);letter-spacing:.04em;white-space:nowrap}
-.brand-mark{
-  font:500 11px/1 var(--font-mono);letter-spacing:.14em;color:var(--amber);
-  border:1px solid var(--amber-deep);border-radius:3px;padding:4px 6px;white-space:nowrap;
-}
+    .brand h1{font:600 22px/1.1 var(--font-display);letter-spacing:.04em;white-space:nowrap;
+      transition:font-size .28s var(--ease)}
+    .brand-mark{
+      font:500 11px/1 var(--font-mono);letter-spacing:.14em;color:var(--amber);
+      border:1px solid var(--amber-deep);border-radius:3px;padding:4px 6px;white-space:nowrap;
+      transition:border-color .28s var(--ease),background .28s var(--ease);
+    }
 .top-meta{display:flex;align-items:center;gap:10px;flex-shrink:0}
 .db-badge{font:400 11px/1 var(--font-mono);color:var(--muted);letter-spacing:.06em;white-space:nowrap}
 .search-btn{
@@ -685,5 +701,16 @@ window.addEventListener('appinstalled', function () {
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
 <script src="./src/main.js" defer></script>
+<script>
+(function(){
+  var bar = document.querySelector('.topbar'), on = false;
+  function sync(){
+    var s = window.scrollY > 10;
+    if (s !== on){ on = s; bar.classList.toggle('scrolled', s); }
+  }
+  window.addEventListener('scroll', sync, {passive:true});
+  requestAnimationFrame(sync);
+})();
+</script>
 </body>
 </html>
