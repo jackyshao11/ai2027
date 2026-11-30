@@ -62,7 +62,7 @@
   --font-mono:'IBM Plex Mono','SF Mono',ui-monospace,'PingFang SC','Microsoft YaHei',monospace;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;overflow-anchor:none}
 body{
   font:16px/1.65 var(--font-display);
   color:var(--text);
@@ -92,31 +92,49 @@ svg{display:block}
       transition:padding .28s var(--ease),background .28s var(--ease),box-shadow .28s var(--ease),border-color .28s var(--ease);
     }
     .topbar.scrolled{
-      padding:calc(9px + env(safe-area-inset-top)) 16px 8px;
-      background:rgba(16,13,10,.66);
+      padding:calc(5px + env(safe-area-inset-top)) 14px 5px;
+      background:rgba(16,13,10,.6);
       -webkit-backdrop-filter:blur(18px) saturate(150%);
       backdrop-filter:blur(18px) saturate(150%);
       border-bottom-color:rgba(255,158,64,.3);
       box-shadow:0 14px 30px -22px #000;
+      cursor:pointer;
     }
-    /* 上滑后：只留电台名 + 调频读数 + 收藏 */
+    /* 上滑后：两行迷你条（调频+台名+状态点 / 国家+编码+收藏） */
     .topbar.scrolled .brand,
     .topbar.scrolled .top-meta{display:none}
     .topbar.scrolled .mini{display:flex}
     .mini{
-      display:none;flex:1;align-items:center;justify-content:space-between;gap:12px;min-width:0;
+      display:none;flex:1;align-items:center;justify-content:space-between;gap:10px;min-width:0;
+      min-height:40px;
     }
-    .mini-main{display:flex;align-items:baseline;gap:9px;min-width:0}
-    .mini-name{
-      font:600 15px/1.2 var(--font-display);letter-spacing:.02em;
-      overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;
+    .mini-main{display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0;flex:1}
+    .mini-line1{display:flex;align-items:baseline;gap:7px;min-width:0}
+    .mini-sub{
+      font:400 10px/1.2 var(--font-mono);color:var(--muted);letter-spacing:.05em;
+      overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
     }
     .mini-freq{
-      font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:var(--amber);
+      font:500 11px/1 var(--font-mono);letter-spacing:.06em;color:var(--amber);
       text-shadow:0 0 10px rgba(255,158,64,.3);white-space:nowrap;flex-shrink:0;
     }
+    .mini-name{
+      font:600 15px/1.15 var(--font-display);letter-spacing:.02em;
+      overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1;
+    }
+    .mini-status{
+      display:flex;align-items:center;gap:4px;flex-shrink:0;
+      font:400 9px/1 var(--font-mono);letter-spacing:.08em;color:var(--muted);white-space:nowrap;
+    }
+    .mini-status .status-dot{width:5px;height:5px;border-radius:50%;background:var(--faint)}
+    .mini-status.live{color:var(--ok)}
+    .mini-status.live .status-dot{background:var(--ok);box-shadow:0 0 6px rgba(127,176,105,.8)}
+    .mini-status.err{color:var(--bad)}
+    .mini-status.err .status-dot{background:var(--bad);box-shadow:0 0 6px rgba(216,92,70,.8)}
+    .mini-status.tuning{color:var(--amber)}
+    .mini-status.tuning .status-dot{background:var(--amber);animation:blink 1s steps(2) infinite}
     .mini-fav{
-      flex-shrink:0;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;
+      flex-shrink:0;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;
       color:var(--muted);border:1px solid var(--line);background:rgba(255,158,64,.03);
       transition:color .2s var(--ease),border-color .2s var(--ease),background .2s var(--ease),transform .15s var(--ease);
     }
@@ -499,11 +517,15 @@ window.addEventListener('appinstalled', function () {
     </div>
     <div class="mini" id="miniBar">
       <div class="mini-main">
-        <div class="mini-name" id="miniName">尚未选台</div>
-        <div class="mini-freq" id="miniFreq">--.- MHz</div>
+        <div class="mini-line1">
+          <span class="mini-freq" id="miniFreq">--.- MHz</span>
+          <span class="mini-name" id="miniName">尚未选台</span>
+          <span class="mini-status" id="miniStatus"><span class="status-dot"></span><span id="miniStatusText">待机 STANDBY</span></span>
+        </div>
+        <div class="mini-sub" id="miniSub">选择电台后显示国家 / 编码</div>
       </div>
       <button class="mini-fav" id="miniFav" aria-label="收藏当前电台" aria-pressed="false">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.6l2.5 5.2 5.7.7-4.2 3.9 1.1 5.6L12 16.4 6.9 19l1.1-5.6-4.2-3.9 5.7-.7z"/></svg>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
       </button>
     </div>
   </header>
@@ -744,6 +766,11 @@ window.addEventListener('appinstalled', function () {
   }
   window.addEventListener('scroll', sync, {passive:true});
   requestAnimationFrame(sync);
+  // 点迷你条（收藏按钮除外）展开回完整表头
+  bar.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('.mini-fav')) return;
+    if (on) window.scrollTo({ top: 0, behavior: 'auto' });
+  });
 })();
 </script>
 </body>

@@ -37,7 +37,7 @@ var els = {};
      'lockModal','lockClose','lockQrWrap','lockQr','lockPayNote','lockDev','lockCopy',
      'lockInput','lockApply','lockMsg','trialText','trialBar','lockAfdian','lockPlan',
      'lockClaim','lockManualToggle','lockManualRow','lockAfdianYear','lockPricePerm','lockPriceYear',
- 'miniName','miniFreq','miniFav'].forEach(function (id) {
+ 'miniName','miniFreq','miniSub','miniFav','miniStatus','miniStatusText'].forEach(function (id) {
   els[id] = document.getElementById(id);
 });
 
@@ -110,6 +110,10 @@ function moveNeedle(instant) {
 function setStatus(mode, text) {
   els.statusLine.className = 'status ' + mode;
   els.statusText.textContent = text;
+  if (els.miniStatus) {
+    els.miniStatus.className = 'mini-status ' + mode;
+    if (els.miniStatusText) els.miniStatusText.textContent = text;
+  }
 }
 
 /* ── 播放引擎 ─────────────────────────── */
@@ -486,6 +490,7 @@ function updateNow() {
     els.nowName.textContent = '尚未选台';
     els.nowSub.textContent = '从下方列表挑选一个电台，或按电源键收听上次节目';
     if (els.miniName) els.miniName.textContent = '尚未选台';
+    if (els.miniSub) els.miniSub.textContent = '选择电台后显示国家 / 编码';
     return;
   }
   els.nowName.textContent = s.name;
@@ -495,6 +500,12 @@ function updateNow() {
   if (s.tags && s.tags.length) bits.push(s.tags.join(' · '));
   if (s.codec) bits.push(s.codec + (s.bitrate ? ' ' + s.bitrate + 'k' : ''));
   els.nowSub.textContent = bits.join(' ｜ ') || '在线电台';
+  if (els.miniSub) {
+    var mb = [];
+    mb.push(s.country || '在线电台');
+    if (s.codec) mb.push(s.codec + (s.bitrate ? ' ' + s.bitrate + 'k' : ''));
+    els.miniSub.textContent = mb.join(' | ');
+  }
 }
 
 function isFav(url) {
