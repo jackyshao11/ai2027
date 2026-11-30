@@ -504,7 +504,7 @@ function updateNow() {
     var mb = [];
     if (s.country) mb.push(s.country);
     if (s.tags && s.tags.length) mb.push(s.tags.join(' · '));
-    mb.push(s.codec ? s.codec + (s.bitrate ? ' ' + s.bitrate + 'k' : '') : 'UNKNOWN');
+    if (s.codec) mb.push(s.codec + (s.bitrate ? ' ' + s.bitrate + 'k' : ''));
     els.miniSub.textContent = mb.join(' | ');
   }
 }
