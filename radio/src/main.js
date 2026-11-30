@@ -1011,6 +1011,9 @@ window.addEventListener('resize', function () { moveNeedle(true); vuResize(); vu
       note: '在爱发电买「永久」或「一年」，付款后页面会自动发激活码（RX78-XXXX-XXXX-XXXX），填进来立刻生效。一年码从首次激活当天起算 365 天。'
     };
 
+    // GitHub Pages 版只做免费演示，不收费（Pages 条款不允许以商业交易为主的站点）
+    if (/(^|\.)github\.io$/i.test(location.hostname)) { PAY.freeSec = 999999999; }
+
 var pay = {
   used: loadJSON('rx1978.used', 0) || 0,
   until: loadJSON('rx1978.until', 0) || 0,

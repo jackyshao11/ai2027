@@ -1,5 +1,5 @@
 /* 复古收音机 RX-1978 — Service Worker（外壳预缓存 + 静态资源 SWR） */
-var VERSION = 'rx1978-v23';
+var VERSION = 'rx1978-v24';
 var SHELL = [
   './',
   './index.html',
