@@ -106,7 +106,7 @@ svg{display:block}
     .topbar.scrolled .mini{display:flex}
     /* 表头下的第二表头：透明的赞助条 */
     .sponsor-strip{
-      order:3;flex:0 0 100%;
+      order:3;flex:0 0 100%;max-width:100%;box-sizing:border-box;overflow:hidden;
       display:flex;align-items:center;gap:10px;
       margin-top:9px;padding:8px 11px;border-radius:12px;
       border:1px solid rgba(255,158,64,.55);
@@ -573,13 +573,13 @@ window.addEventListener('appinstalled', function () {
       </button>
     </div>
     <!-- 文案待定：等选定后只改下面三行文本（ss-cn 主句 / ss-en 英文副行 / ss-cn-sm 迷你态单行），样式不用动 -->
-    <div class="sponsor-strip" id="sponsorStrip" role="button" tabindex="0" aria-label="支持 · Support">
+    <div class="sponsor-strip" id="sponsorStrip" role="button" tabindex="0" aria-label="支持作者 · Support the maker">
       <span class="ss-text">
-            <span class="ss-cn">最后一轮：这站还开着吗</span>
-            <span class="ss-en">Last call · keep the radio on</span>
-            <span class="ss-cn-sm">Last call · 还听不听</span>
+            <span class="ss-cn">创新不易，支持作者</span>
+            <span class="ss-en">Support the maker</span>
+            <span class="ss-cn-sm">创新不易 · Support</span>
       </span>
-      <span class="ss-cta">Tip now ↗</span>
+      <span class="ss-cta">支持 ↗</span>
     </div>
   </header>
 
