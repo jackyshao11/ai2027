@@ -1034,6 +1034,29 @@ if (els.supportBtn) els.supportBtn.addEventListener('click', openSupport);
 /* 页脚「随意赞助」入口：只是打开同一个面板，不做任何弹窗提醒 */
 var tipLink = document.getElementById('tipLink');
 if (tipLink) tipLink.addEventListener('click', function (e) { e.preventDefault(); openSupport(); });
+
+// 表头下第二表头的赞助条：点过之后不再出现
+var sponsorStrip = document.getElementById('sponsorStrip');
+var STRIP_KEY = 'rx1978.sponsorstrip.done';
+function hideSponsorStrip() {
+  if (!sponsorStrip || sponsorStrip.hidden) return;
+  sponsorStrip.hidden = true;
+  sponsorStrip.setAttribute('aria-hidden', 'true');
+}
+function enterSupportFromStrip() {
+  try { localStorage.setItem(STRIP_KEY, '1'); } catch (e) {}
+  hideSponsorStrip();
+  openSupport();
+}
+if (sponsorStrip) {
+  var stripDone = false;
+  try { stripDone = localStorage.getItem(STRIP_KEY) === '1'; } catch (e) {}
+  if (stripDone) hideSponsorStrip();
+  sponsorStrip.addEventListener('click', function () { enterSupportFromStrip(); });
+  sponsorStrip.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enterSupportFromStrip(); }
+  });
+}
 /* 页脚「鸣谢」入口：直接打开面板并滚到鸣谢区，让赞助方的名字在站内可见 */
 var thanksLink = document.getElementById('thanksLink');
 if (thanksLink) thanksLink.addEventListener('click', function (e) {

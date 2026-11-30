@@ -83,8 +83,8 @@ svg{display:block}
 /* ── 顶栏 ─────────────────────────────── */
     .topbar{
       position:sticky;top:0;z-index:35;
-      display:flex;align-items:center;justify-content:space-between;gap:12px;
-      margin:0 -16px;padding:calc(18px + env(safe-area-inset-top)) 16px 14px;
+      display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
+      margin:0 -16px;padding:calc(18px + env(safe-area-inset-top)) 16px 12px;
       border-bottom:1px solid var(--line);
       background:rgba(20,17,13,.62);
       -webkit-backdrop-filter:blur(14px) saturate(140%);
@@ -104,6 +104,29 @@ svg{display:block}
     .topbar.scrolled .brand,
     .topbar.scrolled .top-meta{display:none}
     .topbar.scrolled .mini{display:flex}
+    /* 表头下的第二表头：透明的赞助条 */
+    .sponsor-strip{
+      order:3;flex:0 0 100%;
+      display:flex;align-items:center;gap:10px;
+      margin-top:9px;padding:8px 11px;border-radius:12px;
+      border:1px solid rgba(255,158,64,.2);
+      background:rgba(255,158,64,.055);
+      -webkit-backdrop-filter:blur(10px) saturate(140%);
+      backdrop-filter:blur(10px) saturate(140%);
+      cursor:pointer;
+      transition:background .2s var(--ease),border-color .2s var(--ease);
+    }
+    .sponsor-strip:hover,.sponsor-strip:active{background:rgba(255,158,64,.1);border-color:rgba(255,158,64,.42)}
+    .sponsor-strip .ss-text{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+    .sponsor-strip .ss-cn{font:500 12.5px/1.25 inherit;color:var(--ink);letter-spacing:.02em}
+    .sponsor-strip .ss-en{font:400 10px/1.2 var(--font-mono);color:var(--muted);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sponsor-strip .ss-cta{
+      flex-shrink:0;font:600 11px/1 var(--font-mono);letter-spacing:.04em;color:#14110D;
+      background:var(--amber);padding:7px 10px;border-radius:9px;white-space:nowrap;
+      box-shadow:0 0 14px -6px rgba(255,158,64,.85);
+    }
+    .topbar.scrolled .sponsor-strip,
+    .sponsor-strip[hidden]{display:none}
         .mini{
           display:none;flex:1;align-items:center;justify-content:space-between;gap:12px;min-width:0;
         }
@@ -531,6 +554,13 @@ window.addEventListener('appinstalled', function () {
       <button class="mini-fav" id="miniFav" aria-label="收藏当前电台" aria-pressed="false">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
       </button>
+    </div>
+    <div class="sponsor-strip" id="sponsorStrip" role="button" tabindex="0" aria-label="帮忙赞助 · Help support us">
+      <span class="ss-text">
+        <span class="ss-cn">帮忙赞助，电台就一直免费</span>
+        <span class="ss-en">Support us · Help keep this radio free</span>
+      </span>
+      <span class="ss-cta">赞助 ↗</span>
     </div>
   </header>
 
