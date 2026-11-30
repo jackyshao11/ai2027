@@ -36,7 +36,8 @@ var els = {};
      'tipQrWrap','tipQr','tipNote',
      'lockModal','lockClose','lockQrWrap','lockQr','lockPayNote','lockDev','lockCopy',
      'lockInput','lockApply','lockMsg','trialText','trialBar','lockAfdian','lockPlan',
-     'lockClaim','lockManualToggle','lockManualRow','lockAfdianYear','lockPricePerm','lockPriceYear'].forEach(function (id) {
+     'lockClaim','lockManualToggle','lockManualRow','lockAfdianYear','lockPricePerm','lockPriceYear',
+ 'miniName','miniFreq','miniFav'].forEach(function (id) {
   els[id] = document.getElementById(id);
 });
 
@@ -100,7 +101,9 @@ function moveNeedle(instant) {
     els.needle.style.transform = 'translateX(' + x + 'px)';
   }
   var f = FREQ_MIN + frac * (FREQ_MAX - FREQ_MIN);
-  els.freqReadout.textContent = state.current ? f.toFixed(1) + ' MHz' : '--.- MHz';
+  var freqText = state.current ? f.toFixed(1) + ' MHz' : '--.- MHz';
+  els.freqReadout.textContent = freqText;
+  if (els.miniFreq) els.miniFreq.textContent = freqText;
 }
 
 /* ── 状态行 ───────────────────────────── */
@@ -482,9 +485,11 @@ function updateNow() {
   if (!s) {
     els.nowName.textContent = '尚未选台';
     els.nowSub.textContent = '从下方列表挑选一个电台，或按电源键收听上次节目';
+    if (els.miniName) els.miniName.textContent = '尚未选台';
     return;
   }
   els.nowName.textContent = s.name;
+  if (els.miniName) els.miniName.textContent = s.name;
   var bits = [];
   if (s.country) bits.push(s.country);
   if (s.tags && s.tags.length) bits.push(s.tags.join(' · '));
@@ -501,6 +506,12 @@ function updateFavBtn() {
   els.favBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
   var path = els.favBtn.querySelector('path');
   if (path) path.setAttribute('fill', active ? 'currentColor' : 'none');
+  if (els.miniFav) {
+    els.miniFav.classList.toggle('active', !!active);
+    els.miniFav.setAttribute('aria-pressed', active ? 'true' : 'false');
+    var mp = els.miniFav.querySelector('path');
+    if (mp) mp.setAttribute('fill', active ? 'currentColor' : 'none');
+  }
 }
 function toggleFav() {
   var s = state.current;
@@ -814,6 +825,7 @@ els.powerBtn.addEventListener('click', function () {
 els.prevBtn.addEventListener('click', function () { stepStation(-1); });
 els.nextBtn.addEventListener('click', function () { stepStation(1); });
 els.favBtn.addEventListener('click', toggleFav);
+if (els.miniFav) els.miniFav.addEventListener('click', toggleFav);
 
 els.vol.value = state.volume;
 els.vol.style.setProperty('--fill', state.volume + '%');

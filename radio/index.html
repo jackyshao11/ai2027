@@ -92,13 +92,38 @@ svg{display:block}
       transition:padding .28s var(--ease),background .28s var(--ease),box-shadow .28s var(--ease),border-color .28s var(--ease);
     }
     .topbar.scrolled{
-      padding:calc(10px + env(safe-area-inset-top)) 16px 9px;
-      background:rgba(13,11,8,.93);
-      border-bottom-color:rgba(255,158,64,.34);
-      box-shadow:0 16px 34px -20px #000,0 1px 0 rgba(255,190,110,.09);
+      padding:calc(9px + env(safe-area-inset-top)) 16px 8px;
+      background:rgba(16,13,10,.66);
+      -webkit-backdrop-filter:blur(18px) saturate(150%);
+      backdrop-filter:blur(18px) saturate(150%);
+      border-bottom-color:rgba(255,158,64,.3);
+      box-shadow:0 14px 30px -22px #000;
     }
-    .topbar.scrolled .brand h1{font-size:18px}
-    .topbar.scrolled .brand-mark{border-color:var(--amber);color:var(--amber);background:rgba(255,158,64,.08)}
+    /* 上滑后：只留电台名 + 调频读数 + 收藏 */
+    .topbar.scrolled .brand,
+    .topbar.scrolled .top-meta{display:none}
+    .topbar.scrolled .mini{display:flex}
+    .mini{
+      display:none;flex:1;align-items:center;justify-content:space-between;gap:12px;min-width:0;
+    }
+    .mini-main{display:flex;align-items:baseline;gap:9px;min-width:0}
+    .mini-name{
+      font:600 15px/1.2 var(--font-display);letter-spacing:.02em;
+      overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;
+    }
+    .mini-freq{
+      font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:var(--amber);
+      text-shadow:0 0 10px rgba(255,158,64,.3);white-space:nowrap;flex-shrink:0;
+    }
+    .mini-fav{
+      flex-shrink:0;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;
+      color:var(--muted);border:1px solid var(--line);background:rgba(255,158,64,.03);
+      transition:color .2s var(--ease),border-color .2s var(--ease),background .2s var(--ease),transform .15s var(--ease);
+    }
+    .mini-fav:hover{color:var(--amber);border-color:var(--amber-deep)}
+    .mini-fav:active{transform:scale(.93)}
+    .mini-fav.active{color:var(--amber);border-color:rgba(255,158,64,.6);background:rgba(255,158,64,.12);
+      box-shadow:0 0 14px -4px rgba(255,158,64,.5)}
 .brand{display:flex;align-items:baseline;gap:10px;min-width:0}
     .brand h1{font:600 22px/1.1 var(--font-display);letter-spacing:.04em;white-space:nowrap;
       transition:font-size .28s var(--ease)}
@@ -470,6 +495,15 @@ window.addEventListener('appinstalled', function () {
       <button class="search-btn" id="searchBtn" aria-haspopup="dialog">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
         搜索
+      </button>
+    </div>
+    <div class="mini" id="miniBar">
+      <div class="mini-main">
+        <div class="mini-name" id="miniName">尚未选台</div>
+        <div class="mini-freq" id="miniFreq">--.- MHz</div>
+      </div>
+      <button class="mini-fav" id="miniFav" aria-label="收藏当前电台" aria-pressed="false">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.6l2.5 5.2 5.7.7-4.2 3.9 1.1 5.6L12 16.4 6.9 19l1.1-5.6-4.2-3.9 5.7-.7z"/></svg>
       </button>
     </div>
   </header>
