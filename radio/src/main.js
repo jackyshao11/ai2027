@@ -993,6 +993,9 @@ function closeSupport() {
   if (els.supportModal) els.supportModal.hidden = true;
 }
 if (els.supportBtn) els.supportBtn.addEventListener('click', openSupport);
+/* 页脚「随意赞助」入口：只是打开同一个面板，不做任何弹窗提醒 */
+var tipLink = document.getElementById('tipLink');
+if (tipLink) tipLink.addEventListener('click', function (e) { e.preventDefault(); openSupport(); });
 if (els.supportClose) els.supportClose.addEventListener('click', closeSupport);
 if (els.supportModal) {
   els.supportModal.addEventListener('click', function (e) {
