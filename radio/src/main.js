@@ -1052,7 +1052,10 @@ if (sponsorStrip) {
   var stripDone = false;
   try { stripDone = localStorage.getItem(STRIP_KEY) === '1'; } catch (e) {}
   if (stripDone) hideSponsorStrip();
-  sponsorStrip.addEventListener('click', function () { enterSupportFromStrip(); });
+  sponsorStrip.addEventListener('click', function (e) {
+    e.stopPropagation();
+    enterSupportFromStrip();
+  });
   sponsorStrip.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enterSupportFromStrip(); }
   });
