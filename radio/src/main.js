@@ -35,7 +35,7 @@ var els = {};
  'supportBtn','supportModal','supportClose','supportForm','supportSubmit','supportOk',
      'tipQrWrap','tipQr','tipNote',
      'lockModal','lockClose','lockQrWrap','lockQr','lockPayNote','lockDev','lockCopy',
-     'lockInput','lockApply','lockMsg','trialText','trialBar',
+     'lockInput','lockApply','lockMsg','trialText','trialBar','lockAfdian','lockPlan',
      'lockClaim','lockManualToggle','lockManualRow'].forEach(function (id) {
   els[id] = document.getElementById(id);
 });
@@ -1004,10 +1004,10 @@ window.addEventListener('resize', function () { moveNeedle(true); vuResize(); vu
    注意：纯前端限制，懂技术的人清空缓存就能绕过。 */
 var PAY = {
   freeSec: 30 * 60,          // 免费试听时长
-  price: '4.99',             // 价格（元）
-  days: 30,                  // 解锁后可用天数
-  qr: './icons/pay-qr.png',  // 收款码图片，文件不存在时自动隐藏
-  note: '微信或支付宝扫码付 ¥4.99。付完回到本页点下面的按钮，作者确认后自动开通，不用输任何码。'
+  price: '9.9',              // 爱发电售价（仅用于文案，实际价格在爱发电后台改）
+  days: 0,                   // 0 = 永久解锁本机
+  afdianUrl: 'https://ifdian.net/a/jackyshao11',
+  note: '在爱发电付款后，页面会自动发一串激活码给你（形如 RX78-XXXX-XXXX-XXXX），复制回来填进下面的框就能听，不用等我处理。'
 };
 
 var pay = {
@@ -1033,6 +1033,102 @@ function deviceCode() {
 }
 
 var CODE_SECRET = 'rx1978-4f2a9c-olly';
+
+/* 同步 SHA-256（纯 JS，file:// 下 crypto.subtle 不可用，所以自己算） */
+var SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+
+function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+
+function sha256hex(str) {
+  var i, j, c, bytes = [];
+  for (i = 0; i < str.length; i++) {
+    c = str.charCodeAt(i);
+    if (c < 0x80) bytes.push(c);
+    else if (c < 0x800) bytes.push(0xc0 | (c >> 6), 0x80 | (c & 63));
+    else if (c < 0xd800 || c >= 0xe000) bytes.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+    else {
+      c = 0x10000 + (((c & 0x3ff) << 10) | (str.charCodeAt(++i) & 0x3ff));
+      bytes.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+    }
+  }
+  var bits = bytes.length * 8;
+  bytes.push(0x80);
+  while (bytes.length % 64 !== 56) bytes.push(0);
+  var hi = Math.floor(bits / 4294967296), lo = bits >>> 0;
+  bytes.push((hi >>> 24) & 255, (hi >>> 16) & 255, (hi >>> 8) & 255, hi & 255,
+             (lo >>> 24) & 255, (lo >>> 16) & 255, (lo >>> 8) & 255, lo & 255);
+
+  var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+  var w = new Array(64);
+  for (i = 0; i < bytes.length; i += 64) {
+    for (j = 0; j < 16; j++) {
+      w[j] = ((bytes[i + 4 * j] << 24) | (bytes[i + 4 * j + 1] << 16) | (bytes[i + 4 * j + 2] << 8) | bytes[i + 4 * j + 3]) | 0;
+    }
+    for (j = 16; j < 64; j++) {
+      var x = w[j - 15], y = w[j - 2];
+      var s0 = rotr(x, 7) ^ rotr(x, 18) ^ (x >>> 3);
+      var s1 = rotr(y, 17) ^ rotr(y, 19) ^ (y >>> 10);
+      w[j] = (w[j - 16] + s0 + w[j - 7] + s1) | 0;
+    }
+    var a = H[0], b = H[1], cc = H[2], d = H[3], e = H[4], f = H[5], g = H[6], hh = H[7];
+    for (j = 0; j < 64; j++) {
+      var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      var ch = (e & f) ^ (~e & g);
+      var t1 = (hh + S1 + ch + SHA_K[j] + w[j]) | 0;
+      var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      var maj = (a & b) ^ (a & cc) ^ (b & cc);
+      var t2 = (S0 + maj) | 0;
+      hh = g; g = f; f = e; e = (d + t1) | 0; d = cc; cc = b; b = a; a = (t1 + t2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + cc) | 0; H[3] = (H[3] + d) | 0;
+    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + hh) | 0;
+  }
+  var out = '';
+  for (i = 0; i < 8; i++) {
+    var v = H[i] >>> 0;
+    for (j = 3; j >= 0; j--) out += ((v >>> (j * 8)) & 255).toString(16).padStart(2, '0');
+  }
+  return out;
+}
+
+/* 激活码表按需加载（文件大，不拖慢首屏） */
+var keysLoading = false, keysCbs = [];
+function loadKeys(cb) {
+  if (window.RX_KEYS) { cb(); return; }
+  if (keysCbs) keysCbs.push(cb);
+  if (keysLoading) return;
+  keysLoading = true;
+  var s = document.createElement('script');
+  s.src = './src/keys.js';
+  s.async = true;
+  s.onload = s.onerror = function () {
+    var list = keysCbs; keysCbs = null;
+    for (var i = 0; i < list.length; i++) { try { list[i](); } catch (e) {} }
+  };
+  document.body.appendChild(s);
+}
+
+function keyOK(raw, done) {
+  var v = normCode(raw);
+  loadKeys(function () {
+    var ok = v === normCode(codeFor(deviceCode()));
+    var K = window.RX_KEYS;
+    if (!ok && K && K.hashes) {
+      var h = sha256hex(K.salt + v);
+      for (var i = 0; i < K.hashes.length; i++) {
+        if (K.hashes[i] === h) { ok = true; break; }
+      }
+    }
+    done(ok);
+  });
+}
 var B32 = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function fnv(str, seed) {
@@ -1061,8 +1157,8 @@ function payBlocked() { return !payUnlocked() && pay.used >= PAY.freeSec; }
 function updateTrialUI() {
   if (!els.trialText) return;
   if (payUnlocked()) {
-    var d = Math.max(1, Math.ceil((pay.until - Date.now()) / 86400000));
-    els.trialText.innerHTML = '已解锁 · 还剩 <b>' + d + '</b> 天';
+    var d = Math.ceil((pay.until - Date.now()) / 86400000);
+    els.trialText.innerHTML = d > 36500 ? '已解锁 · <b>永久</b>' : '已解锁 · 还剩 <b>' + d + '</b> 天';
     els.trialBar.style.width = '100%';
     return;
   }
@@ -1070,26 +1166,17 @@ function updateTrialUI() {
   if (left > 0) {
     els.trialText.innerHTML = '免费试听还剩 <b>' + Math.ceil(left / 60) + '</b> 分钟';
   } else {
-    els.trialText.innerHTML = '试听已用完 · <b>¥' + PAY.price + '</b> 解锁 ' + PAY.days + ' 天';
+    els.trialText.innerHTML = '试听已用完 · <b>¥' + PAY.price + '</b> ' + (PAY.days ? '解锁 ' + PAY.days + ' 天' : '永久解锁');
   }
   els.trialBar.style.width = (left / PAY.freeSec * 100) + '%';
 }
 
 function openLock() {
   if (!els.lockModal) return;
-  els.lockDev.textContent = deviceCode();
-  els.lockMsg.classList.remove('ok');
-  els.lockMsg.textContent = '';
+  if (els.lockDev) els.lockDev.textContent = deviceCode();
+  if (els.lockMsg) { els.lockMsg.classList.remove('ok'); els.lockMsg.textContent = ''; }
   if (els.lockInput) els.lockInput.value = '';
-  if (els.lockManualRow) els.lockManualRow.hidden = true;
-  if (els.lockClaim) {
-    var claimed = loadJSON('rx1978.claim', 0) || 0;
-    var recent = claimed && Date.now() - claimed < 3 * 86400000;
-    els.lockClaim.disabled = !!recent;
-    els.lockClaim.textContent = recent ? '等待作者开通…' : '我已付款，开通这台设备';
-    els.lockClaim.classList.toggle('ok', !!recent);
-    if (recent) setWaiting();
-  }
+  if (els.lockAfdian) els.lockAfdian.href = PAY.afdianUrl;
   els.lockModal.hidden = false;
 }
 function closeLock() {
@@ -1121,18 +1208,35 @@ function payTick() {
   }
 }
 
+function grantUnlock() {
+  pay.until = PAY.days ? Date.now() + PAY.days * 86400000 : Date.now() + 100 * 365 * 86400000;
+  savePay();
+  closeLock();
+  updateTrialUI();
+  if (state.current && !state.playing) play(state.current, true);
+}
+
 function applyUnlockCode() {
-  var v = normCode(els.lockInput.value);
-  if (v.length < 4) { els.lockMsg.textContent = '请填解锁码，形如 ABCD-EFGH'; return; }
-  if (v === normCode(codeFor(deviceCode()))) {
-    pay.until = Date.now() + PAY.days * 86400000;
-    savePay();
-    closeLock();
-    updateTrialUI();
-    if (state.current) play(state.current, true);
-  } else {
-    els.lockMsg.textContent = '解锁码不对，核对设备码后重试';
+  var raw = String((els.lockInput && els.lockInput.value) || '').trim();
+  var v = normCode(raw);
+  if (!els.lockMsg) return;
+  if (v.length < 8) {
+    els.lockMsg.classList.remove('ok');
+    els.lockMsg.textContent = '请填激活码，形如 RX78-XXXX-XXXX-XXXX';
+    return;
   }
+  els.lockMsg.classList.remove('ok');
+  els.lockMsg.textContent = '正在校验…';
+  keyOK(raw, function (ok) {
+    if (ok) {
+      els.lockMsg.classList.add('ok');
+      els.lockMsg.textContent = '激活成功，可以听了';
+      grantUnlock();
+    } else {
+      els.lockMsg.classList.remove('ok');
+      els.lockMsg.textContent = '激活码不对，核对一下再试';
+    }
+  });
 }
 
 /* ── 服务端解锁：付过钱的设备刷新即进 ──
@@ -1229,38 +1333,25 @@ function copyText(t) {
 
 (function initPaywall() {
   if (!els.lockModal) return;
-  if (els.lockQr && PAY.qr) {
-    els.lockQr.onload = function () { els.lockQrWrap.hidden = false; };
-    els.lockQr.onerror = function () { els.lockQrWrap.hidden = true; };
-    els.lockQr.src = PAY.qr + '?v=1';
-  }
+  if (els.lockAfdian) els.lockAfdian.href = PAY.afdianUrl;
   if (els.lockPayNote) els.lockPayNote.textContent = PAY.note;
+  if (els.lockPlan) els.lockPlan.textContent = PAY.days ? '解锁 ' + PAY.days + ' 天' : '永久解锁';
 
   els.lockClose.addEventListener('click', closeLock);
   els.lockApply.addEventListener('click', applyUnlockCode);
   els.lockInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') applyUnlockCode(); });
   els.lockModal.addEventListener('click', function (e) { if (e.target === els.lockModal) closeLock(); });
-  els.lockCopy.addEventListener('click', function () {
+  if (els.lockCopy) els.lockCopy.addEventListener('click', function () {
     if (copyText(deviceCode())) {
       els.lockCopy.textContent = '已复制';
       setTimeout(function () { els.lockCopy.textContent = '复制'; }, 1600);
     }
   });
 
-  if (els.lockClaim) els.lockClaim.addEventListener('click', claimPaid);
-  if (els.lockManualToggle) els.lockManualToggle.addEventListener('click', function (e) {
-    e.preventDefault();
-    if (els.lockManualRow) els.lockManualRow.hidden = !els.lockManualRow.hidden;
-  });
-
-  // 已经点过"我已付款"的，刷新后继续轮询
-  var claimed = loadJSON('rx1978.claim', 0) || 0;
-  if (claimed && Date.now() - claimed < 3 * 86400000) { try { setWaiting(); } catch (e) {} }
+  if (!window.RX_KEYS) setTimeout(function () { loadKeys(function () {}); }, 6000);
 
   updateTrialUI();
   setInterval(payTick, 1000);
-  apiCheck();
-  setInterval(apiCheck, 60000);
   window.addEventListener('pagehide', savePay);
   document.addEventListener('visibilitychange', function () { if (document.hidden) savePay(); });
 })();

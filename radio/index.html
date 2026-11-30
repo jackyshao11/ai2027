@@ -579,8 +579,8 @@ window.addEventListener('appinstalled', function () {
 
       <div class="tip">
         <p class="tip-title">打赏支持</p>
-        <div class="tip-qr" id="tipQrWrap" hidden><img id="tipQr" alt="打赏收款码"></div>
-        <p class="tip-note" id="tipNote">打赏通道准备中（微信 / 支付宝收款码）。先登记下面这张表，开通后我会通知你。</p>
+        <p class="tip-note">打赏走爱发电，几块钱都行，也可以直接在那里留言提需求。</p>
+        <a class="sup-submit" href="https://ifdian.net/a/jackyshao11" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px">去爱发电支持</a>
       </div>
 
       <form class="sup-form" id="supportForm" name="radio-support" method="POST" data-netlify="true" netlify-honeypot="bot-field">
@@ -622,24 +622,22 @@ window.addEventListener('appinstalled', function () {
       <button class="overlay-close" id="lockClose" type="button">稍后再说</button>
     </div>
     <div class="guide">
-      <p class="guide-lead">你已经免费听了 30 分钟。继续收听需一次性付 <span class="lock-price">¥4.99</span>，解锁后 30 天内本机所有电台随便听，不用再付。</p>
+      <p class="guide-lead">你已经免费听了 30 分钟。继续收听一次性支持 <span class="lock-price">¥9.9</span>，<span id="lockPlan">永久解锁</span>这台设备，之后所有电台随便听。</p>
 
       <div class="lock-step">
-        <p class="tip-title">第一步 · 付款</p>
-        <div class="tip-qr" id="lockQrWrap" hidden><img id="lockQr" alt="收款二维码"></div>
-        <p class="tip-note" id="lockPayNote">微信 / 支付宝扫码付款，备注里写上你的设备码。</p>
+        <p class="tip-title">第一步 · 去爱发电支持</p>
+        <a class="sup-submit lock-claim" id="lockAfdian" href="https://ifdian.net/a/jackyshao11" target="_blank" rel="noopener">打开爱发电页面</a>
+        <p class="tip-note" id="lockPayNote">在爱发电付款后，页面会自动发一串激活码给你（形如 RX78-XXXX-XXXX-XXXX），复制回来填进下面的框就能听，不用等我处理。</p>
       </div>
 
       <div class="lock-step">
-        <p class="tip-title">第二步 · 点一下开通</p>
-        <p class="lock-dev">你的设备码 <b id="lockDev">------</b><button class="lock-copy" id="lockCopy" type="button">复制</button></p>
-        <button class="sup-submit lock-claim" id="lockClaim" type="button">我已付款，开通这台设备</button>
-        <p class="tip-note" id="lockMsg"></p>
-        <p class="lock-manual"><a href="#" id="lockManualToggle">付款时没写设备码？用解锁码开通</a></p>
-        <div class="lock-row" id="lockManualRow" hidden>
-          <input class="sup-input" id="lockInput" type="text" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <p class="tip-title">第二步 · 填激活码</p>
+        <div class="lock-row">
+          <input class="sup-input" id="lockInput" type="text" placeholder="RX78-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
           <button class="sup-submit lock-btn" id="lockApply" type="button">解锁</button>
         </div>
+        <p class="tip-note" id="lockMsg"></p>
+        <p class="lock-dev">设备码 <b id="lockDev">------</b><button class="lock-copy" id="lockCopy" type="button">复制</button>（旧版付款方式用，一般不用管）</p>
       </div>
     </div>
   </div>
