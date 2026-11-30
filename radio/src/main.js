@@ -163,20 +163,10 @@ function play(station, autoplay) {
   applyVolume();
 
       var isHls = /\.m3u8($|\?)/.test(url);
-      if (isHls && !window.Hls) {
-        // HLS 引擎按需加载（404KB），不进入首屏关键路径
-        ensureHls(function () { if (state.current === station) play(station, true); });
-        return;
-      }
-      // iOS / iPadOS 上 HLS 交给系统原生播放器：走 MSE 的话锁屏会被挂起
-      if (isHls && !isIOS && window.Hls && window.Hls.isSupported()) {
-    hls = new window.Hls({ maxBufferLength: 20 });
-    hls.loadSource(url);
-    hls.attachMedia(audio);
-    hls.on(window.Hls.Events.MANIFEST_PARSED, function () { startAudio(audio); });
-    hls.on(window.Hls.Events.ERROR, function (_, data) {
-      if (data && data.fatal) streamError();
-    });
+  // HLS 先交给浏览器原生播放器：原生解码由系统媒体管线负责，熄屏、切后台都能继续出声；
+  // 走 hls.js（MSE）的话页面被挂起就断。原生放不了（桌面 Chrome 等）再降级 hls.js。
+  if (isHls) {
+    playNative(url, audio, 4500);
   } else {
     audio.src = url;
     startAudio(audio);
@@ -202,10 +192,9 @@ var volWritable = (function () {
   } catch (e) { return false; }
 })();
 
-/* iOS 上一旦用 Web Audio 接管音频元素，锁屏 / 切后台 iOS 会挂起 AudioContext，
-   声音就停了。所以 iOS 永远走原生播放，锁屏后继续播；音量交给系统侧边键。 */
-var useWebAudioVolume = !volWritable && !isIOS;
-var audioCtx = null, gainNode = null;
+/* 一律不再用 Web Audio 接管 <audio>：一旦 createMediaElementSource 接管音频元素，
+   锁屏 / 切后台时浏览器会挂起 AudioContext，声音当场就停（iOS 和不少安卓浏览器都这样）。
+   代价：音量属性只读的浏览器里滑杆无效，界面会提示用手机侧键调音量。 */
 
 function setAudioSession() {
   try {
@@ -213,30 +202,59 @@ function setAudioSession() {
   } catch (e) {}
 }
 
-function ensureGain() {
-  var AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return false;
-  try {
-    if (!audioCtx) {
-      audioCtx = new AC();
-      var src = audioCtx.createMediaElementSource(els.player);
-      gainNode = audioCtx.createGain();
-      src.connect(gainNode);
-      gainNode.connect(audioCtx.destination);
-    }
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    return true;
-  } catch (e) { return false; }
-}
-
 function applyVolume() {
   var v = Math.max(0, Math.min(1, state.volume / 100));
   try { els.player.volume = v; } catch (e) {}
-  if (useWebAudioVolume) {
-    if (ensureGain() && gainNode) gainNode.gain.value = v * v; // 平方曲线，听感更接近旋钮
-  } else if (gainNode) {
-    gainNode.gain.value = v;
+}
+
+/* 原生播放 HLS；放不出来再降级到 hls.js */
+function playNative(url, audio, waitMs) {
+  var settled = false;
+  nativeProbe = true;
+  var timer = null;
+  function cleanup() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    audio.removeEventListener('playing', onPlaying);
+    audio.removeEventListener('error', onErr);
   }
+  function onPlaying() { settled = true; nativeProbe = false; cleanup(); }
+  function onErr() { if (settled) return; settled = true; cleanup(); toHls(url, audio); }
+  function toHls(u, a) {
+    nativeProbe = false;
+    if (!window.Hls || !window.Hls.isSupported()) { streamError(); return; }
+    ensureHls(function () {
+      if (!state.current || playableUrl(state.current.url) !== u) return;
+      attachHls(u, a);
+    });
+  }
+  audio.addEventListener('playing', onPlaying);
+  audio.addEventListener('error', onErr);
+  audio.src = url;
+  startAudio(audio);
+  timer = setTimeout(function () {
+    if (settled) return;
+    if (audio.paused || audio.readyState < 2) { settled = true; cleanup(); toHls(url, audio); }
+  }, waitMs);
+}
+
+/* 原生试播期间为 true，屏蔽全局 error 处理 */
+var nativeProbe = false;
+
+function attachHls(url, audio) {
+  if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
+  hls = new window.Hls({ maxBufferLength: 30, backBufferLength: 30 });
+  hls.loadSource(url);
+  hls.attachMedia(audio);
+  hls.on(window.Hls.Events.MANIFEST_PARSED, function () { startAudio(audio); });
+  hls.on(window.Hls.Events.ERROR, function (_, data) {
+    if (!data || !data.fatal) return;
+    var E = window.Hls.ErrorTypes;
+    try {
+      if (data.type === E.MEDIA_ERROR) hls.recoverMediaError();
+      else if (data.type === E.NETWORK_ERROR) hls.startLoad();
+      else streamError();
+    } catch (e) { streamError(); }
+  });
 }
 
 function startAudio(audio) {
@@ -279,6 +297,7 @@ els.player.addEventListener('pause', function () {
   renderListActive();
 });
 els.player.addEventListener('error', function () {
+  if (nativeProbe) return; // 原生试播失败会走 hls 降级，别急着报错
   if (els.player.src || hls) streamError();
 });
 
@@ -297,8 +316,7 @@ document.addEventListener('visibilitychange', function () {
     if (wantPlay && els.player.paused) startAudio(els.player);
     return;
   }
-  // 进入后台时保持解码器活跃，减少被系统回收的概率
-  try { if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {}
+  // 进入后台不再动音频链路：交给系统媒体管线继续解码，熄屏后也能接着出声
 });
 
 function updateMediaSession(s) {
@@ -647,10 +665,14 @@ els.favBtn.addEventListener('click', toggleFav);
 
 els.vol.value = state.volume;
 els.vol.style.setProperty('--fill', state.volume + '%');
-// iOS 不允许网页改音量，滑杆只存偏好，真正调节靠系统侧边键
-if (isIOS && !volWritable) {
+// 有些浏览器（iOS 全部、部分安卓内置浏览器）不允许网页改音量，滑杆只存偏好，
+// 真正调节靠手机侧键，这时给个提示
+if (!volWritable) {
   var vh = document.getElementById('volHint');
   if (vh) vh.hidden = false;
+} else {
+  var vh2 = document.getElementById('volHint');
+  if (vh2) vh2.hidden = true;
 }
 applyVolume();
 els.vol.addEventListener('input', function () {
