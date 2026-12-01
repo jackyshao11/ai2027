@@ -1323,8 +1323,18 @@ if (sponsorStrip) {
 }
 /* 正在播音时点赞助：iOS 会把 PWA 挂起、声音就断。
    这里先弹一层「复制链接 / 仍然跳转」，默认让人复制到浏览器里打赏，收音机不停。 */
-function openTipLeave() { if (els.tipLeave) els.tipLeave.hidden = false; }
-function closeTipLeave() { if (els.tipLeave) els.tipLeave.hidden = true; }
+function openTipLeave() {
+  if (!els.tipLeave) return;
+  els.tipLeave.hidden = false;
+  /* 面板盖住底部时，把「存到桌面」气泡收起来，别从面板底下露出来 */
+  var iw = document.getElementById('instWrap');
+  if (iw && !iw.hidden) { iw.dataset.hiddenByTip = '1'; iw.hidden = true; }
+}
+function closeTipLeave() {
+  if (els.tipLeave) els.tipLeave.hidden = true;
+  var iw = document.getElementById('instWrap');
+  if (iw && iw.dataset && iw.dataset.hiddenByTip === '1') { delete iw.dataset.hiddenByTip; iw.hidden = false; }
+}
 if (els.tipLeaveClose) els.tipLeaveClose.addEventListener('click', closeTipLeave);
 if (els.tipLeave) els.tipLeave.addEventListener('click', function (e) {
   if (e.target === els.tipLeave) closeTipLeave();
