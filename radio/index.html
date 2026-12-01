@@ -326,6 +326,9 @@ body.is-playing .vu-hint{opacity:0}
 .vol{display:flex;align-items:center;gap:12px}
 .vol label{font:400 10px/1 var(--font-mono);letter-spacing:.12em;color:var(--faint);flex-shrink:0}
 .vol-hint{font:400 10px/1 var(--font-mono);color:var(--faint);flex-shrink:0;white-space:nowrap}
+.vol.vol-locked input[type=range]{opacity:.32;filter:grayscale(.7);pointer-events:none;cursor:not-allowed}
+.vol.vol-locked label{opacity:.65}
+.vol.vol-locked .vol-hint{color:var(--amber);opacity:.85}
 .vol input[type=range]{flex:1;appearance:none;-webkit-appearance:none;height:4px;border-radius:2px;
   background:linear-gradient(90deg,var(--amber) var(--fill,70%),#35301F var(--fill,70%));outline-offset:4px}
 .vol input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:20px;height:20px;border-radius:50%;
@@ -817,7 +820,7 @@ window.addEventListener('appinstalled', function () {
     <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=74" defer></script>
+<script src="./src/main.js?v=75" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;

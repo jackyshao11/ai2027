@@ -907,7 +907,11 @@ els.vol.style.setProperty('--fill', state.volume + '%');
 // 真正调节靠手机侧键，这时给个提示
 if (!volWritable) {
   var vh = document.getElementById('volHint');
-  if (vh) vh.hidden = false;
+  if (vh) { vh.hidden = false; vh.textContent = '用手机侧边键调'; }
+  els.vol.disabled = true;
+  els.vol.setAttribute('aria-describedby', 'volHint');
+  var vw = els.vol.closest('.vol');
+  if (vw) vw.classList.add('vol-locked');
 } else {
   var vh2 = document.getElementById('volHint');
   if (vh2) vh2.hidden = true;
