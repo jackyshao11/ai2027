@@ -283,7 +283,16 @@ function playNative(url, audio, waitMs) {
 /* 原生试播期间为 true，屏蔽全局 error 处理 */
 var nativeProbe = false;
 
-function attachHls(url, audio) {
+/* 源站只给自家 App 发 CORS 头时，浏览器拉 m3u8 会被拦。
+   同源走 EdgeOne 的 /api/p/ 反代一次即可（服务端没有跨域这回事）。 */
+function proxyUrl(abs) {
+  try {
+    if (abs.indexOf(location.origin + '/api/p/') === 0) return abs;
+    return location.origin + '/api/p/' + abs.replace(/^https?:\/\//, '');
+  } catch (e) { return abs; }
+}
+
+function attachHls(url, audio, viaProxy) {
   if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
   hls = new window.Hls({
     maxBufferLength: 20,
@@ -303,6 +312,12 @@ function attachHls(url, audio) {
   hls.on(window.Hls.Events.ERROR, function (_, data) {
     if (!data || !data.fatal) return;
     var E = window.Hls.ErrorTypes;
+    // 播放列表本身就拉不到（跨域被拦 / 403）：换代理地址再试一次
+    if (!viaProxy && /manifest/i.test(data.details || '')) {
+      try { hls.destroy(); } catch (e) {}
+      attachHls(proxyUrl(url), audio, true);
+      return;
+    }
     try {
       if (data.type === E.MEDIA_ERROR) hls.recoverMediaError();
       else if (data.type === E.NETWORK_ERROR) hls.startLoad();
