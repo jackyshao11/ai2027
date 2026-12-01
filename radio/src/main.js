@@ -195,6 +195,9 @@ var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 var volWritable = (function () {
+  /* iOS 的坑：audio.volume 赋值后能读回 0.42，看着"可写"，实际一点声音都不变。
+     所以 iOS 一律按不可调处理，不靠属性探测。 */
+  if (isIOS) return false;
   try {
     var a = document.createElement('audio');
     a.volume = 0.42;
