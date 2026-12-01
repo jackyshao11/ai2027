@@ -328,6 +328,11 @@ function attachHls(url, audio, viaProxy) {
   hls.attachMedia(audio);
   hls.on(window.Hls.Events.MANIFEST_PARSED, function () { startAudio(audio); });
   var netFails = 0;
+  /* netFails 以前只加不减：一场几小时的收听里，网络抖四次就再也翻不了身，
+     之后每一次小错都直接判死重连——听感就是"开了一会自己停顿"。
+     现在只要还有分片/列表成功拉下来，就说明网络是通的，计数归零。 */
+  hls.on(window.Hls.Events.FRAG_LOADED, function () { netFails = 0; });
+  hls.on(window.Hls.Events.LEVEL_LOADED, function () { netFails = 0; });
   hls.on(window.Hls.Events.ERROR, function (_, data) {
     if (!data || !data.fatal) return;
     var E = window.Hls.ErrorTypes;
@@ -363,6 +368,9 @@ function startAudio(audio) {
       needGesture = true;
       setStatus('tuning', '轻点一下继续 TAP TO RESUME');
       if (state.current) showResumePill(state.current);
+      /* 不认输：熄屏时安卓/ iOS 常在"刚失去音频焦点"那一刻拒绝 play()，
+         焦点一回来就能播。每 2.5 秒再试，最多 12 次；一出声就停。 */
+      schedulePlayRetry();
       return;
     }
     retryLater(state.current);
@@ -374,6 +382,36 @@ function startAudio(audio) {
   els.miniPlay.classList.toggle('on', !!on);
   els.miniPlay.setAttribute('aria-pressed', on ? 'true' : 'false');
   els.miniPlay.setAttribute('aria-label', on ? '暂停' : '播放');
+}
+
+var playRetryTimer = null;
+var playRetryTries = 0;
+function schedulePlayRetry() {
+  if (playRetryTimer) return;
+  playRetryTries = 0;
+  playRetryTimer = setInterval(function () {
+    if (!wantPlay || !state.current) { stopPlayRetry(); return; }
+    var a = els.player;
+    if (!a.paused) { stopPlayRetry(); return; }
+    if (++playRetryTries > 12) { stopPlayRetry(); return; }
+    try { var q = a.play(); if (q && q.catch) q.catch(function () {}); } catch (e) {}
+    if (playRetryTries === 6) logEv('仍被拦，等待手势');
+  }, 2500);
+}
+function stopPlayRetry() {
+  if (playRetryTimer) { clearInterval(playRetryTimer); playRetryTimer = null; }
+  playRetryTries = 0;
+}
+
+/* 事件日志：断流这种"过一会儿才犯"的毛病，事后没记录就只能靠猜。
+   这里只留最近 10 条，长按频率窗能看到。 */
+var bootAt = Date.now();
+var evLog = [];
+function logEv(s) {
+  var t = Math.round((Date.now() - bootAt) / 1000);
+  var mm = Math.floor(t / 60), ss = t % 60;
+  evLog.push((mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss + ' ' + s);
+  if (evLog.length > 10) evLog.shift();
 }
 
 function streamError() {
@@ -415,6 +453,7 @@ function retryLater(s) {
   if (s.note === '源受限' && recoverAttempts >= 3) { streamError(); return; }
 
   state.playing = false;
+  logEv('重新调台 #' + recoverAttempts);
   els.dialWindow.classList.remove('playing');
   document.body.classList.remove('is-playing');
   syncMiniPlay(true);
@@ -440,6 +479,8 @@ document.addEventListener('pointerdown', function () {
   state.playing = true;
   rememberWant(true);
   hideResumePill();
+  stopPlayRetry();
+  logEv('playing');
   softResumeTries = 0;
   pendingRecover = false;
   if (softTimer) { clearTimeout(softTimer); softTimer = null; }
@@ -464,6 +505,7 @@ els.player.addEventListener('pause', function () {
        打断结束后这一下就能续上；2.6 秒还起不来再重建连接。 */
     setStatus('tuning', '续播中 RESUMING…');
     syncMiniPlay(true);
+    logEv('系统暂停·续播');
     softResumeTries = 0;
     softResume();
     return;
@@ -557,6 +599,11 @@ els.player.addEventListener('timeupdate', markProgress);
 els.player.addEventListener('progress', markProgress);
 els.player.addEventListener('playing', markProgress);
 els.player.addEventListener('loadeddata', markProgress);
+/* 缓冲卡住时浏览器只发 waiting，不发 error：记下来，事后能看出是
+   "网络拉不动"还是"解码器卡了" */
+els.player.addEventListener('waiting', function () {
+  if (wantPlay) logEv('缓冲中 readyState=' + els.player.readyState);
+});
 
 /* 轻推：不动 src、不拆链路，只 play() 一次。
    来电/通知/Siri 打断结束后，iOS 靠这一下就能接着出声，
@@ -583,6 +630,7 @@ function hardReconnect(why) {
   recoverAt = Date.now();
   recoverAttempts++;
   stableFor = 0;
+  logEv('重连 ' + why);
   if (recoverTimer) { clearTimeout(recoverTimer); recoverTimer = null; }
 
   var s = state.current;
@@ -2080,7 +2128,9 @@ function copyText(t) {
           ['error', a.error ? 'code ' + a.error.code : '无'],
           ['最近数据', Math.round((Date.now() - lastProgressAt) / 1000) + ' 秒前'],
           ['重连次数', String(recoverAttempts)],
-          ['wantPlay', String(wantPlay)]
+          ['wantPlay', String(wantPlay)],
+          ['版本', (document.querySelector('script[src*="main.js"]') || {}).src ? ((document.querySelector('script[src*="main.js"]').src.match(/v=(\d+)/) || [])[1] || '-') : '-'],
+          ['事件', evLog.length ? '\n  ' + evLog.join('\n  ') : '（暂无）']
         ];
         box = document.createElement('div');
         box.className = 'selfcheck';
