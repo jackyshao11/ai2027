@@ -643,7 +643,9 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
       touch-action:pan-y;-webkit-user-select:none;user-select:none}
     .row-wrap .row:hover,.row-wrap .row:active{background:var(--panel-2)}
     .row-wrap .row.playing{background:#1E1A13}
-    .row-acts{position:absolute;top:0;right:0;bottom:0;display:flex;z-index:0}
+    .row-acts{position:absolute;top:0;right:0;bottom:0;display:flex;z-index:0;
+      visibility:hidden;pointer-events:none}
+    .row-wrap.open .row-acts,.row-wrap.sliding .row-acts{visibility:visible;pointer-events:auto}
     .row-acts .act{width:76px;height:100%;border:0;display:flex;flex-direction:column;
       align-items:center;justify-content:center;gap:5px;
       font:500 10.5px/1 var(--font-mono);letter-spacing:.05em;cursor:pointer;
@@ -979,7 +981,7 @@ window.addEventListener('appinstalled', function () {
         <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=120" defer></script>
+<script src="./src/main.js?v=121" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;

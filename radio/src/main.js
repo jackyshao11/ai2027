@@ -1538,6 +1538,8 @@ function bindSwipe(wrap, front) {
     curX = x;
     front.style.transition = anim ? 'transform .24s cubic-bezier(.2,.8,.25,1)' : 'none';
     front.style.transform = x ? 'translateX(' + x + 'px)' : '';
+    /* 只有真滑开时才让底下的键露头：行有圆角/内缩，常显会从右边漏一条红边 */
+    wrap.classList.toggle('sliding', x < -0.5);
   }
   function openRow() {
     setX(-SWIPE_W, true);
@@ -1558,7 +1560,11 @@ function bindSwipe(wrap, front) {
       if (Math.abs(dy) > Math.abs(dx)) { active = false; return; }   /* 竖着滑＝滚列表 */
       horiz = true;
       closeSwipe(wrap);
-      try { wrap.setPointerCapture(pid); } catch (err) {}
+      /* 手指在触摸屏上本来就隐式捕获了指针；再调 setPointerCapture 会触发
+         lostpointercapture，把滑动当场掐断（手机上滑不动的元凶）。只给鼠标补捕获。 */
+      if (e.pointerType === 'mouse') {
+        try { wrap.setPointerCapture(pid); } catch (err) {}
+      }
     }
     var x = base + dx;
     if (x > 0) x = 0;
@@ -1579,8 +1585,14 @@ function bindSwipe(wrap, front) {
     }
   }
   wrap.addEventListener('pointerup', finish);
-  wrap.addEventListener('pointercancel', finish);
-  wrap.addEventListener('lostpointercapture', finish);
+  /* 系统判定为滚动/来电等才会 cancel：这时老实收回，不要再动 */
+  wrap.addEventListener('pointercancel', function () {
+    if (!active) return;
+    active = false;
+    if (horiz) {
+      setX(wrap.classList.contains('open') ? -SWIPE_W : 0, true);
+    }
+  });
   /* 键盘也能开：行上按 ← */
   front.addEventListener('keydown', function (ev) {
     if (ev.key === 'ArrowLeft') { closeSwipe(wrap); openRow(); }
@@ -2885,6 +2897,15 @@ function copyText(t) {
     if (window.requestIdleCallback) {
       window.requestIdleCallback(start, { timeout: 1200 });
     }
+
+    /* 左滑是隐藏手势，第一次来提示一下，之后不再打扰 */
+    setTimeout(function () {
+      try {
+        if (localStorage.getItem('rx1978.swipeTip')) return;
+        localStorage.setItem('rx1978.swipeTip', '1');
+        showToast('目录里往左拖一行 → 收藏 / 删除');
+      } catch (err) {}
+    }, 3200);
 
     /* ── 长按频率窗 0.6 秒：状态自检 ──────────
        锁屏静音这类毛病，光看界面没法定位，把播放器的真实状态直接摊出来。 */
