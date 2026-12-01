@@ -1320,6 +1320,7 @@ var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 var isStandalone = (window.navigator.standalone === true) ||
   (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+var isAndroid = /Android/i.test(navigator.userAgent);
 
 /* 安卓 Chrome / Edge / 桌面 Chrome 会把安装事件交给我们，可真正一键安装 */
 var bip = window.__bip || null;
@@ -1328,14 +1329,17 @@ var isSafari = /^((?!chrome|android|crios|fxios|edgios).)*safari/i.test(navigato
 
 function syncInstallUI() {
   var foot = els.iosGuideBtn;
-  if (foot) {
-    foot.hidden = isStandalone;
-    var lbl = bip ? '一键保存到主屏幕' : '保存到手机主屏幕';
-    foot.setAttribute('aria-label', lbl);
-    foot.setAttribute('title', lbl);
-    var t = document.getElementById('iosGuideBtnText');
-    if (t) t.textContent = bip ? '一键保存' : '存到桌面';
-  }
+    if (foot) {
+      /* 安卓即使已经存到桌面也留着这个入口：里面是 App 版下载 */
+      foot.hidden = isStandalone && !isAndroid;
+      var lbl = bip ? '一键保存到主屏幕'
+        : (isStandalone && isAndroid) ? '下载安卓 App（熄屏不断流）'
+        : '保存到手机主屏幕';
+      foot.setAttribute('aria-label', lbl);
+      foot.setAttribute('title', lbl);
+      var t = document.getElementById('iosGuideBtnText');
+      if (t) t.textContent = bip ? '一键保存' : (isStandalone && isAndroid) ? '装 App 版' : '存到桌面';
+    }
   var w = els.instWrap;
   /* 续播提示在时，安装气泡让位，底部只留一层浮层 */
   var pillUp = resumePill && !resumePill.hidden;
@@ -1430,7 +1434,15 @@ function guideConfig() {
       ]
     };
   }
-  if (/Android/i.test(navigator.userAgent)) {
+  if (isAndroid) {
+    /* 已存到桌面的安卓用户：只剩一件事可做——装 App 版，才能熄屏不断流 */
+    if (isStandalone) {
+      return {
+        leadZh: '已经存到桌面了。想熄屏后也不断流，就装 App 版',
+        leadEn: 'Already on your home screen — install the app for screen-off playback',
+        steps: []
+      };
+    }
     return {
       leadZh: '浏览器里两步',
       leadEn: 'Two steps in your browser',
@@ -1469,12 +1481,18 @@ function renderGuide() {
   if (note) {
     var msg = inAppBrowser
       ? '当前在微信、QQ 这类内置浏览器里：先点右上角「…」→「在浏览器打开」，再按上面的步骤保存。'
+      : isAndroid
+      ? '第一次装 App 会提示「允许安装未知应用」，允许后再点「安装」。装完这个网页版可以不管它，也可以卸载。'
       : '';
     note.textContent = msg;
     note.hidden = !msg;
   }
   var cta = document.getElementById('guideInstallBtn');
   if (cta) cta.hidden = !bip;
+  /* 安卓专用：网页存到桌面只是薄壳，熄屏会被系统限速；App 版有前台服务和唤醒锁。
+     只在安卓显示，苹果用户看不到这个按钮。 */
+  var apk = document.getElementById('guideApk');
+  if (apk) apk.hidden = !isAndroid;
 }
 window.addEventListener('rx-bip', function () { bip = window.__bip; syncInstallUI(); });
 window.addEventListener('rx-installed', function () { bip = null; syncInstallUI(); });

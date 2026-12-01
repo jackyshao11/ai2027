@@ -456,6 +456,11 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
       background:var(--amber);color:#1B1206;font:500 15px/1 var(--font-display);letter-spacing:.04em;
       box-shadow:0 8px 20px rgba(240,194,75,.18)}
     .guide-cta[hidden]{display:none}
+    .guide-apk{display:block;width:100%;margin:0 0 12px;padding:14px;border:none;border-radius:10px;
+      background:var(--amber);color:#1B1206;font:500 15px/1.2 var(--font-display);letter-spacing:.04em;
+      text-align:center;text-decoration:none;box-shadow:0 8px 20px rgba(240,194,75,.18)}
+    .guide-apk[hidden]{display:none}
+    .guide-apk small{display:block;margin-top:5px;font:400 11px/1.35 var(--font-display);opacity:.75;letter-spacing:.02em}
     .guide-copy{display:block;width:100%;margin:0 0 12px;padding:12px;border:1px solid var(--amber-deep);
       border-radius:10px;background:rgba(240,194,75,.06);color:var(--amber);
       font:500 12px/1.4 var(--font-mono);letter-spacing:.04em}
@@ -794,6 +799,7 @@ window.addEventListener('appinstalled', function () {
       </div>
       <div class="guide">
         <button class="guide-cta" id="guideInstallBtn" type="button" hidden>一键保存到主屏幕</button>
+        <a class="guide-apk" id="guideApk" href="app/RX1978-radio-v1.2.apk" download target="_blank" rel="noopener" hidden>下载安卓 App<small>点一下就能装，熄屏也不断流</small></a>
         <p class="guide-lead" id="guideLead">Safari 里三步就好</p>
         <ol class="guide-steps" id="guideSteps"></ol>
             <p class="guide-note" id="guideNote" hidden></p>
@@ -890,7 +896,7 @@ window.addEventListener('appinstalled', function () {
     <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=113" defer></script>
+<script src="./src/main.js?v=114" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;
