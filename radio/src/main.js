@@ -317,8 +317,8 @@ function attachHls(url, audio, viaProxy) {
        限速到一分钟一次。原来只留 20 秒缓冲，一限速就灌不上，二十来秒后必哑。
        苹果走原生 HLS，媒体管线在系统里，所以只有安卓出这个毛病。
        现在按分钟留缓冲，够限速扛过去。 */
-        maxBufferLength: LIVE_BUFFER,
-        maxMaxBufferLength: 120,
+          maxBufferLength: LIVE_BUFFER,
+            maxMaxBufferLength: LIVE_BUFFER * 3,
         maxBufferHole: 0.5,
         backBufferLength: 30,
         liveSyncDurationCount: 2,
@@ -562,7 +562,7 @@ document.addEventListener('visibilitychange', function () {
   if (document.visibilityState === 'visible') {
     // 回前台把缓冲目标调回正常值，别一直占着几百兆内存
     if (hls) {
-      try { hls.config.maxBufferLength = 60; hls.config.maxMaxBufferLength = 180; } catch (e) {}
+          try { hls.config.maxBufferLength = LIVE_BUFFER; hls.config.maxMaxBufferLength = LIVE_BUFFER * 3; } catch (e) {}
     }
     // 回到前台：多半是熄屏/切后台时连接已经被系统掐断，直接重建一次连接
     if (wantPlay && (pendingRecover || !streamAlive())) {
@@ -599,8 +599,8 @@ window.addEventListener('pageshow', function (e) {
 /* 直播缓冲目标（秒）。以前后台一忙就把 hls.config 直接改成 240 秒，
    回前台也不还原 —— 安卓 hls.js 于是按 240 秒去灌 24 个分片，
    直播边缘反而追不上，表现为"听一会儿就断"。只在后台临时放大，回前台必须复原。 */
-var LIVE_BUFFER = 40;
-var BG_BUFFER = 120;
+    var LIVE_BUFFER = 60;
+    var BG_BUFFER = 180;
 
 var lastProgressAt = Date.now();
 var recoverTimer = null;
@@ -700,8 +700,8 @@ function hardReconnect(why) {
        更稳的做法是不拆链路，把缓冲目标拉大，让 hls 趁还有时间多灌几分钟。 */
     if (!isIOS && hls) {
       try {
-        hls.config.maxBufferLength = BG_BUFFER;
-        hls.config.maxMaxBufferLength = 600;
+            hls.config.maxBufferLength = BG_BUFFER;
+            hls.config.maxMaxBufferLength = BG_BUFFER * 3;
         hls.startLoad();
         logEv('后台加大缓冲');
       } catch (e) {}
