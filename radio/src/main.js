@@ -33,7 +33,7 @@ var state = {
 
 var els = {};
 ['dbBadge','footCount','dialWindow','dialScale','needle','freqReadout','statusLine','statusText',
- 'nowName','nowSub','vu','powerBtn','powerLamp','prevBtn','nextBtn','vol','favBtn',
+ 'nowName','nowSub','vu','powerBtn','powerLamp','prevBtn','nextBtn','vol','favBtn','shareBtn','miniShare',
  'groupTabs','countryChips','stationList','searchBtn','searchOverlay','searchInput',
  'searchClose','searchResults','player','iosGuideBtn','iosGuide','iosGuideClose','instWrap','instFab','instFabX',
  'supportBtn','supportModal','supportClose','supportForm','supportSubmit','supportOk',
@@ -928,6 +928,75 @@ function toggleFav() {
   if (state.group === '收藏') renderAll();
 }
 
+/* ── 分享 ──────────────────────────────
+   装成 APK 或「加到主屏幕」后是独立窗口，没有地址栏可点，
+   所以分享键必须长在页面里：优先 navigator.share（系统分享面板），
+   不支持或被拒就复制链接 + 弹一条提示。 */
+function sharePayload() {
+  var s = state.current;
+  var url = location.href.split('#')[0];
+  return {
+    url: url,
+    title: s ? ('一起听 ' + s.name + ' · RX-1978 复古收音机') : 'RX-1978 复古收音机 · 世界电台',
+    text: s ? ('我在 RX-1978 听「' + s.name + '」，一起来听：' + url)
+            : ('RX-1978 复古收音机，世界电台随便听：' + url)
+  };
+}
+
+function copyShareText(t) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(t);
+  }
+  return new Promise(function (res, rej) {
+    var ta = document.createElement('textarea');
+    ta.value = t;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    if (ok) res(); else rej(new Error('copy failed'));
+  });
+}
+
+function shareNow() {
+  var d = sharePayload();
+  var fallback = function () {
+    copyShareText(d.text).then(function () {
+      showToast('链接已复制，粘贴给朋友就行');
+    }).catch(function () {
+      showToast('复制没成功，地址是 ' + d.url);
+    });
+  };
+  if (navigator.share) {
+    navigator.share({ title: d.title, text: d.text, url: d.url }).catch(function (err) {
+      /* 用户自己取消就安静退出，别打扰 */
+      if (err && err.name === 'AbortError') return;
+      fallback();
+    });
+    return;
+  }
+  fallback();
+}
+
+/* 列表里直接收藏/取消收藏某一行（左滑出来的那个星标） */
+function favStation(s) {
+  if (!s || !s.url) return;
+  var on = isFav(s.url);
+  if (on) {
+    state.favs = state.favs.filter(function (f) { return f.url !== s.url; });
+  } else {
+    state.favs.unshift({ name: s.name, url: s.url, cc: s.cc || '', country: s.country || '在线搜索',
+      grp: s.grp || '', tags: s.tags || [], codec: s.codec || '', bitrate: s.bitrate || 0 });
+  }
+  saveJSON('rx1978.favs', state.favs);
+  updateFavBtn();
+  showToast(on ? '已取消收藏「' + s.name + '」' : '已收藏「' + s.name + '」');
+  renderAll();
+}
+
 /* ── 自定义电台（只存在本机，不上传）─────
    用户自己粘进来的音频流地址。存 localStorage，清缓存/换手机会丢，
    所以下面配了导出/导入。
@@ -1400,7 +1469,7 @@ function renderChips() {
     var d = document.createElement('div');
     d.className = 'empty';
     d.textContent = state.group === '收藏'
-      ? '还没有收藏 —— 播放电台后点面板上的星标即可收藏'
+      ? '还没有收藏 —— 左滑任意一台点「收藏」，或播放后点面板上的星标'
       : state.group === '我的'
         ? '还没有自己加的电台 —— 点下面的「添加电台」，把音频流地址粘进来就行'
         : '该地区暂无电台';
@@ -1426,10 +1495,147 @@ function renderChips() {
       step();
     }
 
+/* ── 行内左滑：露出「收藏 / 删除」──────────
+   学 iMessage 消息的滑动手感：往左拖一行，右侧滑出两个键；
+   同一时间只开一行，点别处或点开着的这一行都先收回。
+   用 pointer 事件，手指和鼠标拖动都吃得下。 */
+var swipeOpen = null;
+var SWIPE_W = 152;   /* 两个键各 76px */
+
+function closeSwipe(keep) {
+  if (swipeOpen && swipeOpen !== keep) {
+    swipeOpen.classList.remove('open');
+    var f = swipeOpen.querySelector('.row');
+    if (f) { f.style.transition = 'transform .24s cubic-bezier(.2,.8,.25,1)'; f.style.transform = ''; }
+    swipeOpen = null;
+  }
+}
+
+var ACT_PATHS = {
+  star: 'M12 3.9l2.7 5.5 6 .88-4.35 4.24 1.03 5.98L12 17.66l-5.38 2.84 1.03-5.98L3.3 10.28l6-.88z',
+  trash: 'M3.8 6.9h16.4M9.6 6.9V5.2h4.8v1.7M6.3 6.9l.98 12.2h9.44L17.7 6.9M10.2 10.4v5.7M13.8 10.4v5.7'
+};
+function actIcon(kind) {
+  var ns = 'http://www.w3.org/2000/svg';
+  var svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '20'); svg.setAttribute('height', '20');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.6');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  var p = document.createElementNS(ns, 'path');
+  p.setAttribute('d', ACT_PATHS[kind]);
+  svg.appendChild(p);
+  return svg;
+}
+
+function bindSwipe(wrap, front) {
+  var sx = 0, sy = 0, base = 0, curX = 0, active = false, horiz = false, pid = null;
+  function setX(x, anim) {
+    curX = x;
+    front.style.transition = anim ? 'transform .24s cubic-bezier(.2,.8,.25,1)' : 'none';
+    front.style.transform = x ? 'translateX(' + x + 'px)' : '';
+  }
+  function openRow() {
+    setX(-SWIPE_W, true);
+    wrap.classList.add('open');
+    swipeOpen = wrap;
+  }
+  wrap.addEventListener('pointerdown', function (e) {
+    if (e.button) return;
+    sx = e.clientX; sy = e.clientY; pid = e.pointerId;
+    base = wrap.classList.contains('open') ? -SWIPE_W : 0;
+    curX = base; active = true; horiz = false;
+  });
+  wrap.addEventListener('pointermove', function (e) {
+    if (!active) return;
+    var dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!horiz) {
+      if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return;
+      if (Math.abs(dy) > Math.abs(dx)) { active = false; return; }   /* 竖着滑＝滚列表 */
+      horiz = true;
+      closeSwipe(wrap);
+      try { wrap.setPointerCapture(pid); } catch (err) {}
+    }
+    var x = base + dx;
+    if (x > 0) x = 0;
+    if (x < -SWIPE_W - 22) x = -SWIPE_W - 22;
+    setX(x, false);
+  });
+  function finish() {
+    if (!active) return;
+    active = false;
+    if (!horiz) return;
+    wrap._swiped = true;
+    setTimeout(function () { wrap._swiped = false; }, 420);
+    if (curX < -SWIPE_W * 0.45) { openRow(); }
+    else {
+      setX(0, true);
+      wrap.classList.remove('open');
+      if (swipeOpen === wrap) swipeOpen = null;
+    }
+  }
+  wrap.addEventListener('pointerup', finish);
+  wrap.addEventListener('pointercancel', finish);
+  wrap.addEventListener('lostpointercapture', finish);
+  /* 键盘也能开：行上按 ← */
+  front.addEventListener('keydown', function (ev) {
+    if (ev.key === 'ArrowLeft') { closeSwipe(wrap); openRow(); }
+    if (ev.key === 'ArrowRight' || ev.key === 'Escape') { closeSwipe(null); }
+  });
+}
+
+/* 点到别处、页面滚动，都把滑开的行收回去 */
+document.addEventListener('pointerdown', function (e) {
+  if (swipeOpen && !swipeOpen.contains(e.target)) closeSwipe(null);
+}, true);
+window.addEventListener('scroll', function () { closeSwipe(null); }, { passive: true });
+
 function buildRow(s, i) {
+  var wrap = document.createElement('div');
+  wrap.className = 'row-wrap';
+  wrap.style.setProperty('--i', Math.min(i, 22));
+  wrap.dataset.url = s.url;
+
+  /* 左滑后露出来的两个键：收藏 / 删除 */
+  var acts = document.createElement('div');
+  acts.className = 'row-acts';
+
+  var favAct = document.createElement('button');
+  favAct.type = 'button';
+  favAct.className = 'act act-fav';
+  favAct.appendChild(actIcon('star'));
+  var fl = document.createElement('span');
+  fl.textContent = isFav(s.url) ? '取消收藏' : '收藏';
+  favAct.appendChild(fl);
+  favAct.setAttribute('aria-label', (isFav(s.url) ? '取消收藏 ' : '收藏 ') + s.name);
+  favAct.addEventListener('click', function (ev) {
+    ev.stopPropagation(); ev.preventDefault();
+    closeSwipe(null);
+    favStation(s);
+  });
+
+  var delAct = document.createElement('button');
+  delAct.type = 'button';
+  delAct.className = 'act act-del';
+  delAct.appendChild(actIcon('trash'));
+  var dl = document.createElement('span');
+  dl.textContent = '删除';
+  delAct.appendChild(dl);
+  delAct.setAttribute('aria-label', '删除 ' + s.name);
+  delAct.addEventListener('click', function (ev) {
+    ev.stopPropagation(); ev.preventDefault();
+    closeSwipe(null);
+    deleteStation(s);
+  });
+  acts.appendChild(favAct); acts.appendChild(delAct);
+
   var b = document.createElement('button');
-  b.className = 'row' + (s.curated ? ' curated' : '');
-  b.style.setProperty('--i', Math.min(i, 22));
+  b.type = 'button';
+  b.className = 'row row-swipe' + (s.curated ? ' curated' : '');
   b.dataset.url = s.url;
 
   var idx = document.createElement('span');
@@ -1478,24 +1684,17 @@ function buildRow(s, i) {
   cc.textContent = s.country || '';
   side.appendChild(eq); side.appendChild(cc);
 
-  /* 每一行都能删：收藏里的取消收藏、自己的台删掉、预置台从本机隐藏（都能撤销） */
-  var del = document.createElement('span');
-  del.className = 'row-del';
-  del.setAttribute('role', 'button');
-  del.setAttribute('tabindex', '0');
-  del.setAttribute('aria-label', '删除 ' + s.name);
-  del.textContent = '✕';
-  del.addEventListener('click', function (ev) {
-    ev.stopPropagation();
-    ev.preventDefault();
-    deleteStation(s);
-  });
-  del.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') ev.stopPropagation(); });
-  side.appendChild(del);
-
   b.appendChild(idx); b.appendChild(main); b.appendChild(side);
-  b.addEventListener('click', function () { play(s, true); });
-  return b;
+  b.addEventListener('click', function (ev) {
+    if (wrap._swiped) { ev.preventDefault(); ev.stopPropagation(); return; }
+    if (wrap.classList.contains('open')) { closeSwipe(null); return; }
+    play(s, true);
+  });
+
+  wrap.appendChild(acts);
+  wrap.appendChild(b);
+  bindSwipe(wrap, b);
+  return wrap;
 }
 
 function renderListActive() {
@@ -1750,6 +1949,8 @@ if (els.miniPlay) els.miniPlay.addEventListener('click', togglePlay);
 els.prevBtn.addEventListener('click', function () { stepStation(-1); });
 els.nextBtn.addEventListener('click', function () { stepStation(1); });
 els.favBtn.addEventListener('click', toggleFav);
+if (els.shareBtn) els.shareBtn.addEventListener('click', shareNow);
+if (els.miniShare) els.miniShare.addEventListener('click', shareNow);
 if (els.miniFav) els.miniFav.addEventListener('click', toggleFav);
 
 els.vol.value = state.volume;
