@@ -48,8 +48,15 @@ self.addEventListener('fetch', function (e) {
     return;
   }
 
-  if (url.origin !== location.origin) return;
-  if (url.pathname.indexOf('/sw.js') !== -1) return;
+      if (url.origin !== location.origin) return;
+      if (url.pathname.indexOf('/sw.js') !== -1) return;
+
+      /* 直播流一律不碰：/api/p/ 反代、m3u8 和分片。
+         这些同源请求以前会掉进下面的"缓存优先"分支，第二次刷新播放列表拿到缓存旧副本，
+         表现就是播一会儿就断（安卓 hls.js 尤其明显）。 */
+      if (url.pathname.indexOf('/api/') === 0) return;
+      if (/\.(m3u8|ts|aac|mp3|m4s|mpd)(\?|$)/i.test(url.pathname)) return;
+      if (e.request.destination === 'audio' || e.request.destination === 'video') return;
 
   /* 脚本与样式：网络优先（避免新页面配旧 JS），失败回退缓存 */
   if (/\.(js|css)$/.test(url.pathname)) {

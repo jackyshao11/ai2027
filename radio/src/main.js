@@ -145,10 +145,20 @@ var hls = null, tuneTimer = null;
       hlsLoading.then(cb, function () { hlsLoading = null; cb(); });
     }
 
+    /* 只认自家 App 的源站（CORS 锁死）和带 IP 绑定票据的源，安卓上会反复断流。
+       统一改走同源反代 /api/p/：由服务器拉流，客户端不再受 CORS / 票据绑定影响。 */
+    var PR_HOSTS = ['ngcdn001.cnr.cn'];
+
     function playableUrl(url) {
   if (location.protocol === 'https:' && url.indexOf('http://') === 0) {
-    return 'https://' + url.slice(7); // 混合内容自动升级为 https
+    url = 'https://' + url.slice(7); // 混合内容自动升级为 https
   }
+  try {
+    if (url.indexOf(location.origin + '/api/p/') !== 0) {
+      var h = new URL(url).hostname;
+      if (PR_HOSTS.indexOf(h) >= 0) return proxyUrl(url);
+    }
+  } catch (e) {}
   return url;
 }
 
