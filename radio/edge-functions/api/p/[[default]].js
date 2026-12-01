@@ -8,7 +8,7 @@ const ALLOW = new RegExp(
       "playtv-live\\.ifeng\\.com", "english-livetx\\.cgtn\\.com",
       "live\\.cnnindonesia\\.com", "digitalstreams\\.mediaworks\\.nz",
       "61ff3340258d2\\.streamlock\\.net", "player4\\.juyun\\.tv",
-      "mediaworks\\.dema\\.mil\\.kr", "live\\.xmcdn\\.com"
+      "mediaworks\\.dema\\.mil\\.kr", "live\\.xmcdn\\.com", "broadcast\\.tx\\.xmcdn\\.com"
     ].join("|") +
     ")$"
 );
