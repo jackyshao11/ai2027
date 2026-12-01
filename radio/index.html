@@ -699,12 +699,6 @@ window.addEventListener('appinstalled', function () {
 
             <div class="btn-row">
               <div class="ctl">
-                <button class="ctl-btn power" id="powerBtn" aria-label="电源开关">
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>
-                </button>
-                <span class="ctl-label">电源</span>
-              </div>
-              <div class="ctl">
                 <button class="ctl-btn step" id="prevBtn" aria-label="上一个电台">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="2.4" height="14" rx="1"/><path d="M19 5.8v12.4c0 .9-1 1.4-1.8.9L9 12.7a1.1 1.1 0 0 1 0-1.8l8.2-6c.8-.5 1.8 0 1.8.9z"/></svg>
                 </button>
@@ -721,6 +715,12 @@ window.addEventListener('appinstalled', function () {
                   <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.6l2.5 5.2 5.7.7-4.2 3.9 1.1 5.6L12 16.4 6.9 19l1.1-5.6-4.2-3.9 5.7-.7z"/></svg>
                 </button>
                 <span class="ctl-label">收藏</span>
+              </div>
+              <div class="ctl">
+                <button class="ctl-btn power" id="powerBtn" aria-label="电源开关">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>
+                </button>
+                <span class="ctl-label">电源</span>
               </div>
             </div>
 
@@ -884,7 +884,7 @@ window.addEventListener('appinstalled', function () {
     <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=99" defer></script>
+<script src="./src/main.js?v=100" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;
