@@ -162,9 +162,14 @@ var hls = null, tuneTimer = null;
   return url;
 }
 
-function stopStream() {
+/* keepElement=true 时只停不断：换 src 本身就会停掉旧流。
+   iOS 上千万不要随手 removeAttribute('src') + load()：元素被"卸货"后，
+   锁屏会留一张 00:00/00:00 的僵尸卡片，而且自动播放策略重新生效，
+   下一次 play() 直接被拒——表现出来就是"锁屏显示在播，但一点声音没有"。 */
+function stopStream(keepElement) {
   if (tuneTimer) { clearTimeout(tuneTimer); tuneTimer = null; }
   if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
+  if (keepElement) { try { els.player.pause(); } catch (e) {} return; }
   els.player.removeAttribute('src');
   try { els.player.load(); } catch (e) {}
 }
@@ -183,15 +188,15 @@ function play(station, autoplay) {
   notifyNativeNow(station);
   if (!autoplay) { setStatus('', '待机 STANDBY'); return; }
 
-  stopStream();
+  var url = playableUrl(station.url);
+  var isHls = /\.m3u8($|\?)/.test(url);
+  // 只有交给 hls.js（MSE）时才需要把元素彻底清空；原生播放只换 src
+  stopStream(isHls ? nativeHlsOK : true);
   lastProgressAt = Date.now();
   setStatus('tuning', '调谐中 TUNING…');
-  var url = playableUrl(station.url);
   var audio = els.player;
   setAudioSession();
   applyVolume();
-
-      var isHls = /\.m3u8($|\?)/.test(url);
   // HLS 先交给浏览器原生播放器：原生解码由系统媒体管线负责，熄屏、切后台都能继续出声；
   // 走 hls.js（MSE）的话页面被挂起就断。原生放不了（桌面 Chrome 等）再降级 hls.js。
   if (isHls) {
@@ -438,6 +443,8 @@ document.addEventListener('pointerdown', function () {
 });
 els.player.addEventListener('pause', function () {
   state.playing = false;
+  /* 重连时会主动 pause 一下，那不是"用户要停"：界面别切成待机 */
+  if (recovering && wantPlay) return;
   if (!wantPlay) { rememberWant(false); hideResumePill(); }
   try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; } catch (e) {}
   setStatus('', '待机 STANDBY');
@@ -551,16 +558,34 @@ function hardReconnect(why) {
       tuneTimer = setTimeout(function () { if (!state.playing) retryLater(s); }, 14000);
       return;
     }
-    // 渐进流：换一次 src 就能重连
+    // 渐进流：换一次 src 就能重连（iOS 不调 load()，理由见 stopStream 注释）
     try { audio.pause(); } catch (e) {}
-    try { audio.src = url; audio.load(); } catch (e) {}
+    try { audio.src = url; } catch (e) {}
+    if (!isIOS) { try { audio.load(); } catch (e) {} }
     startAudio(audio);
-  }, Math.min(20000, (why === 'visible' ? 250 : 1200) * Math.pow(2, Math.min(recoverAttempts - 1, 4))));
+  }, Math.min(20000, (why === 'visible' || why === 'frozen' ? 250 : 1200) * Math.pow(2, Math.min(recoverAttempts - 1, 4))));
 }
 
+/* 直播流会"假播放"：paused 是 false、锁屏卡片也显示在播，可 currentTime 一动不动。
+   缓冲里还剩旧数据时 progress / loadeddata 事件根本不来，只看事件会被骗过去，
+   所以直接盯播放位置。iOS 被来电、切走、网络抖动打断后就是这个死样子。 */
+var lastCT = -1;
+var ctFrozenSince = 0;
+
 setInterval(function () {
-  if (!wantPlay || recovering || !state.current) return;
+  if (!wantPlay || !state.current) { lastCT = -1; ctFrozenSince = 0; return; }
   var a = els.player;
+  if (!a.paused) {
+    if (a.currentTime !== lastCT) { lastCT = a.currentTime; ctFrozenSince = 0; }
+    else if (!ctFrozenSince) ctFrozenSince = Date.now();
+    if (ctFrozenSince && Date.now() - ctFrozenSince > 9000) {
+      ctFrozenSince = 0; lastCT = -1;
+      if (!recovering) hardReconnect('frozen');
+      return;
+    }
+  } else { lastCT = -1; ctFrozenSince = 0; }
+  if (recovering) return;
+
   var idle = Date.now() - lastProgressAt;
   /* 播稳了就把退避计数清零，下次真断了还能立刻救回来 */
   if (idle < 2500) { stableFor += 4000; if (stableFor >= 20000) recoverAttempts = 0; }
@@ -1946,6 +1971,44 @@ function copyText(t) {
     if (window.requestIdleCallback) {
       window.requestIdleCallback(start, { timeout: 1200 });
     }
+
+    /* ── 长按频率窗 0.6 秒：状态自检 ──────────
+       锁屏静音这类毛病，光看界面没法定位，把播放器的真实状态直接摊出来。 */
+    (function () {
+      var t = null, box = null;
+      function close() { if (box) { box.remove(); box = null; } }
+      function open() {
+        close();
+        var a = els.player;
+        var u = state.current ? state.current.url.replace(/^https?:\/\//, '') : '-';
+        var rows = [
+          ['设备', isIOS ? 'iOS' : '安卓 / 桌面'],
+          ['原生HLS', nativeHlsOK ? '支持' : '不支持'],
+          ['电台', state.current ? state.current.name : '-'],
+          ['地址', u.length > 46 ? u.slice(0, 46) + '…' : u],
+          ['paused', String(a.paused)],
+          ['readyState', String(a.readyState)],
+          ['networkState', String(a.networkState)],
+          ['currentTime', a.currentTime.toFixed(1)],
+          ['error', a.error ? 'code ' + a.error.code : '无'],
+          ['最近数据', Math.round((Date.now() - lastProgressAt) / 1000) + ' 秒前'],
+          ['重连次数', String(recoverAttempts)],
+          ['wantPlay', String(wantPlay)]
+        ];
+        box = document.createElement('div');
+        box.className = 'selfcheck';
+        box.textContent = rows.map(function (r) { return r[0] + '  ' + r[1]; }).join('\n');
+        box.addEventListener('click', close);
+        document.body.appendChild(box);
+      }
+      els.dialWindow.addEventListener('pointerdown', function () {
+        if (t) clearTimeout(t);
+        t = setTimeout(open, 600);
+      });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
+        els.dialWindow.addEventListener(ev, function () { if (t) { clearTimeout(t); t = null; } });
+      });
+    })();
 
     /* ── Service Worker（PWA）────────────── */
 if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
