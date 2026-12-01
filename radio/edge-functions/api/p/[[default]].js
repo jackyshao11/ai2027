@@ -13,6 +13,13 @@ const ALLOW = new RegExp(
     ")$"
 );
 
+// 这些域自己就发 Access-Control-Allow-Origin，别再套一层代理（套了反而 504 超时）
+const OPEN = new RegExp(
+  "^(" +
+    ["broadcast\\.tx\\.xmcdn\\.com", "mediaworks\\.streamguys1\\.com", ".*\\.surfernetwork\\.com"].join("|") +
+    ")$"
+);
+
 function withCors(res) {
   res.headers.set("access-control-allow-origin", "*");
   res.headers.set("access-control-allow-headers", "*");
@@ -66,13 +73,16 @@ export default async function onRequest(context) {
         // #EXT-X-KEY / #EXT-X-MAP 里的 URI 也要转
         return line.replace(/URI="([^"]+)"/g, function (m, u) {
           const abs = /^https?:\/\//.test(u) ? u : baseDir + u;
-          if (!ALLOW.test(new URL(abs).hostname)) return m;
+          const h = new URL(abs).hostname;
+          if (!ALLOW.test(h) || OPEN.test(h)) return m;
           return 'URI="' + proxy(abs) + '"';
         });
       }
       const abs = /^https?:\/\//.test(l) ? l : baseDir + l;
       // 白名单外的分片别转（转了也是 403），原样留着
-      if (!ALLOW.test(new URL(abs).hostname)) return abs;
+      const sh = new URL(abs).hostname;
+      // 白名单外或本来就放开跨域的分片，原样留着，不绕代理
+      if (!ALLOW.test(sh) || OPEN.test(sh)) return abs;
       return proxy(abs);
     }).join("\n");
     return withCors(new Response(out, {

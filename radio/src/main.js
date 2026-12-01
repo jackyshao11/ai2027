@@ -192,7 +192,7 @@ function play(station, autoplay) {
     startAudio(audio);
   }
   tuneTimer = setTimeout(function () {
-    if (!state.playing) streamError();
+    if (!state.playing) retryLater(station);
   }, 14000);
   updateMediaSession(station);
 }
@@ -322,14 +322,14 @@ function attachHls(url, audio, viaProxy) {
     // 网络层反复失败就别死循环重拉了（以前会刷出几千个请求还不报错）
     if (data.type === E.NETWORK_ERROR) {
       netFails++;
-      if (netFails >= 4) { streamError(); return; }
+      if (netFails >= 4) { retryLater(state.current); return; }
     }
     try {
       if (data.type === E.MEDIA_ERROR) hls.recoverMediaError();
       else if (data.type === E.NETWORK_ERROR) hls.startLoad();
       else if (data.type === E.OTHER_ERROR) hls.startLoad();
       else hardReconnect('hls');
-    } catch (e) { streamError(); }
+    } catch (e) { retryLater(state.current); }
   });
 }
 
@@ -338,7 +338,16 @@ function startAudio(audio) {
   var p = audio.play();
   if (p && p.catch) p.catch(function (err) {
     // 原生 HLS 试播被拒是预期内的（下面会转 hls.js），别当场判死
-    if (err && err.name !== 'AbortError' && !nativeProbe) streamError();
+    if (!err || err.name === 'AbortError' || nativeProbe) return;
+    /* 安卓 Chrome 的后台/熄屏恢复常被自动播放策略拦住（NotAllowedError）。
+       这种情况自动重连也没用，挂一个续播提示，随便点一下屏幕就继续。 */
+    if (err.name === 'NotAllowedError') {
+      needGesture = true;
+      setStatus('tuning', '轻点一下继续 TAP TO RESUME');
+      if (state.current) showResumePill(state.current);
+      return;
+    }
+    retryLater(state.current);
   });
 }
 
@@ -367,7 +376,40 @@ function streamError() {
       renderListActive();
       syncMiniPlay(false);
     }
-    
+
+/* ── 断流重连（不再"一下判死"）──────────
+   以前源站抖一下、安卓把连接回收，14 秒没起来就直接 streamError，
+   而 streamError 会把 wantPlay 清成 false —— 看门狗从此不再管，只能手按一次电源键。
+   现在：wantPlay 保持 true，界面写"重连中"，看门狗 + 退避重连一起接着救。 */
+function retryLater(s) {
+  if (!wantPlay) { streamError(); return; }
+  s = s || state.current;
+  if (!s) { streamError(); return; }
+  if (state.current && state.current.url !== s.url) return;
+  /* 源站本身就受限的台，重试三次还起不来就不再骚扰 */
+  if (s.note === '源受限' && recoverAttempts >= 3) { streamError(); return; }
+
+  state.playing = false;
+  els.dialWindow.classList.remove('playing');
+  document.body.classList.remove('is-playing');
+  syncMiniPlay(true);
+  els.powerBtn.classList.add('on');      // 灯还亮着：告诉人"我还在试"
+  els.powerLamp.classList.remove('on');
+  setStatus('tuning', recoverAttempts <= 1 ? '重连中 RECONNECTING…' : '重连中 · 信号不稳');
+  /* 两轮还没起来，给一个能点的续播提示，别让人对着静音干等 */
+  if (recoverAttempts >= 3) showResumePill(s);
+  hardReconnect('retry');
+}
+
+/* 系统要求"必须有人点一下"时，不逼用户去找电源键：
+   屏幕上任何一次触摸（滚动、点封面都算）就把连接续上。 */
+var needGesture = false;
+document.addEventListener('pointerdown', function () {
+  if (!needGesture) return;
+  needGesture = false;
+  if (wantPlay && state.current && !recovering) hardReconnect('gesture');
+}, true);
+
     els.player.addEventListener('playing', function () {
   if (tuneTimer) { clearTimeout(tuneTimer); tuneTimer = null; }
   state.playing = true;
@@ -399,7 +441,8 @@ els.player.addEventListener('pause', function () {
     });
     els.player.addEventListener('error', function () {
   if (nativeProbe) return; // 原生试播失败会走 hls 降级，别急着报错
-  if (els.player.src || hls) streamError();
+  if (!(els.player.src || hls)) return;
+  if (wantPlay) retryLater(state.current); else streamError();
 });
 
 /* ── 锁屏 / 切后台 ────────────────────
@@ -495,7 +538,7 @@ function hardReconnect(why) {
       if (isHlsU && nativeHlsOK) playNative(url, audio, 2500);
       else if (isHlsU) hlsStart(url, audio);
       else { audio.src = url; startAudio(audio); }
-      tuneTimer = setTimeout(function () { if (!state.playing) streamError(); }, 14000);
+      tuneTimer = setTimeout(function () { if (!state.playing) retryLater(s); }, 14000);
       return;
     }
     // 渐进流：换一次 src 就能重连
