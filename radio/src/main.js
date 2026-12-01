@@ -437,6 +437,10 @@ window.addEventListener('pageshow', function (e) {
 var lastProgressAt = Date.now();
 var recoverTimer = null;
 var recovering = false;
+/* 连续重连计数：源站卡住时如果每十几秒就重建一次连接，听感就是"反复断流"。
+   所以重连要做退避，播稳 20 秒以上才把计数清零。 */
+var recoverAttempts = 0;
+var stableFor = 0;
 
 function markProgress() { lastProgressAt = Date.now(); }
 els.player.addEventListener('timeupdate', markProgress);
@@ -447,6 +451,8 @@ els.player.addEventListener('loadeddata', markProgress);
 function hardReconnect(why) {
   if (recovering || !wantPlay || !state.current) return;
   recovering = true;
+  recoverAttempts++;
+  stableFor = 0;
   if (recoverTimer) { clearTimeout(recoverTimer); recoverTimer = null; }
 
   var s = state.current;
@@ -475,13 +481,16 @@ function hardReconnect(why) {
     try { audio.pause(); } catch (e) {}
     try { audio.src = url; audio.load(); } catch (e) {}
     startAudio(audio);
-  }, why === 'visible' ? 250 : 1200);
+  }, Math.min(20000, (why === 'visible' ? 250 : 1200) * Math.pow(2, Math.min(recoverAttempts - 1, 4))));
 }
 
 setInterval(function () {
   if (!wantPlay || recovering || !state.current) return;
   var a = els.player;
   var idle = Date.now() - lastProgressAt;
+  /* 播稳了就把退避计数清零，下次真断了还能立刻救回来 */
+  if (idle < 2500) { stableFor += 4000; if (stableFor >= 20000) recoverAttempts = 0; }
+  else stableFor = 0;
   if (a.paused) {
     if (idle > 15000) hardReconnect('paused');
     return;
