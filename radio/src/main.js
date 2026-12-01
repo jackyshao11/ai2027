@@ -313,9 +313,16 @@ function proxyUrl(abs) {
 function attachHls(url, audio, viaProxy) {
   if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
   hls = new window.Hls({
-    maxBufferLength: 20,
-    backBufferLength: 45,
-    liveSyncDurationCount: 3,
+    /* 安卓走 MSE：解码靠页面 JS 一分片一分片往里灌，熄屏后 Chrome 会把定时器
+       限速到一分钟一次。原来只留 20 秒缓冲，一限速就灌不上，二十来秒后必哑。
+       苹果走原生 HLS，媒体管线在系统里，所以只有安卓出这个毛病。
+       现在按分钟留缓冲，够限速扛过去。 */
+        maxBufferLength: LIVE_BUFFER,
+        maxMaxBufferLength: 120,
+        maxBufferHole: 0.5,
+        backBufferLength: 30,
+        liveSyncDurationCount: 2,
+        maxLiveSyncPlaybackRate: 1.2,
     lowLatencyMode: false,
     manifestLoadingMaxRetry: 6,
     levelLoadingMaxRetry: 6,
@@ -481,8 +488,11 @@ document.addEventListener('pointerdown', function () {
   hideResumePill();
   stopPlayRetry();
   logEv('playing');
-  softResumeTries = 0;
-  pendingRecover = false;
+      softResumeTries = 0;
+      pendingRecover = false;
+      hlsRepairTries = 0;
+      /* 回前台把缓冲目标复原：后台放大过的 240 秒会让 hls.js 一直追不上直播边缘 */
+      if (hls) { try { hls.config.maxBufferLength = LIVE_BUFFER; } catch (e) {} }
   if (softTimer) { clearTimeout(softTimer); softTimer = null; }
   try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; } catch (e) {}
   setStatus('live', '直播 ON AIR');
@@ -550,6 +560,10 @@ function streamAlive() {
 
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState === 'visible') {
+    // 回前台把缓冲目标调回正常值，别一直占着几百兆内存
+    if (hls) {
+      try { hls.config.maxBufferLength = 60; hls.config.maxMaxBufferLength = 180; } catch (e) {}
+    }
     // 回到前台：多半是熄屏/切后台时连接已经被系统掐断，直接重建一次连接
     if (wantPlay && (pendingRecover || !streamAlive())) {
       hardReconnect(!els.player.paused && els.player.readyState < 2 ? 'limbo' : 'visible');
@@ -582,6 +596,12 @@ window.addEventListener('pageshow', function (e) {
 /* ── 断流自愈 ──────────────────────────
    网络抖动、电台侧卡顿、熄屏后连接被系统回收，都会表现为"还在播但不动了"。
    这里每 4 秒看一眼进度：超过 22 秒没有任何数据推进就自动重连，不需要用户手动按电源键。 */
+/* 直播缓冲目标（秒）。以前后台一忙就把 hls.config 直接改成 240 秒，
+   回前台也不还原 —— 安卓 hls.js 于是按 240 秒去灌 24 个分片，
+   直播边缘反而追不上，表现为"听一会儿就断"。只在后台临时放大，回前台必须复原。 */
+var LIVE_BUFFER = 40;
+var BG_BUFFER = 120;
+
 var lastProgressAt = Date.now();
 var recoverTimer = null;
 var recovering = false;
@@ -604,6 +624,39 @@ els.player.addEventListener('loadeddata', markProgress);
 els.player.addEventListener('waiting', function () {
   if (wantPlay) logEv('缓冲中 readyState=' + els.player.readyState);
 });
+
+/* MSE 卡住时别急着整条重建：让 hls 重新拉分片、跳到直播边缘，
+   多数情况一两秒就回来了，听感上只是微微一停，而不是"卡死后重连十几秒"。 */
+var hlsReviveAt = 0;
+var hlsRepairTries = 0;
+/* 分三级修，越往后越重。以前一上来就 startLoad + 跳 liveSyncPosition：
+   直播边缘那个位置常常还没缓冲好，跳过去反而再卡十几秒，听感就是"又停了"。 */
+function tryHlsRevive() {
+  if (!hls) return false;
+  if (Date.now() - hlsReviveAt < 5000) return false;
+  hlsReviveAt = Date.now();
+  var a = els.player;
+  hlsRepairTries++;
+  try {
+    if (hlsRepairTries === 1) {
+      /* 最常见的一种：数据其实还在缓冲里，播放头卡在空洞上不动。
+         跳到已缓冲的末端就接着响了，一秒都不断。 */
+      var b = a.buffered;
+      var end = b && b.length ? b.end(b.length - 1) : 0;
+      if (end && end - a.currentTime > 0.5) a.currentTime = end - 0.25;
+      var q = a.play(); if (q && q.catch) q.catch(function () {});
+      logEv('跳到缓冲末端');
+    } else if (hlsRepairTries === 2) {
+      hls.startLoad(-1);
+      logEv('hls 重新拉流');
+    } else {
+      hls.recoverMediaError();
+      logEv('hls 修解码器');
+    }
+    markProgress();
+    return true;
+  } catch (e) { return false; }
+}
 
 /* 轻推：不动 src、不拆链路，只 play() 一次。
    来电/通知/Siri 打断结束后，iOS 靠这一下就能接着出声，
@@ -643,6 +696,16 @@ function hardReconnect(why) {
   if (document.hidden) {
     recovering = false;
     pendingRecover = true;
+    /* 安卓后台不禁止重建 MSE，但后台重建最容易留下"界面在播、没声音"。
+       更稳的做法是不拆链路，把缓冲目标拉大，让 hls 趁还有时间多灌几分钟。 */
+    if (!isIOS && hls) {
+      try {
+        hls.config.maxBufferLength = BG_BUFFER;
+        hls.config.maxMaxBufferLength = 600;
+        hls.startLoad();
+        logEv('后台加大缓冲');
+      } catch (e) {}
+    }
     try { var pp = audio.play(); if (pp && pp.catch) pp.catch(function () {}); } catch (e) {}
     return;
   }
@@ -655,6 +718,10 @@ function hardReconnect(why) {
     if (hls) {
       // MSE 链路：整个重建一次最稳
       if (tuneTimer) { clearTimeout(tuneTimer); tuneTimer = null; }
+      /* 只在真的重建时才走这里。严谨起见把 MSE 缓冲彻底清掉，
+         但要记一笔，事后能数出"一次收听里到底重建了几回"。 */
+      hlsRepairTries = 0;
+      logEv('重建 MSE');
       try { hls.destroy(); } catch (e) {}
       hls = null;
       try { audio.pause(); } catch (e) {}
@@ -706,11 +773,12 @@ setInterval(function () {
   if (!a.paused) {
     if (a.currentTime !== lastCT) { lastCT = a.currentTime; ctFrozenSince = 0; }
     else if (!ctFrozenSince) ctFrozenSince = Date.now();
-    if (ctFrozenSince && Date.now() - ctFrozenSince > 9000) {
-      ctFrozenSince = 0; lastCT = -1;
-      if (!recovering) hardReconnect('frozen');
-      return;
-    }
+        if (ctFrozenSince && Date.now() - ctFrozenSince > 9000) {
+          ctFrozenSince = 0; lastCT = -1;
+          if (!recovering && tryHlsRevive()) return;
+          if (!recovering) hardReconnect('frozen');
+          return;
+        }
   } else { lastCT = -1; ctFrozenSince = 0; }
   if (recovering) return;
 
@@ -724,7 +792,10 @@ setInterval(function () {
   }
   /* 22 秒太久了：安卓从外链回来时界面还在播但数据不动，等人发现已经静音半分钟。
      直播流 12 秒没有一字节推进就是死了，直接重连。 */
-  if (idle > 12000 && (!state.playing || a.readyState < 3)) hardReconnect('stall');
+      if (idle > 12000 && (!state.playing || a.readyState < 3)) {
+        if (tryHlsRevive()) return;
+        hardReconnect('stall');
+      }
 }, 4000);
 
 els.player.addEventListener('ended', function () {
