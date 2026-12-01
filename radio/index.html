@@ -629,7 +629,19 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
   font:12px/1.55 var(--font-mono);white-space:pre-wrap;letter-spacing:.02em;
   box-shadow:0 10px 34px rgba(0,0,0,.5);border:1px solid rgba(242,239,230,.14)}
 @media (prefers-reduced-motion:reduce){.resume-pill{animation:none}}
-[hidden]{display:none!important}
+    /* 自定义电台 */
+    .row-del{flex:0 0 auto;width:26px;height:26px;display:flex;align-items:center;justify-content:center;
+      font:500 12px/1 var(--font-mono);color:var(--faint);border:1px solid var(--line);border-radius:7px;
+      cursor:pointer;-webkit-user-select:none;user-select:none}
+    .row-del:hover,.row-del:active{color:#e2703a;border-color:#e2703a}
+    .row.row-add{border-bottom:1px dashed var(--line)}
+    .row.row-add .row-idx{color:var(--amber);font-size:13px}
+    .row.row-add .row-name{color:var(--amber)}
+    .add-tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+    .add-tool{padding:12px;border:1px solid var(--line);border-radius:10px;background:transparent;
+      color:var(--muted);font:500 12.5px/1 var(--font-display);letter-spacing:.04em;cursor:pointer}
+    .add-tool:hover,.add-tool:active{color:var(--amber);border-color:var(--amber-deep)}
+    [hidden]{display:none!important}
 </style>
 <script>
 /* 尽早捕获安装事件，供 Footer 的「一键安装」使用 */
@@ -882,6 +894,33 @@ window.addEventListener('appinstalled', function () {
     </div>
   </div>
 </div>
+<div class="overlay" id="addModal" role="dialog" aria-modal="true" aria-label="添加电台" hidden>
+  <div class="overlay-panel">
+    <div class="overlay-head">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      <strong style="flex:1;font:500 15px/1.3 var(--font-display);letter-spacing:.02em">添加自己的电台</strong>
+      <button class="overlay-close" id="addClose" type="button">关闭</button>
+    </div>
+    <div class="guide">
+      <p class="guide-lead">把你找到的音频流地址粘进来，<b>存在这台设备上，不上传、不经过服务器</b>。清缓存或换手机就没了，记得用下面的「导出」备份。</p>
+      <label class="sup-label" style="margin-top:14px">电台名称
+        <input class="sup-input" id="addName" type="text" placeholder="例如：东莞广播 · 音乐台（留空就用域名）" autocomplete="off">
+      </label>
+      <label class="sup-label">音频流地址
+        <input class="sup-input" id="addUrl" type="text" placeholder="https://… 支持 .m3u8 / .mp3 / .aac 直链" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+      <button class="sup-submit" id="addSave" type="button">保存并试听</button>
+      <p class="sup-ok" id="addMsg" hidden></p>
+      <div class="add-tools">
+        <button class="add-tool" id="addExport" type="button">导出备份</button>
+        <button class="add-tool" id="addImport" type="button">导入备份</button>
+      </div>
+      <input type="file" id="addFile" accept=".json,application/json" hidden>
+      <p class="tip-note" style="margin-top:12px">播不出来通常是三种原因：对方不许跨站访问（桌面浏览器拦得严，iPhone 原生播放不受限）；链接是 http（会自动升级成 https，对方不支持就失败）；需要登录或防盗链。安卓 App 里如果卡住，可以试试 https 的地址。</p>
+    </div>
+  </div>
+</div>
+
 <div class="overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="搜索电台" hidden>
   <div class="overlay-panel">
     <div class="overlay-head">
@@ -896,7 +935,7 @@ window.addEventListener('appinstalled', function () {
     <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=115" defer></script>
+<script src="./src/main.js?v=116" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;
