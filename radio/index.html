@@ -477,17 +477,6 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
 .guide-tips p{margin:0 0 6px;font:500 11px/1 var(--font-mono);letter-spacing:.14em;color:var(--faint);text-transform:uppercase}
 .guide-tips ul{margin:0;padding-left:16px}
 .guide-tips li{font:400 12px/1.75 var(--font-display);color:var(--muted);margin-bottom:4px}
-/* iOS 安装提示：收成右侧一枚浮动小条，不再占满整行挡住底部 */
-.ios-tip{position:fixed;left:auto;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;
-  max-width:min(92vw,286px);
-  display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:12px;
-  background:rgba(27,24,19,.96);border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.6);
-  font:400 12px/1.5 var(--font-display);color:var(--text);animation:panel-in .3s var(--ease)}
-.ios-tip>span{flex:1 1 auto;min-width:0}
-.ios-tip-btn{flex-shrink:0;font:500 11px/1 var(--font-mono);letter-spacing:.08em;color:#1B1206;
-  background:var(--amber);border:none;border-radius:6px;padding:8px 10px}
-.ios-tip-x{flex-shrink:0;background:none;border:none;color:var(--faint);font-size:18px;line-height:1;padding:0 2px}
-
 /* ── 页脚 ─────────────────────────────── */
 .foot{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);
   font:400 11px/1.9 var(--font-mono);color:var(--faint);letter-spacing:.04em}
@@ -816,7 +805,7 @@ window.addEventListener('appinstalled', function () {
     <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=80" defer></script>
+<script src="./src/main.js?v=81" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;

@@ -1027,25 +1027,6 @@ if (guideCopyBtn) guideCopyBtn.addEventListener('click', function () {
 });
 syncInstallUI();
 
-/* iPhone 上首次用 Safari 打开、还没装到桌面时，给一条轻提示 */
-function iosInstallHint() {
-  if (!isIOS || isStandalone) return;
-  if (loadJSON('rx1978.iosHintDismissed', false)) return;
-  var tip = document.createElement('div');
-  tip.className = 'ios-tip';
-  tip.innerHTML = '<span>装到桌面后就像 App：全屏、锁屏也能听</span>' +
-    '<button type="button" class="ios-tip-btn" id="iosTipOpen">教我装</button>' +
-    '<button type="button" class="ios-tip-x" id="iosTipClose" aria-label="关闭">×</button>';
-  document.body.appendChild(tip);
-  document.getElementById('iosTipOpen').addEventListener('click', function () {
-    openGuide();
-  });
-  document.getElementById('iosTipClose').addEventListener('click', function () {
-    saveJSON('rx1978.iosHintDismissed', true);
-    tip.parentNode && tip.parentNode.removeChild(tip);
-  });
-}
-
 els.searchBtn.addEventListener('click', openSearch);
 els.searchClose.addEventListener('click', closeSearch);
 /* 鸣谢名单：静态 sponsors.json，手工维护，只展示自愿公开的朋友 */
@@ -1580,9 +1561,6 @@ function copyText(t) {
     if (window.requestIdleCallback) {
       window.requestIdleCallback(start, { timeout: 1200 });
     }
-
-    /* iPhone 安装提示（延迟到首帧后再弹，不打扰打开） */
-    setTimeout(iosInstallHint, 2600);
 
     /* ── Service Worker（PWA）────────────── */
 if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
