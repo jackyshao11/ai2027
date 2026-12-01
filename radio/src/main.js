@@ -31,7 +31,7 @@ var els = {};
 ['dbBadge','footCount','dialWindow','dialScale','needle','freqReadout','statusLine','statusText',
  'nowName','nowSub','vu','powerBtn','powerLamp','prevBtn','nextBtn','vol','favBtn',
  'groupTabs','countryChips','stationList','searchBtn','searchOverlay','searchInput',
- 'searchClose','searchResults','player','iosGuideBtn','iosGuide','iosGuideClose',
+ 'searchClose','searchResults','player','iosGuideBtn','iosGuide','iosGuideClose','instWrap','instFab','instFabX',
  'supportBtn','supportModal','supportClose','supportForm','supportSubmit','supportOk',
      'tipQrWrap','tipQr','tipNote',
      'lockModal','lockClose','lockQrWrap','lockQr','lockPayNote','lockDev','lockCopy',
@@ -943,6 +943,8 @@ function syncInstallUI() {
     var t = document.getElementById('iosGuideBtnText');
     if (t) t.textContent = bip ? '一键安装' : '装到桌面';
   }
+  var w = els.instWrap;
+  if (w) w.hidden = isStandalone || loadJSON('rx1978.instFabOff', false) === true;
   var g = document.getElementById('guideInstallBtn');
   if (g) g.hidden = !bip;
   var c = document.getElementById('guideCopyBtn');
@@ -987,17 +989,30 @@ function hideIosPointer() {
 }
 
 function openGuide() {
+  hideInstBubble(false);
   syncInstallUI();
+  if (els.instWrap) els.instWrap.hidden = true;
   if (els.iosGuide) els.iosGuide.hidden = false;
   if (els.iosGuideBtn) els.iosGuideBtn.hidden = true;
   showIosPointer();
 }
 function closeGuide() {
   if (els.iosGuide) els.iosGuide.hidden = true;
+  if (els.instWrap) syncInstallUI();
   if (els.iosGuideBtn) els.iosGuideBtn.hidden = isStandalone;
   hideIosPointer();
 }
 if (els.iosGuideBtn) els.iosGuideBtn.addEventListener('click', openGuide);
+/* 右下角气泡：能一键安装就直接唤起，不能就打开图文指引 */
+if (els.instFab) els.instFab.addEventListener('click', function () {
+  if (doInstall()) return;
+  openGuide();
+});
+if (els.instFabX) els.instFabX.addEventListener('click', function (e) {
+  e.stopPropagation();
+  saveJSON('rx1978.instFabOff', true);
+  if (els.instWrap) els.instWrap.hidden = true;
+});
 if (els.iosGuideClose) els.iosGuideClose.addEventListener('click', closeGuide);
 if (els.iosGuide) {
   els.iosGuide.addEventListener('click', function (e) {
@@ -1025,6 +1040,7 @@ if (guideCopyBtn) guideCopyBtn.addEventListener('click', function () {
     document.body.removeChild(ta); done();
   }
 });
+
 syncInstallUI();
 
 els.searchBtn.addEventListener('click', openSearch);
