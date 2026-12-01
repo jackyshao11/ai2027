@@ -851,6 +851,25 @@ window.addEventListener('appinstalled', function () {
   </div>
 </div>
 
+<div class="overlay" id="tipLeave" role="dialog" aria-modal="true" aria-label="打赏前提示" hidden>
+  <div class="overlay-panel">
+    <div class="overlay-head">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9z"/></svg>
+      <strong style="flex:1;font:500 15px/1.3 var(--font-display);letter-spacing:.02em">正在播放，先别跳出去</strong>
+      <button class="overlay-close" id="tipLeaveClose" type="button">关闭</button>
+    </div>
+    <div class="guide">
+      <p class="guide-lead">先点<b>复制链接</b>，粘贴到 Safari 或别的浏览器里打赏，这台收音机会一直响。</p>
+      <p class="guide-lead" style="margin-top:8px">直接从这儿跳走，iPhone 会把这个网页挂起，<b>声音就断了</b>。</p>
+      <div class="tip" style="margin-top:12px">
+        <button class="sup-submit" id="tipCopy" type="button">复制赞助链接</button>
+        <p class="tip-note" id="tipCopied" style="margin-top:8px;color:var(--amber)" hidden>已复制，粘贴到浏览器打开就行</p>
+        <a class="sup-submit" id="tipGo" href="https://ifdian.net/a/jackyshao11" target="_blank" rel="noopener noreferrer"
+           style="margin-top:10px;background:transparent;border:1px solid var(--line);color:var(--muted);text-align:center;text-decoration:none">仍然跳转（声音会断）</a>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="搜索电台" hidden>
   <div class="overlay-panel">
     <div class="overlay-head">
@@ -865,7 +884,7 @@ window.addEventListener('appinstalled', function () {
     <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=97" defer></script>
+<script src="./src/main.js?v=98" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;

@@ -39,7 +39,8 @@ var els = {};
      'lockModal','lockClose','lockQrWrap','lockQr','lockPayNote','lockDev','lockCopy',
      'lockInput','lockApply','lockMsg','trialText','trialBar','lockAfdian','lockPlan','trialLine',
      'lockClaim','lockManualToggle','lockManualRow','lockAfdianYear','lockPricePerm','lockPriceYear',
- 'miniName','miniFreq','miniSub','miniFav','miniPlay','miniStatus','miniStatusText'].forEach(function (id) {
+ 'miniName','miniFreq','miniSub','miniFav','miniPlay','miniStatus','miniStatusText',
+ 'sponsorStrip','tipLeave','tipLeaveClose','tipCopy','tipGo','tipCopied'].forEach(function (id) {
   els[id] = document.getElementById(id);
 });
 
@@ -390,14 +391,26 @@ try {
   els.player.setAttribute('webkit-playsinline', '');
 } catch (e) {}
 
+/* 真的在出声吗？
+   安卓（PWA / Chrome）从外部页面回来后常见一种假事故：audio.paused 是 false、
+   界面也写着直播 ON AIR，但数据早就停了，其实就是静音。
+   所以不只看 paused，还要看最近有没有数据推进。 */
+function streamAlive() {
+  var a = els.player;
+  if (!state.playing || !wantPlay || a.error) return false;
+  if (a.paused || a.readyState < 2) return false;
+  return (Date.now() - lastProgressAt) < 5000;
+}
+
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState === 'visible') {
     // 回到前台：多半是熄屏/切后台时连接已经被系统掐断，直接重建一次连接
-    if (wantPlay && (els.player.paused || els.player.readyState < 2)) hardReconnect('visible');
+    if (wantPlay && !streamAlive()) hardReconnect('visible');
     /* 外链（爱发电）回到站内：连接可能被系统彻底掐死、重连也没回来。
-       4 秒后还没出声，就用续播提示兜一下，别让人对着静音猜。 */
+       4 秒后还没出声，就用续播提示兜一下，别让人对着静音猜。
+       安卓上界面可能显示在播却没声，这里同样按「没声」处理。 */
     setTimeout(function () {
-      if (wantPlay && !state.playing && state.current) showResumePill(state.current);
+      if (wantPlay && state.current && !streamAlive()) showResumePill(state.current);
     }, 4000);
     // 页面被冻结过：目录可能没渲染完 / 锁屏元数据可能被系统丢掉，都补一遍
     ensureList();
@@ -473,7 +486,9 @@ setInterval(function () {
     if (idle > 15000) hardReconnect('paused');
     return;
   }
-  if (a.readyState < 3 && idle > 22000) hardReconnect('stall');
+  /* 22 秒太久了：安卓从外链回来时界面还在播但数据不动，等人发现已经静音半分钟。
+     直播流 12 秒没有一字节推进就是死了，直接重连。 */
+  if (idle > 12000 && (!state.playing || a.readyState < 3)) hardReconnect('stall');
 }, 4000);
 
 els.player.addEventListener('ended', function () {
@@ -1306,6 +1321,47 @@ if (sponsorStrip) {
   sponsorStrip.hidden = false;
   sponsorStrip.removeAttribute('aria-hidden');
 }
+/* 正在播音时点赞助：iOS 会把 PWA 挂起、声音就断。
+   这里先弹一层「复制链接 / 仍然跳转」，默认让人复制到浏览器里打赏，收音机不停。 */
+function openTipLeave() { if (els.tipLeave) els.tipLeave.hidden = false; }
+function closeTipLeave() { if (els.tipLeave) els.tipLeave.hidden = true; }
+if (els.tipLeaveClose) els.tipLeaveClose.addEventListener('click', closeTipLeave);
+if (els.tipLeave) els.tipLeave.addEventListener('click', function (e) {
+  if (e.target === els.tipLeave) closeTipLeave();
+});
+if (els.tipCopy) els.tipCopy.addEventListener('click', function () {
+  var url = 'https://ifdian.net/a/jackyshao11';
+  function done() {
+    if (els.tipCopied) els.tipCopied.hidden = false;
+    if (els.tipCopy) els.tipCopy.textContent = '已复制 ✓';
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done, function () { legacyCopy(url, done); });
+  } else {
+    legacyCopy(url, done);
+  }
+});
+function legacyCopy(text, done) {
+  var t = document.createElement('textarea');
+  t.value = text;
+  t.style.position = 'fixed'; t.style.top = '0'; t.style.left = '0'; t.style.opacity = '0';
+  document.body.appendChild(t);
+  t.focus(); t.select();
+  try { document.execCommand('copy'); done(); } catch (e) {}
+  document.body.removeChild(t);
+}
+/* 只有真在播时才拦；待机状态直接跳，不打断任何人 */
+function guardTipLink(el) {
+  if (!el) return;
+  el.addEventListener('click', function (e) {
+    if (!state.playing) return;
+    e.preventDefault();
+    openTipLeave();
+  });
+}
+guardTipLink(els.sponsorStrip);
+guardTipLink(document.querySelector('#supportModal a[href^="https://ifdian.net"]'));
+/* 点了「仍然跳转」就正常离开，播放意图已存（rememberWant），回来有续播提示 */
 /* 页脚「鸣谢」入口：直接打开面板并滚到鸣谢区，让赞助方的名字在站内可见 */
 var thanksLink = document.getElementById('thanksLink');
 if (thanksLink) thanksLink.addEventListener('click', function (e) {
@@ -1751,7 +1807,21 @@ function copyText(t) {
     /* 离开时正在播（点赞助跳去爱发电、PWA 被系统回收重开）：给一键续播 */
     var wanted = '0';
     try { wanted = localStorage.getItem('rx1978.wantplay') || '0'; } catch (e) {}
-    if (last && last.url && wanted === '1') showResumePill(last);
+    /* 安卓（PWA 独立窗口）页面被系统重开后，这里往往还没被限制自动播放，
+       能直接接着播就接着播，少让人再点一下；播不出来再退回一键续播提示。
+       iPhone 上一律只给提示，没手势的自动播放会被 Safari 静默拦掉。 */
+    if (last && last.url && wanted === '1') {
+      var isAndroid = /Android/i.test(navigator.userAgent || '');
+      if (isAndroid) {
+        setTimeout(function () {
+          if (state.playing) return;
+          play(last, true);
+          setTimeout(function () { if (!streamAlive()) showResumePill(last); }, 3500);
+        }, 400);
+      } else {
+        showResumePill(last);
+      }
+    }
 
         var stationsLoading = false;
         function loadStations(next) {
