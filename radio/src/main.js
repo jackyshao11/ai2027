@@ -156,7 +156,10 @@ var hls = null, tuneTimer = null;
   try {
     if (url.indexOf(location.origin + '/api/p/') !== 0) {
       var h = new URL(url).hostname;
-      if (PR_HOSTS.indexOf(h) >= 0) return proxyUrl(url);
+      /* 只有走 hls.js 的平台才需要反代：
+         iOS 原生播放器不发 Origin，CORS 拦不到它；反过来它对 Range / Content-Length / 分块传输很挑，
+         套一层反代容易被"卡在 0 秒"（锁屏卡片显示 00:00 / 00:00、有暂停键但没声音）。 */
+      if (PR_HOSTS.indexOf(h) >= 0 && !nativeHlsOK) return proxyUrl(url);
     }
   } catch (e) {}
   return url;
