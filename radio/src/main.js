@@ -49,6 +49,13 @@ function loadJSON(k, d) {
 }
 function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
+/* 「用户想听」这个意图要单独存一份。
+   iPhone 从爱发电这类外链跳出去，PWA 进程常被系统回收、页面回来是重新加载的，
+   wantPlay 变量归零，于是就成了静音。存进 localStorage，重开后给一键续播。 */
+function rememberWant(on) {
+  try { localStorage.setItem('rx1978.wantplay', on ? '1' : '0'); } catch (e) {}
+}
+
 /* ── 列表数据 ─────────────────────────── */
 function currentList() {
   if (state.group === '收藏') return state.favs;
@@ -324,6 +331,7 @@ function streamError() {
       if (tuneTimer) { clearTimeout(tuneTimer); tuneTimer = null; }
       state.playing = false;
       wantPlay = false;
+      rememberWant(false);
       // 源受限的台（境内广播，境外/跨域拿不到原流）给一句可操作的提示
       if (state.current && state.current.note === '源受限') {
         setStatus('err', '源受限 · 请在 Safari 或境内网络打开');
@@ -341,6 +349,8 @@ function streamError() {
     els.player.addEventListener('playing', function () {
   if (tuneTimer) { clearTimeout(tuneTimer); tuneTimer = null; }
   state.playing = true;
+  rememberWant(true);
+  hideResumePill();
   try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; } catch (e) {}
   setStatus('live', '直播 ON AIR');
   notifyNative(true);
@@ -354,6 +364,7 @@ function streamError() {
 });
 els.player.addEventListener('pause', function () {
   state.playing = false;
+  if (!wantPlay) { rememberWant(false); hideResumePill(); }
   try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; } catch (e) {}
   setStatus('', '待机 STANDBY');
   notifyNative(false);
@@ -383,6 +394,11 @@ document.addEventListener('visibilitychange', function () {
   if (document.visibilityState === 'visible') {
     // 回到前台：多半是熄屏/切后台时连接已经被系统掐断，直接重建一次连接
     if (wantPlay && (els.player.paused || els.player.readyState < 2)) hardReconnect('visible');
+    /* 外链（爱发电）回到站内：连接可能被系统彻底掐死、重连也没回来。
+       4 秒后还没出声，就用续播提示兜一下，别让人对着静音猜。 */
+    setTimeout(function () {
+      if (wantPlay && !state.playing && state.current) showResumePill(state.current);
+    }, 4000);
     // 页面被冻结过：目录可能没渲染完 / 锁屏元数据可能被系统丢掉，都补一遍
     ensureList();
     refreshMediaSession();
@@ -894,6 +910,52 @@ function runSearch() {
   if (!local.length && q.length < 2) renderSearchHint('本机曲库中无匹配，继续输入可在线检索全球电台');
 }
 
+/* ── 返回续播提示 ──────────────────────
+   从爱发电等外链回来、PWA 被系统重开时，播放意图已经丢了，直接静音。
+   这里用一条固定小提示标出"刚才在听什么"，点一下接着播（不自动播，会被系统拦）。 */
+var resumePill = document.getElementById('resumePill');
+var resumeName = document.getElementById('resumeName');
+function hideResumePill() {
+  if (resumePill) resumePill.hidden = true;
+  /* 提示消失后把之前让位的「存到桌面」气泡放回来 */
+  var iw = document.getElementById('instWrap');
+  if (iw && iw.dataset && iw.dataset.pausedByResume === '1') {
+    delete iw.dataset.pausedByResume;
+    iw.hidden = false;
+  }
+}
+function showResumePill(station) {
+  if (!resumePill || !station) return;
+  if (resumeName) resumeName.textContent = station.name || '上次在听';
+  resumePill.hidden = false;
+  /* 浮层落在分组标签上方，不压住「全部 / 收藏 / 地区」那一行 */
+  var tabs = document.getElementById('groupTabs');
+  if (tabs) {
+    var tr = tabs.getBoundingClientRect();
+    if (tr.top > 120) resumePill.style.bottom = Math.round(window.innerHeight - tr.top + 10) + 'px';
+  }
+  /* 底部只留一个浮层：安装气泡先让位，免得两层叠在一起 */
+  var iw = document.getElementById('instWrap');
+  if (iw && !iw.hidden) { iw.dataset.pausedByResume = '1'; iw.hidden = true; }
+}
+function resumeTap() {
+  hideResumePill();
+  if (state.current) play(state.current, true);
+}
+if (resumePill) {
+  resumePill.addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'resumeClose') {
+      hideResumePill();
+      rememberWant(false);
+      return;
+    }
+    resumeTap();
+  });
+  resumePill.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); resumeTap(); }
+  });
+}
+
 /* ── 事件绑定 ─────────────────────────── */
 function togglePlay() {
   if (state.playing) {
@@ -953,7 +1015,10 @@ function syncInstallUI() {
     if (t) t.textContent = bip ? '一键保存' : '存到桌面';
   }
   var w = els.instWrap;
-  if (w) w.hidden = isStandalone || loadJSON('rx1978.instFabOff', false) === true;
+  /* 续播提示在时，安装气泡让位，底部只留一层浮层 */
+  var pillUp = resumePill && !resumePill.hidden;
+  if (w) w.hidden = isStandalone || loadJSON('rx1978.instFabOff', false) === true || !!pillUp;
+  if (w && pillUp) w.dataset.pausedByResume = '1';
   renderGuide();
 }
 
@@ -1683,6 +1748,10 @@ function copyText(t) {
       updateFavBtn();
       renderListActive();
     }
+    /* 离开时正在播（点赞助跳去爱发电、PWA 被系统回收重开）：给一键续播 */
+    var wanted = '0';
+    try { wanted = localStorage.getItem('rx1978.wantplay') || '0'; } catch (e) {}
+    if (last && last.url && wanted === '1') showResumePill(last);
 
         var stationsLoading = false;
         function loadStations(next) {
