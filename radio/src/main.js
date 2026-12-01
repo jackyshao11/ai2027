@@ -923,7 +923,9 @@ function syncInstallUI() {
   var foot = els.iosGuideBtn;
   if (foot) {
     foot.hidden = isStandalone;
-    foot.textContent = bip ? '一键安装到桌面' : '添加到手机桌面';
+    var lbl = bip ? '一键安装到桌面' : '添加到手机桌面';
+    foot.setAttribute('aria-label', lbl);
+    foot.setAttribute('title', lbl);
   }
   var g = document.getElementById('guideInstallBtn');
   if (g) g.hidden = !bip;
@@ -971,16 +973,15 @@ function hideIosPointer() {
 function openGuide() {
   syncInstallUI();
   if (els.iosGuide) els.iosGuide.hidden = false;
+  if (els.iosGuideBtn) els.iosGuideBtn.hidden = true;
   showIosPointer();
 }
 function closeGuide() {
   if (els.iosGuide) els.iosGuide.hidden = true;
+  if (els.iosGuideBtn) els.iosGuideBtn.hidden = isStandalone;
   hideIosPointer();
 }
-if (els.iosGuideBtn) els.iosGuideBtn.addEventListener('click', function () {
-  if (doInstall()) return;
-  openGuide();
-});
+if (els.iosGuideBtn) els.iosGuideBtn.addEventListener('click', openGuide);
 if (els.iosGuideClose) els.iosGuideClose.addEventListener('click', closeGuide);
 if (els.iosGuide) {
   els.iosGuide.addEventListener('click', function (e) {

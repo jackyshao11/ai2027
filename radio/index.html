@@ -355,7 +355,7 @@ body.is-playing .vu-hint{opacity:0}
 .chip.active .n{color:#5C3D10}
 
 /* ── 电台列表 ─────────────────────────── */
-.list{margin-top:16px;display:flex;flex-direction:column}
+.list{margin-top:16px;display:flex;flex-direction:column;padding-bottom:64px}
 .row{
   display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:12px;
   width:100%;text-align:left;padding:13px 10px;border-radius:8px;
@@ -431,6 +431,17 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
 .foot-btn{display:inline-block;font:500 11px/1 var(--font-mono);letter-spacing:.08em;color:var(--muted);
   border:1px solid var(--line);border-radius:6px;padding:9px 12px;text-decoration:none;transition:all .2s var(--ease)}
 .foot-btn:hover{color:var(--amber);border-color:var(--amber-deep)}
+/* 安装入口：右下角小圆图标，点开才是安装说明 */
+#iosGuideBtn{position:fixed;right:10px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:45;
+  width:46px;height:46px;padding:0;border-radius:50%;display:grid;place-items:center;
+  background:rgba(24,20,14,.88);border:1px solid rgba(240,194,75,.5);color:var(--amber);
+  box-shadow:0 6px 18px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  -webkit-tap-highlight-color:transparent;transition:transform .15s var(--ease),border-color .2s var(--ease)}
+#iosGuideBtn[hidden]{display:none!important}
+#iosGuideBtn svg{width:22px;height:22px;display:block}
+#iosGuideBtn:hover{border-color:var(--amber);color:#FFB05C}
+#iosGuideBtn:active{transform:scale(.93)}
 #iosGuide .overlay-panel{max-width:560px}
     .guide-cta{display:block;width:100%;margin:0 0 12px;padding:15px 14px;border:none;border-radius:10px;
       background:var(--amber);color:#1B1206;font:500 15px/1 var(--font-display);letter-spacing:.04em;
@@ -669,7 +680,9 @@ window.addEventListener('appinstalled', function () {
     内置 <span id="footCount"></span> 个精选电台 · 电台数据来自 <a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a> 开放社区库，音频流由各电台提供 · 搜索可在线检索全球 4 万余个电台
     <p class="foot-disc">本站不存储、不转码、不代理任何音频，所有信号均来自第三方电台公开提供的地址，版权归各电台所有。若权利人认为有不妥，请通过「支持这个电台」里的联系方式告知，会及时移除相应条目。</p>
     <div class="foot-actions">
-      <button class="foot-btn" id="iosGuideBtn" type="button">一键安装到桌面</button>
+      <button class="foot-btn" id="iosGuideBtn" class="foot-btn install-fab" type="button" aria-label="安装到桌面" title="安装到桌面">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v9"/><path d="M8.2 8.7 12 12.5l3.8-3.8"/><path d="M4.5 15.5v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3"/></svg>
+      </button>
           <button class="foot-btn" id="supportBtn" type="button">赞助 · 反馈</button>
         </div>
         <div class="trial-line" id="trialLine">
