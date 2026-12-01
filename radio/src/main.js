@@ -906,15 +906,10 @@ els.vol.style.setProperty('--fill', state.volume + '%');
 // 有些浏览器（iOS 全部、部分安卓内置浏览器）不允许网页改音量，滑杆只存偏好，
 // 真正调节靠手机侧键，这时给个提示
 if (!volWritable) {
-  var vh = document.getElementById('volHint');
-  if (vh) { vh.hidden = false; vh.textContent = '用手机侧边键调'; }
-  els.vol.disabled = true;
-  els.vol.setAttribute('aria-describedby', 'volHint');
+  // iOS 等环境网页改不了音量（滑杆只会存偏好、声音不变），整行直接不显示，
+  // 音量交给手机侧边键；安卓等能改音量的浏览器照常保留滑杆。
   var vw = els.vol.closest('.vol');
-  if (vw) vw.classList.add('vol-locked');
-} else {
-  var vh2 = document.getElementById('volHint');
-  if (vh2) vh2.hidden = true;
+  if (vw) vw.hidden = true;
 }
 applyVolume();
 els.vol.addEventListener('input', function () {
