@@ -37,7 +37,7 @@ var els = {};
      'lockModal','lockClose','lockQrWrap','lockQr','lockPayNote','lockDev','lockCopy',
      'lockInput','lockApply','lockMsg','trialText','trialBar','lockAfdian','lockPlan','trialLine',
      'lockClaim','lockManualToggle','lockManualRow','lockAfdianYear','lockPricePerm','lockPriceYear',
- 'miniName','miniFreq','miniSub','miniFav','miniStatus','miniStatusText'].forEach(function (id) {
+ 'miniName','miniFreq','miniSub','miniFav','miniPlay','miniStatus','miniStatusText'].forEach(function (id) {
   els[id] = document.getElementById(id);
 });
 
@@ -308,7 +308,14 @@ function startAudio(audio) {
   });
 }
 
-    function streamError() {
+    function syncMiniPlay(on) {
+  if (!els.miniPlay) return;
+  els.miniPlay.classList.toggle('on', !!on);
+  els.miniPlay.setAttribute('aria-pressed', on ? 'true' : 'false');
+  els.miniPlay.setAttribute('aria-label', on ? '暂停' : '播放');
+}
+
+function streamError() {
       if (tuneTimer) { clearTimeout(tuneTimer); tuneTimer = null; }
       state.playing = false;
       wantPlay = false;
@@ -323,6 +330,7 @@ function startAudio(audio) {
       els.dialWindow.classList.remove('playing');
       document.body.classList.remove('is-playing');
       renderListActive();
+      syncMiniPlay(false);
     }
     
     els.player.addEventListener('playing', function () {
@@ -332,6 +340,7 @@ function startAudio(audio) {
   setStatus('live', '直播 ON AIR');
   notifyNative(true);
   els.powerBtn.classList.add('on');
+  syncMiniPlay(true);
   els.powerLamp.classList.add('on');
       els.dialWindow.classList.add('playing');
       document.body.classList.add('is-playing');
@@ -344,6 +353,7 @@ els.player.addEventListener('pause', function () {
   setStatus('', '待机 STANDBY');
   notifyNative(false);
   els.powerBtn.classList.remove('on');
+  syncMiniPlay(false);
   els.powerLamp.classList.remove('on');
       els.dialWindow.classList.remove('playing');
       document.body.classList.remove('is-playing');
@@ -873,7 +883,7 @@ function runSearch() {
 }
 
 /* ── 事件绑定 ─────────────────────────── */
-els.powerBtn.addEventListener('click', function () {
+function togglePlay() {
   if (state.playing) {
     wantPlay = false;
     els.player.pause();
@@ -883,7 +893,9 @@ els.powerBtn.addEventListener('click', function () {
     var list = currentList();
     if (list.length) play(list[0], true);
   }
-});
+}
+els.powerBtn.addEventListener('click', togglePlay);
+if (els.miniPlay) els.miniPlay.addEventListener('click', togglePlay);
 els.prevBtn.addEventListener('click', function () { stepStation(-1); });
 els.nextBtn.addEventListener('click', function () { stepStation(1); });
 els.favBtn.addEventListener('click', toggleFav);
@@ -1348,6 +1360,7 @@ function closeLock() {
       stopStream();
       setStatus('', '试听结束 TRIAL END');
       els.powerBtn.classList.remove('on');
+      syncMiniPlay(false);
       els.powerLamp.classList.remove('on');
           els.dialWindow.classList.remove('playing');
           document.body.classList.remove('is-playing');

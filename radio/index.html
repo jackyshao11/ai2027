@@ -153,10 +153,12 @@ svg{display:block}
         .topbar.scrolled .sponsor-strip{flex:0 0 100%;opacity:1;visibility:visible}
         .sponsor-strip[hidden]{display:none!important}
         .mini{
-          display:none;flex:1;align-items:center;justify-content:space-between;gap:12px;min-width:0;
+          display:none;flex:1;flex-direction:column;gap:4px;min-width:0;
         }
-        .mini-main{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
         .mini-line1{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+        /* 台名与右侧收藏/播放键同一行，垂直居中对齐 */
+        .mini-mid{display:flex;align-items:center;gap:10px;min-width:0}
+        .mini-ctl{display:flex;align-items:center;gap:8px;flex-shrink:0}
         .mini-sub{
           font:400 10.5px/1.2 var(--font-mono);color:var(--muted);letter-spacing:.05em;
           overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
@@ -166,7 +168,7 @@ svg{display:block}
           text-shadow:0 0 12px rgba(255,158,64,.35);white-space:nowrap;flex-shrink:0;
         }
         .mini-name{
-          display:block;font:600 19px/1.15 var(--font-display);letter-spacing:.02em;
+          display:block;flex:1 1 auto;font:600 19px/1.15 var(--font-display);letter-spacing:.02em;
           overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;
         }
         .mini-status{
@@ -180,15 +182,19 @@ svg{display:block}
     .mini-status.err .status-dot{background:var(--bad);box-shadow:0 0 6px rgba(216,92,70,.8)}
     .mini-status.tuning{color:var(--amber)}
     .mini-status.tuning .status-dot{background:var(--amber);animation:blink 1s steps(2) infinite}
-        .mini-fav{
-          flex-shrink:0;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;
+        .mini-btn{
+          flex-shrink:0;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;
       color:var(--muted);border:1px solid var(--line);background:rgba(255,158,64,.03);
       transition:color .2s var(--ease),border-color .2s var(--ease),background .2s var(--ease),transform .15s var(--ease);
     }
-    .mini-fav:hover{color:var(--amber);border-color:var(--amber-deep)}
-    .mini-fav:active{transform:scale(.93)}
-    .mini-fav.active{color:var(--amber);border-color:rgba(255,158,64,.6);background:rgba(255,158,64,.12);
+    .mini-btn:hover{color:var(--amber);border-color:var(--amber-deep)}
+    .mini-btn:active{transform:scale(.93)}
+    .mini-fav.active,.mini-play.on{color:var(--amber);border-color:rgba(255,158,64,.6);background:rgba(255,158,64,.12);
       box-shadow:0 0 14px -4px rgba(255,158,64,.5)}
+    .mini-play .i-pause{display:none}
+    .mini-play.on .i-pause{display:block}
+    .mini-play.on .i-play{display:none}
+    @media (max-width:360px){ .mini-btn{width:40px;height:40px} .mini-name{font-size:17px} }
 .brand{display:flex;align-items:baseline;gap:10px;min-width:0}
     .brand h1{font:600 22px/1.1 var(--font-display);letter-spacing:.04em;white-space:nowrap;
       transition:font-size .28s var(--ease)}
@@ -579,17 +585,23 @@ window.addEventListener('appinstalled', function () {
       </button>
     </div>
       <div class="mini" id="miniBar">
-      <div class="mini-main">
-        <div class="mini-line1">
-          <span class="mini-freq" id="miniFreq">--.- MHz</span>
-          <span class="mini-status" id="miniStatus"><span class="status-dot"></span><span id="miniStatusText">待机 STANDBY</span></span>
-        </div>
-        <div class="mini-name" id="miniName">尚未选台</div>
-        <div class="mini-sub" id="miniSub">选择电台后显示国家 / 编码</div>
+      <div class="mini-line1">
+        <span class="mini-freq" id="miniFreq">--.- MHz</span>
+        <span class="mini-status" id="miniStatus"><span class="status-dot"></span><span id="miniStatusText">待机 STANDBY</span></span>
       </div>
-      <button class="mini-fav" id="miniFav" aria-label="收藏当前电台" aria-pressed="false">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-      </button>
+      <div class="mini-mid">
+        <span class="mini-name" id="miniName">尚未选台</span>
+        <div class="mini-ctl">
+          <button class="mini-btn mini-fav" id="miniFav" aria-label="收藏当前电台" aria-pressed="false">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </button>
+          <button class="mini-btn mini-play" id="miniPlay" aria-label="播放" aria-pressed="false">
+            <svg class="i-play" width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6c0 .9 1 1.5 1.8 1l11-6.8a1.2 1.2 0 0 0 0-2l-11-6.8c-.8-.5-1.8.1-1.8 1z"/></svg>
+            <svg class="i-pause" width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><rect x="6.4" y="5" width="4.2" height="14" rx="1.4"/><rect x="13.4" y="5" width="4.2" height="14" rx="1.4"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="mini-sub" id="miniSub">选择电台后显示国家 / 编码</div>
     </div>
     <div class="sponsor-strip" id="sponsorStrip" role="button" tabindex="0" aria-label="服务器 + 域名一年约 500 元，打赏随意 · Server &amp; domain: ~¥500/year. Any tip is appreciated.">
       <span class="ss-text">
@@ -680,7 +692,7 @@ window.addEventListener('appinstalled', function () {
     内置 <span id="footCount"></span> 个精选电台 · 电台数据来自 <a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a> 开放社区库，音频流由各电台提供 · 搜索可在线检索全球 4 万余个电台
     <p class="foot-disc">本站不存储、不转码、不代理任何音频，所有信号均来自第三方电台公开提供的地址，版权归各电台所有。若权利人认为有不妥，请通过「支持这个电台」里的联系方式告知，会及时移除相应条目。</p>
     <div class="foot-actions">
-      <button class="foot-btn" id="iosGuideBtn" class="foot-btn install-fab" type="button" aria-label="安装到桌面" title="安装到桌面">
+      <button class="foot-btn install-fab" id="iosGuideBtn" type="button" aria-label="安装到桌面" title="安装到桌面">
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v9"/><path d="M8.2 8.7 12 12.5l3.8-3.8"/><path d="M4.5 15.5v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3"/></svg>
       </button>
           <button class="foot-btn" id="supportBtn" type="button">赞助 · 反馈</button>
@@ -816,7 +828,7 @@ window.addEventListener('appinstalled', function () {
   requestAnimationFrame(sync);
   // 点迷你条（收藏按钮除外）展开回完整表头
   bar.addEventListener('click', function (e) {
-    if (e.target.closest && e.target.closest('.mini-fav')) return;
+    if (e.target.closest && e.target.closest('.mini-ctl')) return;
     if (e.target.closest && e.target.closest('#sponsorStrip')) return;
     if (on) window.scrollTo({ top: 0, behavior: 'auto' });
   });
