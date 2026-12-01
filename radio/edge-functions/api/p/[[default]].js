@@ -48,14 +48,18 @@ export default async function onRequest(context) {
     return url.origin + "/api/p/" + abs.replace(/^https?:\/\//, "");
   }
 
-  let up;
-  try {
-    up = await fetch(target, {
-      headers: {
+      /* Range 必须原样转给上游：iOS 原生播放器、部分安卓壳会先发 Range 探测，
+         回一个 200 全量而不是 206，播放器会一直等那一段，卡在 0 秒不出声。 */
+      const upHeaders = {
         // 不要带 Referer：CNR 的 CDN 见到外部 Referer 会直接回 403
         "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15"
-      }
-    });
+      };
+      const rng = req.headers.get("range");
+      if (rng) upHeaders["range"] = rng;
+
+      let up;
+      try {
+        up = await fetch(target, { headers: upHeaders });
   } catch (e) {
     return withCors(new Response("upstream error", { status: 502 }));
   }
@@ -94,8 +98,13 @@ export default async function onRequest(context) {
     }));
   }
 
-  const headers = new Headers();
-  headers.set("content-type", ct || "video/mp2t");
-  headers.set("cache-control", "public, max-age=20");
-  return withCors(new Response(up.body, { status: up.status, headers: headers }));
+      const headers = new Headers();
+      headers.set("content-type", ct || "video/mp2t");
+      headers.set("cache-control", "public, max-age=20");
+      headers.set("accept-ranges", up.headers.get("accept-ranges") || "bytes");
+      const cr = up.headers.get("content-range");
+      if (cr) headers.set("content-range", cr);
+      const cl = up.headers.get("content-length");
+      if (cl) headers.set("content-length", cl);
+      return withCors(new Response(up.body, { status: up.status, headers: headers }));
 }

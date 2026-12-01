@@ -433,6 +433,9 @@ document.addEventListener('pointerdown', function () {
   state.playing = true;
   rememberWant(true);
   hideResumePill();
+  softResumeTries = 0;
+  pendingRecover = false;
+  if (softTimer) { clearTimeout(softTimer); softTimer = null; }
   try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; } catch (e) {}
   setStatus('live', '直播 ON AIR');
   notifyNative(true);
@@ -448,6 +451,16 @@ els.player.addEventListener('pause', function () {
   state.playing = false;
   /* 重连时会主动 pause 一下，那不是"用户要停"：界面别切成待机 */
   if (recovering && wantPlay) return;
+  if (wantPlay) {
+    /* 用户想听，系统却把播放掐了（来电、通知音、锁屏回收、Siri）——
+       这就是"收音机自己暂停了"。先不拆链路：play() 轻推一次，
+       打断结束后这一下就能续上；2.6 秒还起不来再重建连接。 */
+    setStatus('tuning', '续播中 RESUMING…');
+    syncMiniPlay(true);
+    softResumeTries = 0;
+    softResume();
+    return;
+  }
   if (!wantPlay) { rememberWant(false); hideResumePill(); }
   try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; } catch (e) {}
   setStatus('', '待机 STANDBY');
@@ -489,7 +502,9 @@ function streamAlive() {
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState === 'visible') {
     // 回到前台：多半是熄屏/切后台时连接已经被系统掐断，直接重建一次连接
-    if (wantPlay && !streamAlive()) hardReconnect('visible');
+    if (wantPlay && (pendingRecover || !streamAlive())) {
+      hardReconnect(!els.player.paused && els.player.readyState < 2 ? 'limbo' : 'visible');
+    }
     /* 外链（爱发电）回到站内：连接可能被系统彻底掐死、重连也没回来。
        4 秒后还没出声，就用续播提示兜一下，别让人对着静音猜。
        安卓上界面可能显示在播却没声，这里同样按「没声」处理。 */
@@ -521,6 +536,10 @@ window.addEventListener('pageshow', function (e) {
 var lastProgressAt = Date.now();
 var recoverTimer = null;
 var recovering = false;
+var recoverAt = 0;          // recovering 是什么时候置上的，防止它卡死
+var pendingRecover = false; // 后台时该重建却没重建，回前台补上
+var softTimer = null;
+var softResumeTries = 0;
 /* 连续重连计数：源站卡住时如果每十几秒就重建一次连接，听感就是"反复断流"。
    所以重连要做退避，播稳 20 秒以上才把计数清零。 */
 var recoverAttempts = 0;
@@ -532,9 +551,29 @@ els.player.addEventListener('progress', markProgress);
 els.player.addEventListener('playing', markProgress);
 els.player.addEventListener('loadeddata', markProgress);
 
+/* 轻推：不动 src、不拆链路，只 play() 一次。
+   来电/通知/Siri 打断结束后，iOS 靠这一下就能接着出声，
+   比整条重建快得多，也不会把锁屏卡片弄成僵尸。 */
+function softResume() {
+  if (!wantPlay || !state.current) return;
+  var a = els.player;
+  if (!a.paused) return;
+  softResumeTries++;
+  if (softResumeTries <= 2) {
+    startAudio(a);
+    if (softTimer) clearTimeout(softTimer);
+    softTimer = setTimeout(softResume, 2600);
+    return;
+  }
+  hardReconnect('syspause');
+}
+
 function hardReconnect(why) {
-  if (recovering || !wantPlay || !state.current) return;
+  /* recovering 偶尔会因为页面被冻结、定时器没跑而卡住：超过 25 秒就当它没锁 */
+  if (recovering && Date.now() - recoverAt < 25000) return;
+  if (!wantPlay || !state.current) return;
   recovering = true;
+  recoverAt = Date.now();
   recoverAttempts++;
   stableFor = 0;
   if (recoverTimer) { clearTimeout(recoverTimer); recoverTimer = null; }
@@ -542,6 +581,17 @@ function hardReconnect(why) {
   var s = state.current;
   var url = playableUrl(s.url);
   var audio = els.player;
+
+  /* iOS 锁屏/切后台时系统不让页面重建媒体连接，
+     硬重建只会留下一张 00:00 / 00:00 的僵尸卡片（有暂停键、没声音）。
+     后台只轻推一次，真正的重建留到回到前台。 */
+  if (document.hidden) {
+    recovering = false;
+    pendingRecover = true;
+    try { var pp = audio.play(); if (pp && pp.catch) pp.catch(function () {}); } catch (e) {}
+    return;
+  }
+  pendingRecover = false;
 
   recoverTimer = setTimeout(function () {
     recovering = false;
@@ -561,12 +611,26 @@ function hardReconnect(why) {
       tuneTimer = setTimeout(function () { if (!state.playing) retryLater(s); }, 14000);
       return;
     }
+    /* 元素已经卡死在 0 秒（僵尸卡片）时光换 src 没用，得先把它整个卸掉再装回来。
+       只在确认卡死（limbo / 系统打断 / 播放位置冻结）时才这么干。 */
+    if (isIOS && (why === 'limbo' || why === 'syspause' || why === 'frozen')) {
+      try { audio.pause(); } catch (e) {}
+      try { audio.removeAttribute('src'); } catch (e) {}
+      try { audio.load(); } catch (e) {}
+      setTimeout(function () {
+        if (!wantPlay || !state.current || state.current.url !== s.url) return;
+        playNative(url, audio, 2500);
+        tuneTimer = setTimeout(function () { if (!state.playing) retryLater(s); }, 14000);
+      }, 80);
+      return;
+    }
     // 渐进流：换一次 src 就能重连（iOS 不调 load()，理由见 stopStream 注释）
     try { audio.pause(); } catch (e) {}
     try { audio.src = url; } catch (e) {}
     if (!isIOS) { try { audio.load(); } catch (e) {} }
     startAudio(audio);
-  }, Math.min(20000, (why === 'visible' || why === 'frozen' ? 250 : 1200) * Math.pow(2, Math.min(recoverAttempts - 1, 4))));
+  }, (why === 'limbo' || why === 'syspause' || why === 'frozen') ? 300
+    : Math.min(20000, (why === 'visible' ? 250 : 1200) * Math.pow(2, Math.min(recoverAttempts - 1, 4))));
 }
 
 /* 直播流会"假播放"：paused 是 false、锁屏卡片也显示在播，可 currentTime 一动不动。
@@ -578,6 +642,12 @@ var ctFrozenSince = 0;
 setInterval(function () {
   if (!wantPlay || !state.current) { lastCT = -1; ctFrozenSince = 0; return; }
   var a = els.player;
+  /* 僵尸态：元素没 paused、锁屏卡片上还有暂停键，却从来没拿到过数据（00:00 / 00:00）。
+     iOS 后台重建连接、或系统把媒体管线回收后会一直停在这里，光换 src 救不回来。 */
+  if (!a.paused && a.readyState < 2 && Date.now() - lastProgressAt > 6000) {
+    if (!recovering) hardReconnect('limbo');
+    return;
+  }
   if (!a.paused) {
     if (a.currentTime !== lastCT) { lastCT = a.currentTime; ctFrozenSince = 0; }
     else if (!ctFrozenSince) ctFrozenSince = Date.now();
