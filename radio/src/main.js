@@ -925,6 +925,7 @@ function toggleFav() {
    http 会被自动升级成 https，桌面浏览器还受 CORS 限制（iOS 原生播放不受）。 */
 var CUSTOM_KEY = 'rx1978.custom';
 var openAddModal = null;
+var openEditModal = null;
 
 function saveCustom() { saveJSON(CUSTOM_KEY, state.custom); }
 
@@ -968,6 +969,28 @@ function addCustomStation(name, rawUrl) {
   saveCustom();
   state.group = '我的'; state.cc = null;
   renderAll();
+  return { ok: true, station: st };
+}
+
+function updateCustomStation(origUrl, name, rawUrl) {
+  var url = normUrl(rawUrl);
+  if (!/^https?:\/\/[^\s/]+\.[^\s]+/i.test(url)) {
+    return { ok: false, msg: '地址看着不对 —— 要 http(s) 开头的音频流链接' };
+  }
+  var at = -1, i;
+  for (i = 0; i < state.custom.length; i++) if (state.custom[i].url === origUrl) at = i;
+  if (at < 0) return { ok: false, msg: '这个电台已经不在列表里了' };
+  var st = customStation(name, url);
+  state.custom[at] = st;
+  /* 改成了另一个已存在的地址：把重复那条去掉，免得列表里两行一样 */
+  state.custom = state.custom.filter(function (s, k) { return k === at || s.url !== url; });
+  saveCustom();
+  state.group = '我的'; state.cc = null;
+  renderAll();
+  if (state.current && state.current.url === origUrl) {
+    if (url !== origUrl) play(st, true);        /* 地址换了，重新起播 */
+    else { state.current = st; updateNow(); renderListActive(); }
+  }
   return { ok: true, station: st };
 }
 
@@ -1060,14 +1083,44 @@ function initCustomUI() {
     msgEl.textContent = t;
     msgEl.style.color = ok ? 'var(--amber)' : '#e2703a';
   }
+  var titleEl = document.getElementById('addTitle');
+  var leadEl = document.getElementById('addLead');
+  var leadDefault = leadEl ? leadEl.innerHTML : '';
+  var editingUrl = null;   /* null = 新增；否则是被编辑那条的原始地址 */
+
+  function setMode(edit) {
+    if (titleEl) titleEl.textContent = edit ? '编辑这个电台' : '添加自己的电台';
+    if (leadEl) leadEl.innerHTML = edit
+      ? '改台名或换个地址。<b>只改名字不会打断正在听的台</b>；换了地址保存后会立刻重新试播。'
+      : leadDefault;
+    saveBtn.textContent = edit ? '保存修改' : '保存并试听';
+    modal.setAttribute('aria-label', edit ? '编辑电台' : '添加电台');
+  }
+
   function open() {
+    editingUrl = null;
+    setMode(false);
     if (msgEl) msgEl.hidden = true;
     nameEl.value = ''; urlEl.value = '';
     modal.hidden = false;
     setTimeout(function () { try { urlEl.focus(); } catch (e) {} }, 80);
   }
-  function close() { modal.hidden = true; }
+
+  /* 编辑：预填台名和地址，保存回写原来那条 */
+  function openEdit(s) {
+    if (!s) return;
+    editingUrl = s.url;
+    setMode(true);
+    if (msgEl) msgEl.hidden = true;
+    nameEl.value = s.name || '';
+    urlEl.value = s.url || '';
+    modal.hidden = false;
+    setTimeout(function () { try { nameEl.focus(); nameEl.select(); } catch (e) {} }, 80);
+  }
+
+  function close() { modal.hidden = true; editingUrl = null; setMode(false); }
   openAddModal = open;
+  openEditModal = openEdit;
 
   closeBtn.addEventListener('click', close);
   modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
@@ -1076,10 +1129,14 @@ function initCustomUI() {
   nameEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') urlEl.focus(); });
 
   saveBtn.addEventListener('click', function () {
-    var r = addCustomStation(nameEl.value, urlEl.value);
+    var editing = editingUrl;
+    var r = editing ? updateCustomStation(editing, nameEl.value, urlEl.value)
+                    : addCustomStation(nameEl.value, urlEl.value);
     if (!r.ok) { msg(r.msg, false); return; }
     close();
-    play(r.station, true);   // 存完直接试听，播不出来就是地址有问题
+    /* 新增存完直接试听（播不出来就是地址有问题）；编辑只在地址变了时重播，
+       单纯改名不该把正在听的台打断 —— 那是 updateCustomStation 里处理的。 */
+    if (!editing) play(r.station, true);
   });
 
   expBtn.addEventListener('click', function () {
@@ -1219,6 +1276,26 @@ function buildRow(s, i) {
   main.className = 'row-main';
   var name = document.createElement('span');
   name.className = 'row-name'; name.textContent = s.name;
+  if (s.custom) {
+    /* 自己加的台：点台名改名字/改地址（点行内其他地方还是播放） */
+    var pencil = document.createElement('span');
+    pencil.className = 'row-edit'; pencil.textContent = '✎';
+    pencil.setAttribute('aria-hidden', 'true');
+    name.appendChild(pencil);
+    name.setAttribute('role', 'button');
+    name.setAttribute('tabindex', '0');
+    name.setAttribute('aria-label', '编辑 ' + s.name);
+    name.addEventListener('click', function (ev) {
+      ev.stopPropagation(); ev.preventDefault();
+      if (openEditModal) openEditModal(s);
+    });
+    name.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.stopPropagation(); ev.preventDefault();
+        if (openEditModal) openEditModal(s);
+      }
+    });
+  }
   var tags = document.createElement('span');
   tags.className = 'row-tags';
   var tb = [];

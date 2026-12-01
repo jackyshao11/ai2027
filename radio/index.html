@@ -630,6 +630,8 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
   box-shadow:0 10px 34px rgba(0,0,0,.5);border:1px solid rgba(242,239,230,.14)}
 @media (prefers-reduced-motion:reduce){.resume-pill{animation:none}}
     /* 自定义电台 */
+    .row-edit{font-size:11px;opacity:.55;margin-left:5px;vertical-align:1px}
+    .row-name[role=button]{cursor:pointer}
     .row-del{flex:0 0 auto;width:26px;height:26px;display:flex;align-items:center;justify-content:center;
       font:500 12px/1 var(--font-mono);color:var(--faint);border:1px solid var(--line);border-radius:7px;
       cursor:pointer;-webkit-user-select:none;user-select:none}
@@ -898,11 +900,11 @@ window.addEventListener('appinstalled', function () {
   <div class="overlay-panel">
     <div class="overlay-head">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-      <strong style="flex:1;font:500 15px/1.3 var(--font-display);letter-spacing:.02em">添加自己的电台</strong>
+      <strong id="addTitle" style="flex:1;font:500 15px/1.3 var(--font-display);letter-spacing:.02em">添加自己的电台</strong>
       <button class="overlay-close" id="addClose" type="button">关闭</button>
     </div>
     <div class="guide">
-      <p class="guide-lead">把你找到的音频流地址粘进来，<b>存在这台设备上，不上传、不经过服务器</b>。清缓存或换手机就没了，记得用下面的「导出」备份。</p>
+      <p class="guide-lead" id="addLead">把你找到的音频流地址粘进来，<b>存在这台设备上，不上传、不经过服务器</b>。清缓存或换手机就没了，记得用下面的「导出」备份。</p>
       <label class="sup-label" style="margin-top:14px">电台名称
         <input class="sup-input" id="addName" type="text" placeholder="例如：东莞广播 · 音乐台（留空就用域名）" autocomplete="off">
       </label>
@@ -935,7 +937,7 @@ window.addEventListener('appinstalled', function () {
     <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=116" defer></script>
+<script src="./src/main.js?v=117" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;
