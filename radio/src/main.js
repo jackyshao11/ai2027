@@ -940,6 +940,8 @@ function syncInstallUI() {
     var lbl = bip ? '一键安装到桌面' : '添加到手机桌面';
     foot.setAttribute('aria-label', lbl);
     foot.setAttribute('title', lbl);
+    var t = document.getElementById('iosGuideBtnText');
+    if (t) t.textContent = bip ? '一键安装' : '装到桌面';
   }
   var g = document.getElementById('guideInstallBtn');
   if (g) g.hidden = !bip;
