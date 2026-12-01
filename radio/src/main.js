@@ -381,6 +381,13 @@ function streamError() {
       state.playing = false;
       wantPlay = false;
       rememberWant(false);
+      /* 收工就把锁屏卡片一起收掉，别留一张 00:00 的僵尸卡片让人以为还在播 */
+      try {
+        if ('mediaSession' in navigator) {
+          navigator.mediaSession.playbackState = 'none';
+          navigator.mediaSession.metadata = null;
+        }
+      } catch (e) {}
       // 源受限的台（境内广播，境外/跨域拿不到原流）给一句可操作的提示
       if (state.current && state.current.note === '源受限') {
         setStatus('err', '源受限 · 请在 Safari 或境内网络打开');
