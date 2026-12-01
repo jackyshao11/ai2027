@@ -937,26 +937,148 @@ function syncInstallUI() {
   var foot = els.iosGuideBtn;
   if (foot) {
     foot.hidden = isStandalone;
-    var lbl = bip ? '一键安装到桌面' : '添加到手机桌面';
+    var lbl = bip ? '一键保存到主屏幕' : '保存到手机主屏幕';
     foot.setAttribute('aria-label', lbl);
     foot.setAttribute('title', lbl);
     var t = document.getElementById('iosGuideBtnText');
-    if (t) t.textContent = bip ? '一键安装' : '装到桌面';
+    if (t) t.textContent = bip ? '一键保存' : '存到桌面';
   }
   var w = els.instWrap;
   if (w) w.hidden = isStandalone || loadJSON('rx1978.instFabOff', false) === true;
-  var g = document.getElementById('guideInstallBtn');
-  if (g) g.hidden = !bip;
-  var c = document.getElementById('guideCopyBtn');
-  if (c) c.hidden = !(inAppBrowser || (isIOS && !bip && !isSafari));
+  renderGuide();
+}
+
+/* 指引面板：按机型显示对应的保存步骤（中英双语 + 内联 SVG 插图） */
+var FIG = (function () {
+  var F = "-apple-system,'PingFang SC','Microsoft YaHei',sans-serif";
+  function card(h, label, inner) {
+    return '<svg viewBox="0 0 220 ' + h + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + label + '">' +
+      '<rect x=".6" y=".6" width="218.8" height="' + (h - 1.2) + '" rx="12" fill="#F7EEE1" stroke="#E3D3BB"/>' +
+      inner + '</svg>';
+  }
+  function ring(cx, cy, r) {
+    return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#F0A93C" opacity=".16"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="#F0A93C" stroke-width="2"/>';
+  }
+  /* 1. iPhone Safari 底栏，分享按钮高亮 */
+  var iosShare = card(104, 'Safari 底栏分享按钮',
+    '<text x="12" y="21" font-size="10" fill="#8a7a5c" font-family="' + F + '">Safari 底栏</text>' +
+    '<rect x="10" y="50" width="200" height="42" rx="13" fill="#FFFDF9" stroke="#E7D9C4"/>' +
+    '<path d="M36 65l-6 6 6 6" fill="none" stroke="#8a7a5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M54 65l6 6-6 6" fill="none" stroke="#CDBBA0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+    ring(110, 71, 19) +
+    '<path d="M110 63v12" stroke="#2a1a06" stroke-width="2" stroke-linecap="round"/>' +
+    '<path d="M105.5 67.5L110 63l4.5 4.5" fill="none" stroke="#2a1a06" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M102 73v5a1.6 1.6 0 0 0 1.6 1.6h12.8A1.6 1.6 0 0 0 118 78v-5" fill="none" stroke="#2a1a06" stroke-width="2" stroke-linecap="round"/>' +
+    '<rect x="160" y="65" width="12" height="13" rx="2" fill="none" stroke="#CDBBA0" stroke-width="1.6"/>' +
+    '<rect x="182" y="65" width="12" height="12" rx="2" fill="none" stroke="#CDBBA0" stroke-width="1.6"/>' +
+    '<text x="110" y="102" font-size="9" fill="#B08243" text-anchor="middle" font-family="' + F + '">分享</text>');
+  /* 2. 分享菜单列表，「添加到主屏幕」高亮 */
+  var iosMenu = card(166, '分享菜单中的添加到主屏幕',
+    '<text x="12" y="21" font-size="10" fill="#8a7a5c" font-family="' + F + '">分享菜单</text>' +
+    '<rect x="10" y="30" width="200" height="26" rx="8" fill="#FFFDF9" stroke="#E7D9C4"/>' +
+    '<rect x="22" y="40" width="52" height="6" rx="3" fill="#E4D6C1"/>' +
+    '<rect x="10" y="60" width="200" height="26" rx="8" fill="#FFFDF9" stroke="#E7D9C4"/>' +
+    '<rect x="22" y="70" width="76" height="6" rx="3" fill="#E4D6C1"/>' +
+    '<rect x="10" y="90" width="200" height="34" rx="8" fill="#FBE7C6" stroke="#F0A93C" stroke-width="1.6"/>' +
+    '<rect x="20" y="99" width="16" height="16" rx="4" fill="none" stroke="#C2801F" stroke-width="1.8"/>' +
+    '<path d="M28 103v8M24 107h8" stroke="#C2801F" stroke-width="1.8" stroke-linecap="round"/>' +
+    '<text x="44" y="112" font-size="12" fill="#2a1a06" font-family="' + F + '">添加到主屏幕</text>' +
+    '<rect x="10" y="130" width="200" height="26" rx="8" fill="#FFFDF9" stroke="#E7D9C4"/>' +
+    '<rect x="22" y="140" width="44" height="6" rx="3" fill="#E4D6C1"/>');
+  /* 3. 右上角「添加」按钮高亮 */
+  var iosAdd = card(100, '右上角添加按钮',
+    '<text x="12" y="21" font-size="10" fill="#8a7a5c" font-family="' + F + '">右上角</text>' +
+    '<rect x="10" y="30" width="200" height="46" rx="11" fill="#FFFDF9" stroke="#E7D9C4"/>' +
+    '<text x="24" y="58" font-size="12" fill="#9c8a6d" font-family="' + F + '">取消</text>' +
+    ring(182, 53, 20) +
+    '<text x="182" y="57" font-size="12" fill="#2a1a06" text-anchor="middle" font-family="' + F + '">添加</text>');
+  /* 4. 安卓右上角菜单 + 添加到主屏幕高亮 */
+  var androidMenu = card(178, '安卓菜单中的添加到主屏幕',
+    '<text x="12" y="21" font-size="10" fill="#8a7a5c" font-family="' + F + '">Android 浏览器</text>' +
+    '<rect x="10" y="28" width="200" height="30" rx="9" fill="#FFFDF9" stroke="#E7D9C4"/>' +
+    '<rect x="22" y="40" width="56" height="6" rx="3" fill="#E4D6C1"/>' +
+    ring(194, 43, 15) +
+    '<circle cx="194" cy="38" r="1.7" fill="#2a1a06"/><circle cx="194" cy="43" r="1.7" fill="#2a1a06"/><circle cx="194" cy="48" r="1.7" fill="#2a1a06"/>' +
+    '<rect x="10" y="66" width="200" height="28" rx="8" fill="#FFFDF9" stroke="#E7D9C4"/>' +
+    '<rect x="22" y="77" width="70" height="6" rx="3" fill="#E4D6C1"/>' +
+    '<rect x="10" y="100" width="200" height="34" rx="8" fill="#FBE7C6" stroke="#F0A93C" stroke-width="1.6"/>' +
+    '<rect x="20" y="109" width="16" height="16" rx="4" fill="none" stroke="#C2801F" stroke-width="1.8"/>' +
+    '<path d="M28 113v8M24 117h8" stroke="#C2801F" stroke-width="1.8" stroke-linecap="round"/>' +
+    '<text x="44" y="122" font-size="12" fill="#2a1a06" font-family="' + F + '">添加到主屏幕</text>' +
+    '<rect x="10" y="140" width="200" height="26" rx="8" fill="#FFFDF9" stroke="#E7D9C4"/>' +
+    '<rect x="22" y="150" width="48" height="6" rx="3" fill="#E4D6C1"/>');
+  /* 5. 电脑地址栏右侧安装图标高亮 */
+  var desktop = card(96, '地址栏右侧安装图标',
+    '<text x="12" y="21" font-size="10" fill="#8a7a5c" font-family="' + F + '">地址栏</text>' +
+    '<rect x="10" y="30" width="200" height="32" rx="16" fill="#FFFDF9" stroke="#E7D9C4"/>' +
+    '<rect x="24" y="41" width="9" height="9" rx="2" fill="none" stroke="#CDBBA0" stroke-width="1.6"/>' +
+    '<rect x="42" y="42" width="62" height="6" rx="3" fill="#E4D6C1"/>' +
+    '<rect x="110" y="42" width="28" height="6" rx="3" fill="#EDE1CF"/>' +
+    ring(192, 46, 17) +
+    '<rect x="184" y="39" width="16" height="11" rx="2" fill="none" stroke="#2a1a06" stroke-width="1.8"/>' +
+    '<path d="M192 43v4.5M189.6 45.4L192 47.8l2.4-2.4" fill="none" stroke="#2a1a06" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M186 54h12" stroke="#2a1a06" stroke-width="1.8" stroke-linecap="round"/>');
+  return { iosShare: iosShare, iosMenu: iosMenu, iosAdd: iosAdd, androidMenu: androidMenu, desktop: desktop };
+})();
+
+function guideConfig() {
+  if (isIOS) {
+    return {
+      leadZh: 'Safari 里三步就好',
+      leadEn: 'Three taps in Safari',
+      steps: [
+        { zh: '点底部中间的「分享」按钮（方框带向上箭头）', en: 'Tap the Share button at the bottom (square with an arrow)', fig: FIG.iosShare },
+        { zh: '菜单里往下滑，找「添加到主屏幕」', en: 'Scroll down and tap "Add to Home Screen"', fig: FIG.iosMenu },
+        { zh: '右上角点「添加」，桌面就有收音机图标了', en: 'Tap "Add" at the top right — the radio icon appears on your desktop', fig: FIG.iosAdd }
+      ]
+    };
+  }
+  if (/Android/i.test(navigator.userAgent)) {
+    return {
+      leadZh: '浏览器里两步',
+      leadEn: 'Two steps in your browser',
+      steps: [
+        { zh: '点右上角「⋮」菜单', en: 'Tap the ⋮ menu at the top right', fig: FIG.androidMenu },
+        { zh: '选「安装应用」，没这项就选「添加到主屏幕」', en: 'Choose "Install app", or "Add to Home screen" if not shown', fig: null }
+      ]
+    };
+  }
+  return {
+    leadZh: '点地址栏右侧的安装小图标',
+    leadEn: 'Click the install icon at the right of the address bar',
+    steps: [{ zh: '', en: '', fig: FIG.desktop }]
+  };
+}
+
+function renderGuide() {
+  var cfg = guideConfig();
   var lead = document.getElementById('guideLead');
   if (lead) {
-    lead.innerHTML = bip
-      ? '这台浏览器支持直接安装：点下面的 <b>一键安装到桌面</b>，确认一下就好。'
-      : (isIOS
-        ? 'iPhone 上苹果不允许网页自己装到桌面，只能你点一下 <b>Safari 的分享按钮</b> 再选「添加到主屏幕」，两步搞定。'
-        : '点浏览器右上角菜单里的 <b>「安装应用」或「添加到主屏幕」</b>，桌面上就多一个图标。');
+    lead.innerHTML = '<span class="g-zh">' + cfg.leadZh + '</span><span class="g-en">' + cfg.leadEn + '</span>';
   }
+  var ol = document.getElementById('guideSteps');
+  if (ol) {
+    ol.innerHTML = cfg.steps.map(function (s, i) {
+      return '<li>' + (s.zh ? '<span class="guide-n">' + (i + 1) + '</span>' : '') +
+        '<div>' +
+        (s.fig ? '<div class="g-fig">' + s.fig + '</div>' : '') +
+        (s.zh ? '<div class="g-zh">' + s.zh + '</div>' : '') +
+        (s.en ? '<div class="g-en">' + s.en + '</div>' : '') +
+        '</div></li>';
+    }).join('');
+    ol.hidden = cfg.steps.length === 0;
+  }
+  var note = document.getElementById('guideNote');
+  if (note) {
+    var msg = inAppBrowser
+      ? '当前在微信、QQ 这类内置浏览器里：先点右上角「…」→「在浏览器打开」，再按上面的步骤保存。'
+      : '';
+    note.textContent = msg;
+    note.hidden = !msg;
+  }
+  var cta = document.getElementById('guideInstallBtn');
+  if (cta) cta.hidden = !bip;
 }
 window.addEventListener('rx-bip', function () { bip = window.__bip; syncInstallUI(); });
 window.addEventListener('rx-installed', function () { bip = null; syncInstallUI(); });
@@ -1002,17 +1124,23 @@ function closeGuide() {
   hideIosPointer();
 }
 if (els.iosGuideBtn) els.iosGuideBtn.addEventListener('click', openGuide);
-/* 右下角气泡：能一键安装就直接唤起，不能就打开图文指引 */
-if (els.instFab) els.instFab.addEventListener('click', function () {
-  if (doInstall()) return;
-  openGuide();
-});
+/* 右下角气泡：整块可点（含内边距），点了就打开图文指引，绝不出现「点了没反应」 */
+if (els.instWrap) {
+  els.instWrap.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t && t.closest && t.closest('#instFabX')) return;
+    openGuide();
+  });
+}
 if (els.instFabX) els.instFabX.addEventListener('click', function (e) {
+  e.preventDefault();
   e.stopPropagation();
   saveJSON('rx1978.instFabOff', true);
   if (els.instWrap) els.instWrap.hidden = true;
 });
 if (els.iosGuideClose) els.iosGuideClose.addEventListener('click', closeGuide);
+var guideDoneBtn = document.getElementById('guideDone');
+if (guideDoneBtn) guideDoneBtn.addEventListener('click', closeGuide);
 if (els.iosGuide) {
   els.iosGuide.addEventListener('click', function (e) {
     if (e.target === els.iosGuide) closeGuide();
