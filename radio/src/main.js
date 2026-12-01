@@ -1778,6 +1778,7 @@ var isStandalone = (window.navigator.standalone === true) ||
 /* 华为鸿蒙（HarmonyOS NEXT / OpenHarmony）、部分国产浏览器的 UA 里根本没有 "Android"，
    只认 /Android/ 会把这些机器当成桌面机，apk 按钮就不出。宁可多认几个关键字。 */
 var isAndroid = /Android|OpenHarmony|HarmonyOS|HuaweiBrowser|HeyTapBrowser/i.test(navigator.userAgent);
+var APK_URL = 'https://radio.aigroup2027.com/app/RX1978-radio-v1.3.apk';
 
 /* 安卓 Chrome / Edge / 桌面 Chrome 会把安装事件交给我们，可真正一键安装 */
 var bip = window.__bip || null;
@@ -1800,7 +1801,17 @@ function syncInstallUI() {
   var w = els.instWrap;
   /* 续播提示在时，安装气泡让位，底部只留一层浮层 */
   var pillUp = resumePill && !resumePill.hidden;
-  if (w) w.hidden = isStandalone || loadJSON('rx1978.instFabOff', false) === true || !!pillUp;
+  /* 安卓即使已经存到桌面也留这个浮球：它给的是能熄屏不断流的 App 版 */
+  if (w) w.hidden = (isStandalone && !isAndroid) || loadJSON('rx1978.instFabOff', false) === true || !!pillUp;
+  /* 浮球上的字跟着机型走：安卓说「下载安卓 App」，苹果说「存到桌面」 */
+  if (w) {
+    var zhEl = w.querySelector('.inst-zh'), enEl = w.querySelector('.inst-en');
+    var fabLabel = isAndroid ? '下载安卓 App（熄屏不断流）' : '将电台网页保存到手机主屏幕';
+    if (zhEl) zhEl.textContent = isAndroid ? '下载安卓 App，熄屏不断流' : '将电台网页保存到手机主屏幕';
+    if (enEl) enEl.textContent = isAndroid ? 'Install Android App (.apk)' : 'Add Radio to Home Screen';
+    var fabBtn = document.getElementById('instFab');
+    if (fabBtn) { fabBtn.setAttribute('aria-label', fabLabel); w.setAttribute('aria-label', fabLabel); }
+  }
   if (w && pillUp) w.dataset.pausedByResume = '1';
   renderGuide();
 }
@@ -1998,10 +2009,28 @@ function closeGuide() {
 }
 if (els.iosGuideBtn) els.iosGuideBtn.addEventListener('click', openGuide);
 /* 右下角气泡：整块可点（含内边距），点了就打开图文指引，绝不出现「点了没反应」 */
+/* 浮球一键安装：安卓（含鸿蒙）直接下 apk，iOS 弹存到桌面指引，桌面浏览器还能走一键安装 */
+function downloadApk() {
+  try {
+    var a = document.createElement('a');
+    a.href = APK_URL;
+    a.download = 'RX1978-radio-v1.3.apk';
+    a.rel = 'noopener';
+    a.target = '_blank';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast('正在下载安卓 App…');
+  } catch (err) {
+    location.href = APK_URL;
+  }
+}
 if (els.instWrap) {
   els.instWrap.addEventListener('click', function (e) {
     var t = e.target;
     if (t && t.closest && t.closest('#instFabX')) return;
+    if (isAndroid) { downloadApk(); return; }
+    if (isIOS) { openGuide(); return; }
     if (doInstall()) return;
     openGuide();
   });
