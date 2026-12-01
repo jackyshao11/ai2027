@@ -158,7 +158,7 @@ svg{display:block}
         .mini-line1{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
         /* 台名与右侧收藏/播放键同一行，垂直居中对齐 */
         .mini-mid{display:flex;align-items:center;gap:10px;min-width:0}
-        .mini-ctl{display:flex;align-items:center;gap:8px;flex-shrink:0}
+        .mini-ctl{display:flex;align-items:center;gap:10px;flex-shrink:0}
         .mini-sub{
           font:400 10.5px/1.2 var(--font-mono);color:var(--muted);letter-spacing:.05em;
           overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
@@ -183,10 +183,11 @@ svg{display:block}
     .mini-status.tuning{color:var(--amber)}
     .mini-status.tuning .status-dot{background:var(--amber);animation:blink 1s steps(2) infinite}
         .mini-btn{
-          flex-shrink:0;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;
+          flex-shrink:0;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;
       color:var(--muted);border:1px solid var(--line);background:rgba(255,158,64,.03);
       transition:color .2s var(--ease),border-color .2s var(--ease),background .2s var(--ease),transform .15s var(--ease);
     }
+    .mini-btn svg{width:25px;height:25px}
     .mini-btn:hover{color:var(--amber);border-color:var(--amber-deep)}
     .mini-btn:active{transform:scale(.93)}
     .mini-fav.active,.mini-play.on{color:var(--amber);border-color:rgba(255,158,64,.6);background:rgba(255,158,64,.12);
@@ -194,7 +195,7 @@ svg{display:block}
     .mini-play .i-pause{display:none}
     .mini-play.on .i-pause{display:block}
     .mini-play.on .i-play{display:none}
-    @media (max-width:360px){ .mini-btn{width:40px;height:40px} .mini-name{font-size:17px} }
+    @media (max-width:360px){ .mini-btn{width:46px;height:46px} .mini-name{font-size:18px} }
 .brand{display:flex;align-items:baseline;gap:10px;min-width:0}
     .brand h1{font:600 22px/1.1 var(--font-display);letter-spacing:.04em;white-space:nowrap;
       transition:font-size .28s var(--ease)}
@@ -337,8 +338,8 @@ body.is-playing .vu-hint{opacity:0}
 .groups{display:flex;gap:4px;margin-top:26px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
 .groups::-webkit-scrollbar{display:none}
 .group-tab{
-  flex-shrink:0;font:500 18px/1 var(--font-mono);letter-spacing:.12em;color:var(--muted);
-  padding:11px 14px;border-bottom:2px solid transparent;margin-bottom:-1px;
+  flex-shrink:0;font:500 15.6px/1 var(--font-mono);letter-spacing:.1em;color:var(--muted);
+  padding:10px 12px;border-bottom:2px solid transparent;margin-bottom:-1px;
   transition:color .2s var(--ease),border-color .2s var(--ease);
 }
 .group-tab:hover{color:var(--text)}
@@ -351,11 +352,11 @@ body.is-playing .vu-hint{opacity:0}
 .fade-l.fade-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 34px,#000 calc(100% - 34px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 34px,#000 calc(100% - 34px),transparent 100%)}
 .chip{
   flex-shrink:0;display:flex;align-items:center;gap:6px;
-  font:400 19.5px/1 var(--font-display);color:var(--muted);
-  border:1px solid var(--line);border-radius:999px;padding:11px 15px;
+  font:400 16.9px/1 var(--font-display);color:var(--muted);
+  border:1px solid var(--line);border-radius:999px;padding:9px 13px;
   transition:all .2s var(--ease);white-space:nowrap;
 }
-.chip .n{font:400 15px/1 var(--font-mono);color:var(--faint)}
+.chip .n{font:400 13px/1 var(--font-mono);color:var(--faint)}
 .chip:hover{color:var(--text);border-color:#3D362A}
 .chip.active{background:var(--amber);border-color:var(--amber);color:#1A140D;font-weight:600}
 .chip.active .n{color:#5C3D10}
@@ -816,7 +817,7 @@ window.addEventListener('appinstalled', function () {
     <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js" defer></script>
+<script src="./src/main.js?v=74" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;

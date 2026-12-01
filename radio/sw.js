@@ -1,5 +1,5 @@
 /* 复古收音机 RX-1978 — Service Worker（外壳预缓存 + 静态资源 SWR） */
-var VERSION = 'rx1978-v73';
+var VERSION = 'rx1978-v74';
 var SHELL = [
   './',
   './index.html',
@@ -50,6 +50,20 @@ self.addEventListener('fetch', function (e) {
 
   if (url.origin !== location.origin) return;
   if (url.pathname.indexOf('/sw.js') !== -1) return;
+
+  /* 脚本与样式：网络优先（避免新页面配旧 JS），失败回退缓存 */
+  if (/\.(js|css)$/.test(url.pathname)) {
+    e.respondWith(
+      fetch(e.request).then(function (resp) {
+        if (resp && resp.ok) {
+          var copy = resp.clone();
+          caches.open(VERSION).then(function (c) { c.put(e.request, copy); }).catch(function () {});
+        }
+        return resp;
+      }).catch(function () { return caches.match(e.request); })
+    );
+    return;
+  }
 
   /* 静态资源：缓存优先 + 后台更新（SWR），保证更新能落地且离线可用 */
   e.respondWith(
