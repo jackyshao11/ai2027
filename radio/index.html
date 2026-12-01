@@ -108,7 +108,7 @@ svg{display:block}
     .sponsor-strip{
       order:3;flex:0 0 100%;max-width:100%;box-sizing:border-box;overflow:hidden;
       display:flex;align-items:center;gap:10px;
-      margin-top:9px;padding:8px 14px;border-radius:12px;
+      margin-top:9px;padding:8px 12px;border-radius:12px;
       border:1px solid rgba(255,158,64,.55);
       background:rgba(255,158,64,.07);
       box-shadow:0 0 0 1px rgba(255,158,64,.3),0 0 14px -3px rgba(255,158,64,.45),inset 0 0 16px -10px rgba(255,158,64,.9);
@@ -126,30 +126,26 @@ svg{display:block}
       box-shadow:0 0 0 1px rgba(255,158,64,.75),0 0 26px 1px rgba(255,158,64,.55),inset 0 0 18px -7px rgba(255,158,64,1)}
     @media (prefers-reduced-motion: reduce){ .sponsor-strip{animation:none} }
     .sponsor-strip .ss-text{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
-    .sponsor-strip .ss-cn{font:600 18px/1.28 inherit;color:var(--ink);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        @media (max-width:380px){ .sponsor-strip .ss-cn{font-size:17px} .sponsor-strip .ss-en{font-size:12.5px} .sponsor-strip .ss-cta{padding:8px 11px;min-height:48px} .sponsor-strip .ss-cta-cn{font-size:14px} .sponsor-strip .ss-cta-en{font-size:11px} .sponsor-strip{gap:8px;padding:8px 12px} }
-    .sponsor-strip .ss-en{font:400 13.5px/1.25 var(--font-mono);color:var(--muted);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sponsor-strip .ss-cn{font:600 15.5px/1.3 inherit;color:var(--ink);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        @media (max-width:380px){ .sponsor-strip .ss-cn{font-size:14.5px} .sponsor-strip .ss-en{font-size:10.5px} .sponsor-strip .ss-cta{font-size:11.5px;padding:8px 11px;min-height:44px} .sponsor-strip{gap:9px;padding:8px 11px} }
+    .sponsor-strip .ss-en{font:400 12px/1.25 var(--font-mono);color:var(--muted);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .sponsor-strip .ss-cta{
-      flex-shrink:0;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-      min-height:48px;box-sizing:border-box;
-      letter-spacing:.04em;color:#14110D;
+      flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;
+      min-height:44px;box-sizing:border-box;
+      font:600 11.5px/1 var(--font-mono);letter-spacing:.04em;color:#14110D;
       background:var(--amber);padding:8px 13px;border-radius:9px;white-space:nowrap;text-align:center;
       box-shadow:0 0 14px -6px rgba(255,158,64,.85);
-        }
-    .sponsor-strip .ss-cta-cn{font:700 14px/1.15 inherit;letter-spacing:.02em}
-    .sponsor-strip .ss-cta-en{font:500 11px/1 var(--font-mono);letter-spacing:.04em;opacity:.78}
+    }
         /* 上滑迷你态：赞助条保留，压成一行 */
         .topbar.scrolled .sponsor-strip{margin:7px 0 0;padding:6px 12px;border-radius:12px}
         .ss-cn-sm{display:none}
         .topbar.scrolled .sponsor-strip .ss-text{flex-direction:column;align-items:flex-start;gap:1px;overflow:visible}
-        .topbar.scrolled .sponsor-strip .ss-cn{font-size:17.5px;line-height:1.25}
-        .topbar.scrolled .sponsor-strip .ss-en{font-size:13px;line-height:1.25}
+        .topbar.scrolled .sponsor-strip .ss-cn{font-size:15px;line-height:1.25}
+        .topbar.scrolled .sponsor-strip .ss-en{font-size:11.5px;line-height:1.25}
 
         .ss-en-sm{display:none}
 
-        .topbar.scrolled .sponsor-strip .ss-cta{padding:7px 11px;border-radius:8px;letter-spacing:0;min-height:48px}
-            .topbar.scrolled .sponsor-strip .ss-cta-cn{font-size:14px}
-            .topbar.scrolled .sponsor-strip .ss-cta-en{font-size:11px}
+        .topbar.scrolled .sponsor-strip .ss-cta{padding:8px 11px;border-radius:8px;font-size:11.5px;letter-spacing:0;min-height:44px}
         .topbar.scrolled .sponsor-strip{flex:0 0 100%;opacity:1;visibility:visible}
         .sponsor-strip[hidden]{display:none!important}
         .mini{
@@ -540,154 +536,6 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
 .lock-manual a:hover{color:var(--amber)}
 #lockMsg.ok{color:var(--amber)}
 [hidden]{display:none!important}
-
-/* ── 顶部三层固定条（播放 / 搜索 / 打赏） ───────────── */
-.topbar{
-  position:static!important;z-index:auto!important;margin:0!important;max-width:none;
-  padding:14px 0 6px;border-bottom:none;background:none;
-  -webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;
-  flex-wrap:nowrap;cursor:default;
-}
-.topbar.scrolled{padding:14px 0 6px;background:none;box-shadow:none;border-bottom-color:transparent}
-.topbar.scrolled .brand,.topbar.scrolled .top-meta{display:flex}
-.topbar.scrolled .mini{display:flex}
-
-.stack{
-  position:fixed;left:0;right:0;top:0;z-index:60;max-width:880px;margin:0 auto;
-  display:flex;flex-direction:column;gap:7px;
-  padding:calc(8px + env(safe-area-inset-top)) 12px 8px;
-  background:rgba(12,10,8,.95);
-  -webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);
-  border-bottom:1px solid rgba(255,255,255,.07);
-  box-shadow:0 16px 34px -28px #000;
-}
-.layer{display:flex;align-items:center;min-width:0}
-
-/* 1 播放条 */
-.pl-bar{
-  background:#1B1813;border:1px solid var(--line);border-radius:12px;
-  padding:7px 9px;gap:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.03);
-}
-.pl-bar .mini{display:flex;flex:1;min-width:0;align-items:center;gap:8px}
-.pl-bar .mini-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;justify-content:center}
-.pl-bar .mini-line1{display:flex;align-items:center;gap:6px;min-width:0}
-.pl-bar .mini-freq{font:500 11.5px/1.2 var(--font-mono);letter-spacing:.04em;color:var(--amber);white-space:nowrap}
-.pl-bar .mini-status{font:400 9px/1 var(--font-mono);letter-spacing:.03em;gap:4px;white-space:nowrap;overflow:hidden}
-.pl-bar .mini-status .status-dot{width:5px;height:5px}
-.pl-bar .mini-name{font:600 13px/1.25 var(--font-display);letter-spacing:.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pl-bar .mini-sub{font:400 9px/1.25 var(--font-mono);color:var(--muted);letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pkeys{display:flex;gap:4px;flex:0 0 auto}
-.pkey{
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
-  width:44px;min-height:48px;padding:4px 0;box-sizing:border-box;
-  border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.03);
-  color:var(--muted);-webkit-tap-highlight-color:transparent;
-  transition:color .18s var(--ease),border-color .18s var(--ease),background .18s var(--ease);
-}
-.pkey svg{width:15px;height:15px}
-.pkey .pk-cn{font:500 9.5px/1.1 var(--font-display);letter-spacing:.02em;white-space:nowrap}
-.pkey .pk-en{font:400 7.5px/1 var(--font-mono);letter-spacing:.03em;opacity:.6;white-space:nowrap}
-.pkey:active{transform:scale(.96)}
-.pkey.active{color:var(--amber);border-color:rgba(255,158,64,.55);background:rgba(255,158,64,.12)}
-@media (max-width:372px){
-  .pkey{width:42px}
-  .pl-bar .mini-name{font-size:12.5px}
-  .pl-bar .mini-freq{font-size:11px}
-}
-
-/* 2 搜索条 */
-.sbar{
-  display:flex;align-items:center;gap:8px;width:100%;height:44px;padding:0 13px;
-  border:1px solid rgba(255,255,255,.13);border-radius:12px;background:rgba(255,255,255,.06);
-  color:var(--faint);text-align:left;
-  transition:border-color .18s var(--ease),background .18s var(--ease);
-}
-.sbar:hover,.sbar:active{border-color:rgba(255,158,64,.45);background:rgba(255,255,255,.085)}
-.sbar svg{flex:0 0 auto;color:var(--muted)}
-.sbar .sbar-ph{font:400 12.5px/1.2 var(--font-mono);letter-spacing:.02em;color:var(--faint);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-
-/* 3 打赏条 */
-.tip-layer{justify-content:flex-end}
-.tip-pill{
-  display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
-  min-height:46px;padding:5px 20px;border-radius:999px;background:var(--amber);color:#171008;
-  box-shadow:0 8px 20px -12px rgba(255,158,64,.9);white-space:nowrap;
-  transition:transform .15s var(--ease),background .18s var(--ease);
-}
-.tip-pill:active{transform:scale(.97)}
-.tip-pill .tip-cn{font:700 14px/1.1 var(--font-display);letter-spacing:.08em}
-.tip-pill .tip-en{font:500 9.5px/1 var(--font-mono);letter-spacing:.12em;opacity:.72}
-
-/* 内容避让三层固定条 */
-.app{padding-top:calc(var(--stackH,190px) + 4px);
-  padding-bottom:calc(var(--stackH,190px) + 32px + env(safe-area-inset-bottom))}
-
-/* 浮层：避开三层固定条，且盖在固定条之上便于操作 */
-.overlay{z-index:70;padding:calc(var(--stackH,190px) + 10px) 12px calc(16px + env(safe-area-inset-bottom))}
-.overlay-panel{max-height:calc(100dvh - var(--stackH,190px) - 28px);display:flex;flex-direction:column}
-.guide{max-height:none;flex:1;min-height:0}
-
-/* ── 搜索面板（按城市 / 按电台名） ───────────── */
-.search-panel{display:flex;flex-direction:column;max-height:82vh}
-.s-tabs{display:flex;gap:8px;padding:12px 16px 0}
-.s-tab{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:40px;
-  border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.03);color:var(--muted)}
-.s-tab .s-tab-cn{font:500 13px/1 var(--font-display);letter-spacing:.02em}
-.s-tab em{font:400 10px/1 var(--font-mono);font-style:normal;opacity:.6}
-.s-tab.active{color:#171008;background:var(--amber);border-color:var(--amber)}
-.s-tab.active em{opacity:.75}
-.s-chips{display:flex;flex-wrap:wrap;gap:6px;padding:12px 16px 0}
-.s-chip{font:400 11px/1 var(--font-mono);padding:6px 9px;border:1px solid var(--line);border-radius:999px;
-  color:var(--muted);background:rgba(255,255,255,.02)}
-.s-chip:hover{color:var(--amber);border-color:var(--amber-deep)}
-.s-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;
-  padding:10px 16px 6px;font:400 10.5px/1 var(--font-mono);letter-spacing:.06em;color:var(--faint)}
-.s-clear{font:500 10.5px/1 var(--font-mono);letter-spacing:.06em;color:var(--muted);
-  border:1px solid var(--line);border-radius:6px;padding:6px 9px}
-.s-clear:hover{color:var(--amber);border-color:var(--amber-deep)}
-#searchResults{overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch}
-.srow{display:flex;align-items:stretch;border-top:1px solid rgba(255,255,255,.05)}
-.srow-main{flex:1;display:flex;flex-direction:column;gap:3px;padding:10px 8px 10px 16px;text-align:left;min-width:0}
-.srow-name{font:500 13.5px/1.35 var(--font-display);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.srow-sub{font:400 10px/1.3 var(--font-mono);color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.srow.current .srow-name{color:var(--amber)}
-.srow-fav{width:52px;flex:0 0 52px;display:grid;place-items:center;color:var(--faint);
-  border-left:1px solid rgba(255,255,255,.05)}
-.srow-fav.active{color:var(--amber)}
-.s-hint{padding:30px 16px;text-align:center;font:400 12px/1.8 var(--font-mono);color:var(--faint)}
-
-/* ── 打赏页档位 ─────────────────────── */
-.tip-bilin{margin:0 0 8px;font:400 13px/1.7 var(--font-display);color:var(--text)}
-.tip-bilin.en{margin-bottom:14px;font:400 11.5px/1.65 var(--font-mono);color:var(--muted)}
-.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
-.tier{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-  padding:14px 6px;border:1px solid var(--amber-deep);border-radius:12px;background:rgba(255,158,64,.08);
-  text-decoration:none;text-align:center}
-.tier:active{background:rgba(255,158,64,.16)}
-.tier-amt{font:600 17px/1 var(--font-mono);color:var(--amber)}
-.tier-lbl{font:400 10px/1.35 var(--font-display);color:var(--muted)}
-.tier-more{grid-column:1/-1;flex-direction:row;gap:8px;border-style:dashed;background:transparent}
-.tier-more .tier-lbl{color:var(--text)}
-.tier-more em{font:400 10px/1 var(--font-mono);font-style:normal;color:var(--muted)}
-.tip-thanks{margin:4px 0 0;font:400 12.5px/1.7 var(--font-display);color:var(--text)}
-.tip-thanks .en{display:block;margin-top:2px;font:400 11px/1.6 var(--font-mono);color:var(--muted)}
-@media (max-width:360px){ .tiers{gap:6px} .tier-amt{font-size:15px} .tier-lbl{font-size:9px} }
-
-/* ── 页脚注意事项 ─────────────────────── */
-.notes{margin-top:24px;padding-top:16px;border-top:1px solid rgba(255,255,255,.09);color:var(--muted)}
-.notes-title{font:600 11px/1.4 var(--font-mono);letter-spacing:.16em;text-transform:uppercase;
-  color:var(--faint);margin:0 0 10px}
-.notes-list{list-style:none;counter-reset:notes;display:flex;flex-direction:column;gap:10px}
-.notes-list li{position:relative;padding-left:18px;font:400 12.5px/1.75 var(--font-display);color:var(--muted)}
-.notes-list li::before{counter-increment:notes;content:counter(notes) ".";position:absolute;left:0;top:0;
-  font:400 11px/1.9 var(--font-mono);color:var(--faint)}
-.notes-list li .en{display:block;margin-top:2px;font:400 11.5px/1.7 var(--font-mono);color:var(--faint)}
-.notes-list li .en b{font-weight:500;color:var(--muted)}
-.notes-list a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
-.notes-copy{margin-top:16px;padding-top:10px;border-top:1px solid rgba(255,255,255,.05);
-  font:400 11px/1.6 var(--font-mono);color:var(--faint);text-align:center;letter-spacing:.02em}
-
 </style>
 <script>
 /* 尽早捕获安装事件，供 Footer 的「一键安装」使用 */
@@ -710,54 +558,33 @@ window.addEventListener('appinstalled', function () {
     </div>
     <div class="top-meta">
       <span class="db-badge" id="dbBadge"></span>
+      <button class="search-btn" id="searchBtn" aria-haspopup="dialog">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        搜索
+      </button>
+    </div>
+      <div class="mini" id="miniBar">
+      <div class="mini-main">
+        <div class="mini-line1">
+          <span class="mini-freq" id="miniFreq">--.- MHz</span>
+          <span class="mini-status" id="miniStatus"><span class="status-dot"></span><span id="miniStatusText">待机 STANDBY</span></span>
+        </div>
+        <div class="mini-name" id="miniName">尚未选台</div>
+        <div class="mini-sub" id="miniSub">选择电台后显示国家 / 编码</div>
+      </div>
+      <button class="mini-fav" id="miniFav" aria-label="收藏当前电台" aria-pressed="false">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+      </button>
+    </div>
+    <!-- 文案待定：等选定后只改下面三行文本（ss-cn 主句 / ss-en 英文副行 / ss-cn-sm 迷你态单行），样式不用动 -->
+    <div class="sponsor-strip" id="sponsorStrip" role="button" tabindex="0" aria-label="爱心接力，打赏作者 · Pass the love on">
+      <span class="ss-text">
+            <span class="ss-cn">电台好听？打赏作者</span>
+                <span class="ss-en">Good radio? Tip the maker.</span>
+      </span>
+      <span class="ss-cta">打赏 ↗</span>
     </div>
   </header>
-
-  <!-- 顶部三层固定条：1 播放条 / 2 搜索条 / 3 打赏条 -->
-  <div class="stack" id="fixedStack">
-    <section class="layer pl-bar" aria-label="播放条 Player">
-      <div class="mini" id="miniBar">
-        <div class="mini-main">
-          <div class="mini-line1">
-            <span class="mini-freq" id="miniFreq">--.- MHz</span>
-            <span class="mini-status" id="miniStatus"><span class="status-dot"></span><span id="miniStatusText">待机 STANDBY</span></span>
-          </div>
-          <div class="mini-name" id="miniName">尚未选台</div>
-          <div class="mini-sub" id="miniSub">选择电台后显示国家 / 编码</div>
-        </div>
-      </div>
-      <div class="pkeys">
-        <button class="pkey" id="pbarPlay" type="button" aria-label="播放 / 暂停 · Play / Pause">
-          <svg id="pbarPlayIcon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6c0 .9 1 1.4 1.8.9l10.4-6.8a1.1 1.1 0 0 0 0-1.8L9.8 4.3C9 3.8 8 4.3 8 5.2z"/></svg>
-          <span class="pk-cn" id="pbarPlayCn">播放</span>
-          <span class="pk-en" id="pbarPlayEn">Play</span>
-        </button>
-        <button class="pkey" id="pbarPrev" type="button" aria-label="上一台 · Previous">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="2.4" height="14" rx="1"/><path d="M19 5.8v12.4c0 .9-1 1.4-1.8.9L9 12.7a1.1 1.1 0 0 1 0-1.8l8.2-6c.8-.5 1.8 0 1.8.9z"/></svg>
-          <span class="pk-cn">上一台</span>
-          <span class="pk-en">Prev</span>
-        </button>
-        <button class="pkey" id="pbarNext" type="button" aria-label="下一台 · Next">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="15.6" y="5" width="2.4" height="14" rx="1"/><path d="M5 5.8v12.4c0 .9 1 1.4 1.8.9l8.2-6.4a1.1 1.1 0 0 0 0-1.8l-8.2-6C6 4.4 5 4.9 5 5.8z"/></svg>
-          <span class="pk-cn">下一台</span>
-          <span class="pk-en">Next</span>
-        </button>
-        <button class="pkey" id="miniFav" type="button" aria-label="收藏当前电台 · Favorite" aria-pressed="false">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.6l2.5 5.2 5.7.7-4.2 3.9 1.1 5.6L12 16.4 6.9 19l1.1-5.6-4.2-3.9 5.7-.7z"/></svg>
-          <span class="pk-cn">收藏</span>
-          <span class="pk-en">Fav</span>
-        </button>
-      </div>
-    </section>
-
-    <section class="layer" aria-label="搜索条 Search">
-      <button class="sbar" id="searchBtn" type="button" aria-haspopup="dialog">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-        <span class="sbar-ph">搜索更多电台 / Find stations</span>
-      </button>
-    </section>
-
-  </div>
 
   <main>
     <section class="receiver" aria-label="收音机面板">
@@ -836,27 +663,16 @@ window.addEventListener('appinstalled', function () {
 
   <footer class="foot">
     内置 <span id="footCount"></span> 个精选电台 · 电台数据来自 <a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a> 开放社区库，音频流由各电台提供 · 搜索可在线检索全球 4 万余个电台
+    <p class="foot-disc">本站不存储、不转码、不代理任何音频，所有信号均来自第三方电台公开提供的地址，版权归各电台所有。若权利人认为有不妥，请通过「支持这个电台」里的联系方式告知，会及时移除相应条目。</p>
     <div class="foot-actions">
       <button class="foot-btn" id="iosGuideBtn" type="button">一键安装到桌面</button>
-      <button class="foot-btn" id="supportBtn" type="button">反馈与建议 / Feedback</button>
-    </div>
-    <div class="trial-line" id="trialLine">
-      <span id="trialText">全部免费 · 无广告 · 不用登录</span>
-    </div>
-
-    <section class="notes" aria-label="注意事项 Notes">
-      <h2 class="notes-title">注意事项 / Notes</h2>
-      <ol class="notes-list">
-        <li>本站仅聚合互联网上公开、可自由访问的电台直播流，不存储、不转码、不提供回放与下载；节目内容及版权均归各电台所有。
-          <span class="en">This site only aggregates publicly available internet radio streams. We do not store, transcode, or provide playback/download of programmes; all content and rights belong to the respective stations.</span></li>
-        <li>若权利人认为本站聚合行为侵犯其合法权益，请邮件至 <a href="mailto:jacky.shao@luxshare-ict.com">jacky.shao@luxshare-ict.com</a> 说明具体电台与链接，核实后 24 小时内移除相关条目。
-          <span class="en">If you are a rights holder and believe this aggregation infringes your rights, email <b>jacky.shao@luxshare-ict.com</b> with the station and link; we will remove it within 24 hours of verification.</span></li>
-        <li>本站不设自有节目、不做新闻采编，不提供影视剧、体育赛事等须持证播出的内容，仅为个人整理的电台导航与收听工具。</li>
-        <li>部分海外电台流可能因网络环境无法播放或中断，本站不作可用性保证。请遵守所在地区法律法规使用本站，勿用于任何商业再传播或二次分发。</li>
-        <li>本站为非经营性个人项目，未取得《信息网络传播视听节目许可证》，如相关监管要求，本站将及时调整或下线相关内容。</li>
-      </ol>
-      <p class="notes-copy">© 2026 复古收音机 RX-1978 · 个人非商业项目</p>
-    </section>
+          <button class="foot-btn" id="supportBtn" type="button">赞助 · 反馈</button>
+        </div>
+        <div class="trial-line" id="trialLine">
+              <span id="trialText">全部免费 · 无广告 · 不用登录</span>
+              <a href="#" id="tipLink" class="foot-link">随意赞助</a>
+              <a href="#" id="thanksLink" class="foot-link">鸣谢<span id="sponsorCount"></span></a>
+        </div>
   </footer>
 </div>
 
@@ -904,54 +720,66 @@ window.addEventListener('appinstalled', function () {
     </div>
   </div>
 
-<div class="overlay" id="supportModal" role="dialog" aria-modal="true" aria-label="反馈与建议 / Feedback" hidden>
+<div class="overlay" id="supportModal" role="dialog" aria-modal="true" aria-label="支持这个收音机" hidden>
   <div class="overlay-panel">
     <div class="overlay-head">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9z"/></svg>
-      <strong style="flex:1;font:500 15px/1.3 var(--font-display);letter-spacing:.02em">反馈与建议 / Feedback</strong>
-      <button class="overlay-close" id="supportClose" type="button">关闭 / Close</button>
+      <strong style="flex:1;font:500 15px/1.3 var(--font-display);letter-spacing:.02em">支持这个电台</strong>
+      <button class="overlay-close" id="supportClose" type="button">关闭</button>
     </div>
     <div class="guide">
-      <div class="tip" style="margin-top:4px">
-        <form class="sup-form" id="supportForm" name="radio-support" method="POST" data-netlify="true" netlify-honeypot="bot-field" style="margin-top:12px">
-          <input type="hidden" name="form-name" value="radio-support">
-          <p hidden><label>不要填写 <input name="bot-field"></label></p>
-          <label class="sup-label">联系方式 / Contact（邮箱或微信 · email or WeChat）
-            <input class="sup-input" type="text" name="contact" required placeholder="you@example.com">
-          </label>
-          <label class="sup-label">你想它接下来做什么 / What next?（一句话 · one line）
-            <input class="sup-input" type="text" name="want_text" placeholder="比如：加一个广东本地台分类">
-          </label>
-          <fieldset class="sup-field">
-            <legend>最想要的功能 / Most wanted</legend>
-            <label class="sup-check"><input type="checkbox" name="want" value="录音回放"> 录音回放 / Recording</label>
-            <label class="sup-check"><input type="checkbox" name="want" value="定时"> 定时开关机 / Sleep timer</label>
-            <label class="sup-check"><input type="checkbox" name="want" value="自定义电台"> 自己添加电台 / Add own station</label>
-            <label class="sup-check"><input type="checkbox" name="want" value="音质"> 更高音质 / Better audio</label>
-            <label class="sup-check"><input type="checkbox" name="want" value="小组件"> 桌面小组件 / Widget</label>
-            <label class="sup-check"><input type="checkbox" name="want" value="更多列表"> 更多主题列表 / More lists</label>
-          </fieldset>
-          <button class="sup-submit" id="supportSubmit" type="submit">提交 / Send</button>
-          <p class="sup-ok" id="supportOk" hidden>收到了，谢谢。有结果我第一时间通知你。<br>Got it, thank you. I'll let you know.</p>
-        </form>
+          <p class="guide-lead">这个收音机<b>全部功能免费、无广告、不用登录、也没有任何需要付费才能听的内容</b>。音频流由各电台官方或其公开地址提供，本站在线转播，只承担一点托管费用。</p>
+          <p class="guide-lead" style="margin-top:10px">如果它对你有点用，可以<b>随便打赏几块钱</b>——打赏是纯赠与，<b>不换取任何功能、内容或权限</b>，不给也照样全功能使用。</p>
+
+      <div class="tip">
+        <p class="tip-title">打赏支持</p>
+            <p class="tip-note">打赏走爱发电，金额随意、纯自愿，不换取任何功能。也可以在那边留言提需求。</p>
+        <a class="sup-submit" href="https://ifdian.net/a/jackyshao11" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px">去爱发电支持</a>
       </div>
+
+      <div class="tip" style="margin-top:14px">
+        <p class="tip-title">鸣谢</p>
+        <p class="tip-note" id="sponsorNote">自愿公开的朋友，默认匿名，按时间倒序。上榜与金额无关，不换任何功能。</p>
+        <div class="sponsor-list" id="sponsorList"><p class="tip-note">还没有公开的赞助记录。</p></div>
+      </div>
+
+      <form class="sup-form" id="supportForm" name="radio-support" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+        <input type="hidden" name="form-name" value="radio-support">
+        <p hidden><label>不要填写 <input name="bot-field"></label></p>
+        <label class="sup-label">联系方式（邮箱或微信号，方便通知你）
+          <input class="sup-input" type="text" name="contact" required placeholder="you@example.com">
+        </label>
+            <label class="sup-label">你想它接下来做什么（一句话就行）
+              <input class="sup-input" type="text" name="want_text" placeholder="比如：加一个广东本地台分类">
+            </label>
+        <fieldset class="sup-field">
+          <legend>最想要的功能（可多选）</legend>
+          <label class="sup-check"><input type="checkbox" name="want" value="录音回放"> 录音回放</label>
+          <label class="sup-check"><input type="checkbox" name="want" value="定时"> 定时开机 / 睡眠定时</label>
+          <label class="sup-check"><input type="checkbox" name="want" value="自定义电台"> 自己添加电台地址</label>
+          <label class="sup-check"><input type="checkbox" name="want" value="音质"> 更高音质 / 音效</label>
+          <label class="sup-check"><input type="checkbox" name="want" value="小组件"> 手机桌面小组件</label>
+          <label class="sup-check"><input type="checkbox" name="want" value="更多列表"> 更多主题电台列表</label>
+        </fieldset>
+        <button class="sup-submit" id="supportSubmit" type="submit">提交</button>
+            <p class="sup-ok" id="supportOk" hidden>收到了，谢谢。有结果我第一时间通知你。</p>
+          </form>
+    
+          <div class="tip" style="margin-top:18px">
+            <p class="tip-title">声明</p>
+            <p class="tip-note">本站不存储任何音频文件，也不转码、不代理任何音频流，只是把各广播电台官方公开发布的在线收听地址列在一起，收听时由浏览器直接连接电台服务器。所有节目内容的著作权归各电台及权利人所有。若您是权利人且不希望本站收录某个地址，请发邮件到 382183282@qq.com 说明，我会在 24 小时内移除。本站不提供任何付费收听服务。</p>
+          </div>
     </div>
   </div>
 </div>
 
-<div class="overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="搜索电台 / Find stations" hidden>
-  <div class="overlay-panel search-panel">
+<div class="overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="搜索电台" hidden>
+  <div class="overlay-panel">
     <div class="overlay-head">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-      <input id="searchInput" type="search" placeholder="输入城市或电台名…" autocomplete="off" aria-label="搜索城市或电台名">
-      <button class="overlay-close" id="searchClose" type="button">关闭 / Close</button>
+      <input id="searchInput" type="search" placeholder="搜索台名、国家、语言或类型…" autocomplete="off">
+      <button class="overlay-close" id="searchClose">关闭</button>
     </div>
-    <div class="s-tabs" role="tablist">
-      <button class="s-tab active" id="tabCity" type="button" role="tab" aria-selected="true"><span class="s-tab-cn">按城市</span><em>By city</em></button>
-      <button class="s-tab" id="tabName" type="button" role="tab" aria-selected="false"><span class="s-tab-cn">按电台名</span><em>By name</em></button>
-    </div>
-    <div class="s-chips" id="cityChips"></div>
-    <div class="s-meta"><span id="searchCount">输入关键字开始搜索</span><button class="s-clear" id="searchClear" type="button">清除 / Clear</button></div>
     <div id="searchResults"></div>
   </div>
 </div>
@@ -961,19 +789,20 @@ window.addEventListener('appinstalled', function () {
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
 <script src="./src/main.js" defer></script>
 <script>
-/* 三层固定条高度 → CSS 变量，供内容区上下避让 */
 (function(){
-  var stack = document.getElementById('fixedStack');
-  if (!stack) return;
+  var bar = document.querySelector('.topbar'), on = false;
   function sync(){
-    var h = stack.getBoundingClientRect().height;
-    if (h > 0) document.documentElement.style.setProperty('--stackH', Math.round(h) + 'px');
+    var s = window.scrollY > 10;
+    if (s !== on){ on = s; bar.classList.toggle('scrolled', s); }
   }
-  sync();
-  window.addEventListener('load', sync);
-  window.addEventListener('resize', sync);
-  window.addEventListener('orientationchange', sync);
-  if (window.ResizeObserver) { try { new ResizeObserver(sync).observe(stack); } catch (e) {} }
+  window.addEventListener('scroll', sync, {passive:true});
+  requestAnimationFrame(sync);
+  // 点迷你条（收藏按钮除外）展开回完整表头
+  bar.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('.mini-fav')) return;
+    if (e.target.closest && e.target.closest('#sponsorStrip')) return;
+    if (on) window.scrollTo({ top: 0, behavior: 'auto' });
+  });
 })();
 </script>
 </body>

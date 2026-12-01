@@ -32,8 +32,6 @@ var els = {};
  'nowName','nowSub','vu','powerBtn','powerLamp','prevBtn','nextBtn','vol','favBtn',
  'groupTabs','countryChips','stationList','searchBtn','searchOverlay','searchInput',
  'searchClose','searchResults','player','iosGuideBtn','iosGuide','iosGuideClose',
- 'pbarPlay','pbarPlayIcon','pbarPlayCn','pbarPlayEn','pbarPrev','pbarNext',
- 'tabCity','tabName','cityChips','searchClear','searchCount',
  'supportBtn','supportModal','supportClose','supportForm','supportSubmit','supportOk',
      'tipQrWrap','tipQr','tipNote',
      'lockModal','lockClose','lockQrWrap','lockQr','lockPayNote','lockDev','lockCopy',
@@ -339,7 +337,6 @@ function startAudio(audio) {
       document.body.classList.add('is-playing');
       renderListActive();
       vuKick();
-      updatePlayBtn();
 });
 els.player.addEventListener('pause', function () {
   state.playing = false;
@@ -351,7 +348,6 @@ els.player.addEventListener('pause', function () {
       els.dialWindow.classList.remove('playing');
       document.body.classList.remove('is-playing');
       renderListActive();
-      updatePlayBtn();
     });
     els.player.addEventListener('error', function () {
   if (nativeProbe) return; // 原生试播失败会走 hls 降级，别急着报错
@@ -553,7 +549,8 @@ function updateFavBtn() {
     if (mp) mp.setAttribute('fill', active ? 'currentColor' : 'none');
   }
 }
-function toggleFavOf(s) {
+function toggleFav() {
+  var s = state.current;
   if (!s) return;
   if (isFav(s.url)) {
     state.favs = state.favs.filter(function (f) { return f.url !== s.url; });
@@ -564,21 +561,6 @@ function toggleFavOf(s) {
   saveJSON('rx1978.favs', state.favs);
   updateFavBtn();
   if (state.group === '收藏') renderAll();
-}
-function toggleFav() { toggleFavOf(state.current); }
-
-/* 播放条上的播放 / 暂停键：图标与中英文标签随状态切换 */
-var ICON_PLAY = 'M8 5.2v13.6c0 .9 1 1.4 1.8.9l10.4-6.8a1.1 1.1 0 0 0 0-1.8L9.8 4.3C9 3.8 8 4.3 8 5.2z';
-var ICON_PAUSE = 'M7 4.6h3.6v14.8H7zM13.4 4.6H17v14.8h-3.6z';
-function updatePlayBtn() {
-  var on = !!state.playing;
-  if (els.pbarPlay) {
-    els.pbarPlay.classList.toggle('active', on);
-    els.pbarPlay.setAttribute('aria-pressed', on ? 'true' : 'false');
-  }
-  if (els.pbarPlayIcon) els.pbarPlayIcon.innerHTML = '<path d="' + (on ? ICON_PAUSE : ICON_PLAY) + '"/>';
-  if (els.pbarPlayCn) els.pbarPlayCn.textContent = on ? '暂停' : '播放';
-  if (els.pbarPlayEn) els.pbarPlayEn.textContent = on ? 'Pause' : 'Play';
 }
 
 /* ── 渲染：分组 / 国家 / 列表 ─────────── */
@@ -807,35 +789,32 @@ function vuDrawStatic() {
   for (var i = 0; i < n; i++) vuCtx.fillRect(i * (bw + gap), h - 6, bw, 2);
 }
 
-/* ── 搜索（按城市 / 按电台名，实时筛选本地台库） ─────── */
+/* ── 搜索 ─────────────────────────────── */
 var RB_HOSTS = ['https://de1.api.radio-browser.info', 'https://nl1.api.radio-browser.info', 'https://at1.api.radio-browser.info'];
 var searchAbort = null, searchDebounce = null;
-var sMode = 'city';
-var CITY_LIST = ['北京','上海','广州','深圳','天津','杭州','成都','武汉','西安','南京','重庆','苏州','长沙','香港','台北','东京','首尔','新加坡','伦敦','纽约'];
 
-function norm(s) {
-  return (s == null ? '' : String(s)).toLowerCase()
-    .replace(/[\s\-_/\\·・|｜,，。.、'"“”‘’()（）\[\]【】]/g, '');
+function openSearch() {
+  els.searchOverlay.hidden = false;
+  renderSearchHint('输入台名、国家、语言或类型，例如 “爵士” “NHK” “法国”…');
+  setTimeout(function () { els.searchInput.focus(); }, 30);
 }
-function escHtml(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-  });
+function closeSearch() {
+  els.searchOverlay.hidden = true;
+  els.searchInput.value = '';
+  if (searchAbort) searchAbort.abort();
+  els.searchBtn.focus();
 }
-
-function matchStation(s, q) {
-  var terms = q.split(/\s+/).filter(Boolean);
-  if (!terms.length) return false;
-  var hay = norm(s.name) + ' ' + norm(s.country) + ' ' + norm(s.cc) + ' ' + norm((s.tags || []).join(' '));
-  for (var i = 0; i < terms.length; i++) { if (hay.indexOf(norm(terms[i])) < 0) return false; }
-  return true;
+function renderSearchHint(text) {
+  els.searchResults.innerHTML = '<div class="search-hint">' + text + '</div>';
 }
 
 function localSearch(q) {
+  var ql = q.toLowerCase();
   var out = [];
-  if (!q) return out;
-  for (var i = 0; i < DB.stations.length && out.length < 80; i++) {
-    if (matchStation(DB.stations[i], q)) out.push(DB.stations[i]);
+  for (var i = 0; i < DB.stations.length && out.length < 20; i++) {
+    var s = DB.stations[i];
+    var hay = (s.name + ' ' + s.country + ' ' + (s.tags || []).join(' ')).toLowerCase();
+    if (hay.indexOf(ql) >= 0) out.push(s);
   }
   return out;
 }
@@ -845,7 +824,7 @@ function onlineSearch(q) {
   searchAbort = new AbortController();
   var signal = searchAbort.signal;
   var path = '/json/stations/search?name=' + encodeURIComponent(q) +
-    '&limit=10&hidebroken=true&order=votes&reverse=true';
+    '&limit=15&hidebroken=true&order=votes&reverse=true';
   var attempt = function (hi) {
     if (hi >= RB_HOSTS.length) return Promise.resolve([]);
     return fetch(RB_HOSTS[hi] + path, { signal: signal })
@@ -858,109 +837,39 @@ function onlineSearch(q) {
   return attempt(0);
 }
 
-function syncSearchFavs() {
-  var btns = els.searchResults ? els.searchResults.querySelectorAll('.srow-fav') : [];
-  for (var i = 0; i < btns.length; i++) {
-    var on = isFav(btns[i].getAttribute('data-url'));
-    btns[i].classList.toggle('active', on);
-    btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
-    var p = btns[i].querySelector('path');
-    if (p) p.setAttribute('fill', on ? 'currentColor' : 'none');
-  }
-}
-
-function buildSRow(s) {
-  var row = document.createElement('div');
-  row.className = 'srow' + (state.current && state.current.url === s.url ? ' current' : '');
-  var main = document.createElement('button');
-  main.type = 'button';
-  main.className = 'srow-main';
-  var n = document.createElement('span'); n.className = 'srow-name'; n.textContent = s.name;
-  var sub = document.createElement('span'); sub.className = 'srow-sub';
-  var bits = [];
-  if (s.country) bits.push(s.country);
-  if (s.tags && s.tags.length) bits.push(s.tags.slice(0, 2).join(' · '));
-  if (s.codec) bits.push(s.codec + (s.bitrate ? ' ' + s.bitrate + 'k' : ''));
-  sub.textContent = bits.join(' ｜ ') || '在线电台';
-  main.appendChild(n); main.appendChild(sub);
-  main.addEventListener('click', function () { play(s, true); closeSearch(); });
-
-  var fav = document.createElement('button');
-  fav.type = 'button';
-  fav.className = 'srow-fav';
-  fav.setAttribute('data-url', s.url);
-  fav.setAttribute('aria-label', '收藏 / Favorite: ' + s.name);
-  fav.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.6l2.5 5.2 5.7.7-4.2 3.9 1.1 5.6L12 16.4 6.9 19l1.1-5.6-4.2-3.9 5.7-.7z"/></svg>';
-  fav.addEventListener('click', function () { toggleFavOf(s); syncSearchFavs(); });
-
-  row.appendChild(main); row.appendChild(fav);
-  return row;
-}
-
 function runSearch() {
-  if (!els.searchResults) return;
   var q = els.searchInput.value.trim();
-  var box = els.searchResults;
-  box.innerHTML = '';
-  if (!q) {
-    els.searchCount.textContent = sMode === 'city' ? '点城市，或输入城市名 / Pick a city or type one' : '输入电台名 / Type a station name';
-    return;
-  }
-  var rows = localSearch(q);
-  els.searchCount.textContent = rows.length ? ('找到 ' + rows.length + ' 个 / ' + rows.length + ' found') : '没有找到 / No results';
-  if (!rows.length) {
-    box.innerHTML = '<div class="s-hint">没有找到「' + escHtml(q) + '」<br>No stations match “' + escHtml(q) + '”<br>换个关键词试试 / Try another keyword</div>';
-  } else {
-    rows.forEach(function (s) { box.appendChild(buildSRow(s)); });
+  if (!q) { renderSearchHint('输入台名、国家、语言或类型，例如 “爵士” “NHK” “法国”…'); return; }
+  var local = localSearch(q);
+  els.searchResults.innerHTML = '';
+  if (local.length) {
+    var lb = document.createElement('div');
+    lb.className = 'sec-label'; lb.textContent = '本机曲库';
+    els.searchResults.appendChild(lb);
+    local.forEach(function (s, i) { els.searchResults.appendChild(buildRow(s, i)); });
   }
   if (q.length >= 2) {
-    var more = document.createElement('button');
-    more.type = 'button';
-    more.className = 's-clear';
-    more.style.margin = '12px 16px 18px';
-    more.textContent = '在线搜索更多 / Search online';
-    more.addEventListener('click', function () {
-      more.textContent = '在线检索中… / Searching…';
-      onlineSearch(q).then(function (list) {
-        if (!list.length) { more.textContent = '在线无结果 / Nothing online'; return; }
-        more.parentNode && more.parentNode.removeChild(more);
-        list.forEach(function (r) {
-          var st = {
-            name: (r.name || '').trim() || '未命名电台',
-            url: r.url_resolved || r.url,
-            cc: r.countrycode || '', country: r.country || r.countrycode || '',
-            tags: (r.tags || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean).slice(0, 2),
-            codec: r.codec || '', bitrate: r.bitrate || 0
-          };
-          if (st.url) box.appendChild(buildSRow(st));
-        });
-        syncSearchFavs();
-      }).catch(function () { more.textContent = '在线检索失败 / Failed'; });
+    var ld = document.createElement('div');
+    ld.className = 'sec-label'; ld.textContent = '在线检索全球电台…';
+    els.searchResults.appendChild(ld);
+    onlineSearch(q).then(function (rows) {
+      ld.textContent = rows.length ? '在线结果（Radio Browser）' : '在线检索无结果';
+      rows.forEach(function (r, i) {
+        var s = {
+          name: (r.name || '').trim() || '未命名电台',
+          url: r.url_resolved || r.url,
+          cc: r.countrycode || '', country: r.country || r.countrycode || '',
+          tags: (r.tags || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean).slice(0, 2),
+          codec: r.codec || '', bitrate: r.bitrate || 0
+        };
+        if (!s.url) return;
+        els.searchResults.appendChild(buildRow(s, i));
+      });
+    }).catch(function (e) {
+      if (!e || e.name !== 'AbortError') ld.textContent = '在线检索失败（请检查网络）';
     });
-    box.appendChild(more);
   }
-  syncSearchFavs();
-}
-
-function setSearchMode(m) {
-  sMode = m;
-  if (els.tabCity) { els.tabCity.classList.toggle('active', m === 'city'); els.tabCity.setAttribute('aria-selected', m === 'city' ? 'true' : 'false'); }
-  if (els.tabName) { els.tabName.classList.toggle('active', m === 'name'); els.tabName.setAttribute('aria-selected', m === 'name' ? 'true' : 'false'); }
-  if (els.cityChips) els.cityChips.style.display = m === 'city' ? 'flex' : 'none';
-  if (els.searchInput) els.searchInput.placeholder = m === 'city' ? '输入城市，如 上海 / Shanghai' : '输入电台名，如 中国之声 / BBC';
-  runSearch();
-}
-
-function openSearch() {
-  els.searchOverlay.hidden = false;
-  setSearchMode(sMode);
-  runSearch();
-  setTimeout(function () { try { els.searchInput.focus(); } catch (e) {} }, 30);
-}
-function closeSearch() {
-  els.searchOverlay.hidden = true;
-  if (searchAbort) { try { searchAbort.abort(); } catch (e) {} }
-  try { els.searchBtn.focus(); } catch (e) {}
+  if (!local.length && q.length < 2) renderSearchHint('本机曲库中无匹配，继续输入可在线检索全球电台');
 }
 
 /* ── 事件绑定 ─────────────────────────── */
@@ -979,33 +888,6 @@ els.prevBtn.addEventListener('click', function () { stepStation(-1); });
 els.nextBtn.addEventListener('click', function () { stepStation(1); });
 els.favBtn.addEventListener('click', toggleFav);
 if (els.miniFav) els.miniFav.addEventListener('click', toggleFav);
-
-/* 播放条按键：播放/暂停、上一台、下一台 */
-if (els.pbarPlay) els.pbarPlay.addEventListener('click', function () {
-  if (state.playing) { wantPlay = false; els.player.pause(); }
-  else if (state.current) { play(state.current, true); }
-  else { var l = currentList(); if (l.length) play(l[0], true); }
-});
-if (els.pbarPrev) els.pbarPrev.addEventListener('click', function () { stepStation(-1); });
-if (els.pbarNext) els.pbarNext.addEventListener('click', function () { stepStation(1); });
-
-/* 搜索面板：模式切换 / 清除 / 城市快捷键 */
-if (els.tabCity) els.tabCity.addEventListener('click', function () { setSearchMode('city'); });
-if (els.tabName) els.tabName.addEventListener('click', function () { setSearchMode('name'); });
-if (els.searchClear) els.searchClear.addEventListener('click', function () {
-  els.searchInput.value = '';
-  runSearch();
-  try { els.searchInput.focus(); } catch (e) {}
-});
-(function buildCityChips() {
-  if (!els.cityChips) return;
-  CITY_LIST.forEach(function (c) {
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 's-chip'; b.textContent = c;
-    b.addEventListener('click', function () { els.searchInput.value = c; runSearch(); });
-    els.cityChips.appendChild(b);
-  });
-})();
 
 els.vol.value = state.volume;
 els.vol.style.setProperty('--fill', state.volume + '%');
@@ -1161,10 +1043,10 @@ function loadSponsors() {
     return r.ok ? r.json() : null;
   }).then(function (data) {
     if (!data) return;
-    /* 双语说明写在页面里，这里不改文案 */
+    if (note && data.note) note.textContent = data.note;
     var list = Array.isArray(data.sponsors) ? data.sponsors.slice() : [];
     if (!list.length) {
-      box.innerHTML = '<p class="tip-note">还没有公开的赞助记录，想做第一个可以发邮件。<br>No public supporters yet — email to be the first.</p>';
+      box.innerHTML = '<p class="tip-note">还没有公开的赞助记录，想做第一个可以发邮件。</p>';
       return;
     }
     list.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
@@ -1194,6 +1076,36 @@ function closeSupport() {
   if (els.supportModal) els.supportModal.hidden = true;
 }
 if (els.supportBtn) els.supportBtn.addEventListener('click', openSupport);
+/* 页脚「随意赞助」入口：只是打开同一个面板，不做任何弹窗提醒 */
+var tipLink = document.getElementById('tipLink');
+if (tipLink) tipLink.addEventListener('click', function (e) { e.preventDefault(); openSupport(); });
+
+// 表头下第二表头的赞助条：常驻。点开面板也照旧留着，只有真想撤下才手动改代码
+var sponsorStrip = document.getElementById('sponsorStrip');
+/* 老版本点过就隐藏，这里把残留的标记清掉，让之前点过的用户也能重新看到 */
+try { localStorage.removeItem('rx1978.sponsorstrip.done'); } catch (e) {}
+function enterSupportFromStrip() {
+  openSupport();
+}
+if (sponsorStrip) {
+  sponsorStrip.hidden = false;
+  sponsorStrip.removeAttribute('aria-hidden');
+  sponsorStrip.addEventListener('click', function (e) {
+    e.stopPropagation();
+    enterSupportFromStrip();
+  });
+  sponsorStrip.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enterSupportFromStrip(); }
+  });
+}
+/* 页脚「鸣谢」入口：直接打开面板并滚到鸣谢区，让赞助方的名字在站内可见 */
+var thanksLink = document.getElementById('thanksLink');
+if (thanksLink) thanksLink.addEventListener('click', function (e) {
+  e.preventDefault();
+  openSupport();
+  var box = document.getElementById('sponsorList');
+  if (box && box.scrollIntoView) setTimeout(function () { box.scrollIntoView({ block: 'center' }); }, 60);
+});
 if (els.supportClose) els.supportClose.addEventListener('click', closeSupport);
 if (els.supportModal) {
   els.supportModal.addEventListener('click', function (e) {
@@ -1248,19 +1160,16 @@ document.addEventListener('keydown', function (e) {
 });
 els.searchInput.addEventListener('input', function () {
   if (searchDebounce) clearTimeout(searchDebounce);
-  searchDebounce = setTimeout(runSearch, 110);
-});
-els.searchInput.addEventListener('keydown', function (e) {
-  if (e.key === 'Enter') { e.preventDefault(); if (searchDebounce) clearTimeout(searchDebounce); runSearch(); }
+  searchDebounce = setTimeout(runSearch, 320);
 });
 
 window.addEventListener('resize', function () { moveNeedle(true); vuResize(); vuDrawStatic(); });
 
     /* ── 全部免费，不做任何门禁 ──────────
        2026-12 起移除「试听 30 分钟 + 付费激活码」，收听完全免费、无需登录。
-       打赏/赞助入口暂不上线（爱发电主页待整理），页面只留「反馈与建议」。 */
+       页面上只保留无对价的打赏入口：打赏不换取任何功能或内容。 */
         var PAY = {
-          afdian: ''
+          afdian: 'https://ifdian.net/a/jackyshao11'
         };
 
 var pay = {
@@ -1619,7 +1528,6 @@ function copyText(t) {
     buildScale();
     renderGroups();
     updateFavBtn();
-    updatePlayBtn();
     vuResize();
     vuDrawStatic();
     moveNeedle(true);
