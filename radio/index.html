@@ -557,8 +557,8 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
   animation:instBubbleIn .46s cubic-bezier(.22,.9,.3,1.15) both}
 .inst-wrap::after{content:'';position:absolute;right:13px;bottom:-3px;width:10px;height:10px;border-radius:0 0 3px 0;
   transform:rotate(45deg);background:rgba(255,182,86,.6)}
-.inst-fab{display:flex;align-items:center;gap:6px;padding:0;border:0;background:none;cursor:pointer;
-  font:500 13px/1.15 var(--font-display);letter-spacing:.02em;color:#2a1a06;
+.inst-fab{display:flex;align-items:center;gap:5px;padding:0;border:0;background:none;cursor:pointer;
+  font:500 12.5px/1.15 var(--font-display);letter-spacing:0;color:#2a1a06;
   -webkit-tap-highlight-color:transparent}
 .inst-fab span{white-space:nowrap}
 .inst-fab svg{flex:0 0 auto;opacity:.8}
@@ -568,7 +568,7 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
   -webkit-tap-highlight-color:transparent}
 .inst-wrap:active{background:rgba(255,182,86,.82)}
 .inst-wrap:active::after{background:rgba(255,182,86,.82)}
-@media (max-width:360px){.inst-fab{font-size:12px}.inst-fab svg{width:12px;height:12px}}
+@media (max-width:360px){.inst-fab{font-size:11.5px}.inst-fab svg{width:12px;height:12px}}
 @keyframes instBubbleIn{from{opacity:0;transform:translateY(10px) scale(.94)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.inst-wrap{animation:instBubbleIn .3s both}}
 [hidden]{display:none!important}
@@ -719,9 +719,9 @@ window.addEventListener('appinstalled', function () {
 </div>
 
 <div class="inst-wrap" id="instWrap" hidden>
-  <button class="inst-fab" id="instFab" type="button" aria-label="将页面发送到主屏幕">
+  <button class="inst-fab" id="instFab" type="button" aria-label="将电台网页保存到主屏幕">
     <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v9"/><path d="M8.2 8.7 12 12.5l3.8-3.8"/><path d="M4.5 15.5v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3"/></svg>
-        <span>将页面发送到主屏幕</span>
+        <span>将电台网页保存到主屏幕</span>
   </button>
   <button class="inst-fab-x" id="instFabX" type="button" aria-label="不再提示" title="不再提示">✕</button>
 </div>
@@ -837,7 +837,7 @@ window.addEventListener('appinstalled', function () {
     <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=84" defer></script>
+<script src="./src/main.js?v=86" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;

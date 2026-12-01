@@ -989,7 +989,6 @@ function hideIosPointer() {
 }
 
 function openGuide() {
-  hideInstBubble(false);
   syncInstallUI();
   if (els.instWrap) els.instWrap.hidden = true;
   if (els.iosGuide) els.iosGuide.hidden = false;
