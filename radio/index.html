@@ -639,6 +639,17 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
     .row.row-add{border-bottom:1px dashed var(--line)}
     .row.row-add .row-idx{color:var(--amber);font-size:13px}
     .row.row-add .row-name{color:var(--amber)}
+    .add-where{margin:0 0 10px;font:500 12.5px/1.5 var(--font-mono);color:var(--muted)}
+    .add-where b{color:var(--amber);font-weight:600}
+    #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));
+      z-index:9998;display:flex;align-items:center;gap:12px;max-width:calc(100% - 28px);
+      background:rgba(24,21,18,.97);color:var(--text);border:1px solid rgba(255,158,64,.28);
+      border-radius:12px;padding:11px 14px;box-shadow:0 10px 34px rgba(0,0,0,.55);
+      font:500 12.5px/1.35 var(--font-display);letter-spacing:.02em}
+    #toast[hidden]{display:none}
+    #toastText{flex:1 1 auto}
+    #toastUndo{flex:0 0 auto;border:0;background:none;color:var(--amber);
+      font:600 12.5px/1 var(--font-display);letter-spacing:.04em;padding:4px 2px;cursor:pointer}
     .add-tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
     .add-tool{padding:12px;border:1px solid var(--line);border-radius:10px;background:transparent;
       color:var(--muted);font:500 12.5px/1 var(--font-display);letter-spacing:.04em;cursor:pointer}
@@ -904,7 +915,8 @@ window.addEventListener('appinstalled', function () {
       <button class="overlay-close" id="addClose" type="button">关闭</button>
     </div>
     <div class="guide">
-      <p class="guide-lead" id="addLead">把你找到的音频流地址粘进来，<b>存在这台设备上，不上传、不经过服务器</b>。清缓存或换手机就没了，记得用下面的「导出」备份。</p>
+      <p class="add-where" id="addWhere">将加入 <b>我的</b></p>
+          <p class="guide-lead" id="addLead">把你找到的音频流地址粘进来，<b>存在这台设备上，不上传、不经过服务器</b>。清缓存或换手机就没了，记得用下面的「导出」备份。</p>
       <label class="sup-label" style="margin-top:14px">电台名称
         <input class="sup-input" id="addName" type="text" placeholder="例如：东莞广播 · 音乐台（留空就用域名）" autocomplete="off">
       </label>
@@ -934,10 +946,11 @@ window.addEventListener('appinstalled', function () {
   </div>
 </div>
 
-    <audio id="player" preload="none"></audio>
+    <div id="toast" role="status" aria-live="polite" hidden><span id="toastText"></span><button type="button" id="toastUndo" hidden>撤销</button></div>
+        <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=117" defer></script>
+<script src="./src/main.js?v=118" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;

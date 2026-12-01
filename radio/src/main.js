@@ -27,6 +27,7 @@ var state = {
   playing: false,
   favs: loadJSON('rx1978.favs', []),
   custom: loadJSON('rx1978.custom', []),
+  hidden: loadJSON('rx1978.hidden', []),   // 被用户删掉的预置电台（只存地址）
   volume: loadJSON('rx1978.volume', 70)
 };
 
@@ -65,7 +66,16 @@ function currentList() {
   var list = DB.stations;
   if (state.group !== '全部') list = list.filter(function (s) { return s.grp === state.group; });
   if (state.cc) list = list.filter(function (s) { return s.cc === state.cc; });
-  return list;
+  /* 用户在这个目录里删掉的台不再出现 */
+  if (state.hidden.length) {
+    list = list.filter(function (s) { return state.hidden.indexOf(s.url) < 0; });
+  }
+  /* 用户加进这个目录的台排在最前面，一眼能看见自己加的 */
+  var own = state.custom.filter(function (s) {
+    if (state.cc) return s.cc === state.cc && (state.group === '全部' || s.grp === state.group);
+    return state.group === '全部' ? s.grp !== '我的' : s.grp === state.group;
+  });
+  return own.length ? own.concat(list) : list;
 }
 
 /* ── 刻度盘 ───────────────────────────── */
@@ -943,32 +953,32 @@ function hostName(url) {
   catch (e) { return '我的电台'; }
 }
 
-function customStation(name, url) {
+function customStation(name, url, tgt) {
+  tgt = tgt || {};
   return {
     name: String(name || '').trim().slice(0, 40) || hostName(url),
     url: url,
-    cc: 'CUSTOM',
-    country: '我的电台',
-    grp: '我的',
+    cc: tgt.cc || 'CUSTOM',
+    country: tgt.country || '我的电台',
+    grp: tgt.grp || '我的',
     tags: [/\.m3u8(\?|$)/i.test(url) ? 'HLS' : '直连流'],
     codec: '', bitrate: 0,
     custom: true
   };
 }
 
-function addCustomStation(name, rawUrl) {
+function addCustomStation(name, rawUrl, tgt) {
   var url = normUrl(rawUrl);
   if (!/^https?:\/\/[^\s/]+\.[^\s]+/i.test(url)) {
     return { ok: false, msg: '地址看着不对 —— 要 http(s) 开头的音频流链接' };
   }
   var at = -1, i;
   for (i = 0; i < state.custom.length; i++) if (state.custom[i].url === url) at = i;
-  var st = customStation(name, url);
+  var st = customStation(name, url, tgt);
   if (at >= 0) state.custom[at] = st;   // 同一地址就当改名
   else state.custom.unshift(st);
   saveCustom();
-  state.group = '我的'; state.cc = null;
-  renderAll();
+  renderAll();   /* 留在当前目录，加完原地出现，不用跳来跳去 */
   return { ok: true, station: st };
 }
 
@@ -980,12 +990,11 @@ function updateCustomStation(origUrl, name, rawUrl) {
   var at = -1, i;
   for (i = 0; i < state.custom.length; i++) if (state.custom[i].url === origUrl) at = i;
   if (at < 0) return { ok: false, msg: '这个电台已经不在列表里了' };
-  var st = customStation(name, url);
+  var st = customStation(name, url, state.custom[at]);
   state.custom[at] = st;
   /* 改成了另一个已存在的地址：把重复那条去掉，免得列表里两行一样 */
   state.custom = state.custom.filter(function (s, k) { return k === at || s.url !== url; });
   saveCustom();
-  state.group = '我的'; state.cc = null;
   renderAll();
   if (state.current && state.current.url === origUrl) {
     if (url !== origUrl) play(st, true);        /* 地址换了，重新起播 */
@@ -995,6 +1004,8 @@ function updateCustomStation(origUrl, name, rawUrl) {
 }
 
 function removeCustomStation(url) {
+  var at = -1, gone = null, i;
+  for (i = 0; i < state.custom.length; i++) if (state.custom[i].url === url) { at = i; gone = state.custom[i]; }
   state.custom = state.custom.filter(function (s) { return s.url !== url; });
   saveCustom();
   if (state.current && state.current.url === url) {
@@ -1005,11 +1016,128 @@ function removeCustomStation(url) {
   }
   if (state.group === '我的') renderAll();
   else renderListActive();
+  return { at: at, station: gone };
+}
+
+/* 删掉的预置电台只记地址，不记整条 —— 以后 stations.js 更新也能对得上 */
+var HIDDEN_KEY = 'rx1978.hidden';
+
+function saveHidden() { saveJSON(HIDDEN_KEY, state.hidden); }
+
+function hideStation(url) {
+  if (state.hidden.indexOf(url) < 0) state.hidden.push(url);
+  saveHidden();
+}
+
+function unhideStation(url) {
+  state.hidden = state.hidden.filter(function (u) { return u !== url; });
+  saveHidden();
+}
+
+function restoreHidden() {
+  var n = state.hidden.length;
+  state.hidden = [];
+  saveHidden();
+  renderAll();
+  showToast('已恢复 ' + n + ' 个电台');
+}
+
+/* ── 小提示条（带撤销）───────────────── */
+var toastTimer = null;
+function showToast(text, undoLabel, undoFn) {
+  var box = document.getElementById('toast');
+  var txt = document.getElementById('toastText');
+  var btn = document.getElementById('toastUndo');
+  if (!box || !txt || !btn) return;
+  txt.textContent = text;
+  if (undoFn) {
+    btn.hidden = false;
+    btn.textContent = undoLabel || '撤销';
+    btn.onclick = function () { box.hidden = true; if (toastTimer) clearTimeout(toastTimer); undoFn(); };
+  } else {
+    btn.hidden = true;
+    btn.onclick = null;
+  }
+  box.hidden = false;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { box.hidden = true; }, 4200);
+}
+
+/* 当前目录下「添加电台」应该进哪个分类 */
+function addTarget() {
+  if (state.group === '收藏' || state.group === '我的') {
+    return { grp: '我的', cc: 'CUSTOM', country: '我的电台', label: '我的' };
+  }
+  var c = null, i;
+  if (state.cc) {
+    for (i = 0; i < DB.countries.length; i++) if (DB.countries[i].cc === state.cc) { c = DB.countries[i]; break; }
+  }
+  var label = c ? (c.zh || state.cc) : state.group;
+  return { grp: state.group, cc: state.cc || 'CUSTOM', country: label, label: label };
+}
+
+/* 删除：收藏里删收藏，自己的台删记录，预置台只隐藏（可撤销/可恢复） */
+function deleteStation(s) {
+  if (!s) return;
+  var wasCurrent = state.current && state.current.url === s.url;
+
+  if (state.group === '收藏') {
+    var at = -1, i;
+    for (i = 0; i < state.favs.length; i++) if (state.favs[i].url === s.url) { at = i; break; }
+    if (at < 0) return;
+    var fav = state.favs[at];
+    state.favs.splice(at, 1);
+    saveJSON('rx1978.favs', state.favs);
+    renderAll();
+    showToast('已取消收藏「' + s.name + '」', '撤销', function () {
+      state.favs.splice(at, 0, fav); saveJSON('rx1978.favs', state.favs); renderAll();
+    });
+  } else if (s.custom) {
+    var r = removeCustomStation(s.url);
+    if (wasCurrent) stopAndStandby();
+    showToast('已删除「' + s.name + '」', '撤销', function () {
+      state.custom.splice(r.at, 0, r.station);
+      saveCustom(); renderAll();
+    });
+  } else {
+    hideStation(s.url);
+    renderAll();
+    showToast('已删除「' + s.name + '」', '撤销', function () { unhideStation(s.url); renderAll(); });
+  }
+  if (wasCurrent) stopAndStandby();
+}
+
+function stopAndStandby() {
+  stopStream(false);
+  state.playing = false;
+  setStatus('', '待机 STANDBY');
+  updateFavBtn();
+  renderListActive();
+}
+
+function buildRestoreRow() {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'row row-add';
+  var idx = document.createElement('span');
+  idx.className = 'row-idx'; idx.textContent = '↺';
+  var main = document.createElement('span');
+  main.className = 'row-main';
+  var nm = document.createElement('span');
+  nm.className = 'row-name'; nm.textContent = '恢复删掉的电台';
+  var tg = document.createElement('span');
+  tg.className = 'row-tags'; tg.textContent = '共 ' + state.hidden.length + ' 个 · 点一下全部恢复';
+  main.appendChild(nm); main.appendChild(tg);
+  b.appendChild(idx); b.appendChild(main);
+  b.addEventListener('click', function () { restoreHidden(); });
+  return b;
 }
 
 function exportCustom() {
   if (!state.custom.length) return { ok: false, msg: '还没有自己加的电台' };
-  var data = state.custom.map(function (s) { return { name: s.name, url: s.url }; });
+  var data = state.custom.map(function (s) {
+    return { name: s.name, url: s.url, grp: s.grp || '我的', cc: s.cc || '', country: s.country || '' };
+  });
   var json = JSON.stringify(data, null, 2);
   try {
     var blob = new Blob([json], { type: 'application/json' });
@@ -1039,7 +1167,8 @@ function importCustom(text) {
     var dup = false, i;
     for (i = 0; i < state.custom.length; i++) if (state.custom[i].url === url) dup = true;
     if (dup) return;
-    state.custom.push(customStation(it.name || it.title || '', url));
+    state.custom.push(customStation(it.name || it.title || '', url,
+      { grp: it.grp || '我的', cc: it.cc || 'CUSTOM', country: it.country || '我的电台' }));
     n++;
   });
   saveCustom();
@@ -1056,7 +1185,7 @@ function buildAddRow() {
   var main = document.createElement('span');
   main.className = 'row-main';
   var nm = document.createElement('span');
-  nm.className = 'row-name'; nm.textContent = '添加电台';
+  nm.className = 'row-name'; nm.textContent = '添加电台到「' + addTarget().label + '」';
   var tg = document.createElement('span');
   tg.className = 'row-tags'; tg.textContent = '粘贴音频流地址 · .m3u8 / .mp3 / .aac';
   main.appendChild(nm); main.appendChild(tg);
@@ -1094,11 +1223,16 @@ function initCustomUI() {
       ? '改台名或换个地址。<b>只改名字不会打断正在听的台</b>；换了地址保存后会立刻重新试播。'
       : leadDefault;
     saveBtn.textContent = edit ? '保存修改' : '保存并试听';
+    if (whereEl && !edit) whereEl.hidden = false;
     modal.setAttribute('aria-label', edit ? '编辑电台' : '添加电台');
   }
 
+  var whereEl = document.getElementById('addWhere');
+
   function open() {
     editingUrl = null;
+    state.addTarget = addTarget();
+    if (whereEl) whereEl.innerHTML = '将加入 <b>' + state.addTarget.label + '</b>';
     setMode(false);
     if (msgEl) msgEl.hidden = true;
     nameEl.value = ''; urlEl.value = '';
@@ -1111,6 +1245,7 @@ function initCustomUI() {
     if (!s) return;
     editingUrl = s.url;
     setMode(true);
+    if (whereEl) whereEl.hidden = true;
     if (msgEl) msgEl.hidden = true;
     nameEl.value = s.name || '';
     urlEl.value = s.url || '';
@@ -1131,7 +1266,7 @@ function initCustomUI() {
   saveBtn.addEventListener('click', function () {
     var editing = editingUrl;
     var r = editing ? updateCustomStation(editing, nameEl.value, urlEl.value)
-                    : addCustomStation(nameEl.value, urlEl.value);
+                    : addCustomStation(nameEl.value, urlEl.value, state.addTarget || addTarget());
     if (!r.ok) { msg(r.msg, false); return; }
     close();
     /* 新增存完直接试听（播不出来就是地址有问题）；编辑只在地址变了时重播，
@@ -1199,6 +1334,16 @@ function renderChips() {
   var countries = DB.countries.filter(function (c) {
     return state.group === '全部' || c.grp === state.group;
   });
+  /* 芯片上的数字要跟着「删掉的台」走，不然删完还写着 168 */
+  var cnt = null;
+  if (state.hidden.length) {
+    cnt = {};
+    DB.stations.forEach(function (s) {
+      if (state.hidden.indexOf(s.url) >= 0) return;
+      cnt[s.cc] = (cnt[s.cc] || 0) + 1;
+    });
+    state.custom.forEach(function (s) { if (s.cc && s.cc !== 'CUSTOM') cnt[s.cc] = (cnt[s.cc] || 0) + 1; });
+  }
   var all = document.createElement('button');
   all.className = 'chip' + (!state.cc ? ' active' : '');
   all.innerHTML = '全部地区';
@@ -1209,7 +1354,8 @@ function renderChips() {
     var b = document.createElement('button');
     b.className = 'chip' + (state.cc === c.cc ? ' active' : '');
     var name = document.createElement('span'); name.textContent = c.zh;
-    var n = document.createElement('span'); n.className = 'n'; n.textContent = c.n;
+    var n = document.createElement('span'); n.className = 'n';
+    n.textContent = cnt ? (cnt[c.cc] || 0) : c.n;
         b.appendChild(name); b.appendChild(n);
         b.addEventListener('click', function () { state.cc = c.cc; renderAll(); });
         els.countryChips.appendChild(b);
@@ -1243,7 +1389,8 @@ function renderChips() {
         ? '还没有自己加的电台 —— 点下面的「添加电台」，把音频流地址粘进来就行'
         : '该地区暂无电台';
     els.stationList.appendChild(d);
-    if (state.group === '我的') els.stationList.appendChild(buildAddRow());
+    els.stationList.appendChild(buildAddRow());
+    if (state.hidden.length) els.stationList.appendChild(buildRestoreRow());
     return;
   }
       // 分片渲染：先出 40 条，余下在浏览器空闲时追加，避免长任务卡住首屏
@@ -1256,7 +1403,8 @@ function renderChips() {
         if (i < n) schedule(step);
         else {
           renderListActive();
-          if (state.group === '我的') els.stationList.appendChild(buildAddRow());
+          els.stationList.appendChild(buildAddRow());
+          if (state.hidden.length) els.stationList.appendChild(buildRestoreRow());
         }
       }
       step();
@@ -1314,22 +1462,20 @@ function buildRow(s, i) {
   cc.textContent = s.country || '';
   side.appendChild(eq); side.appendChild(cc);
 
-  if (s.custom) {
-    var del = document.createElement('span');
-    del.className = 'row-del';
-    del.setAttribute('role', 'button');
-    del.setAttribute('tabindex', '0');
-    del.setAttribute('aria-label', '删除 ' + s.name);
-    del.textContent = '✕';
-    del.addEventListener('click', function (ev) {
-      ev.stopPropagation();
-      ev.preventDefault();
-      if (!window.confirm('删除「' + s.name + '」？')) return;
-      removeCustomStation(s.url);
-    });
-    del.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') ev.stopPropagation(); });
-    side.appendChild(del);
-  }
+  /* 每一行都能删：收藏里的取消收藏、自己的台删掉、预置台从本机隐藏（都能撤销） */
+  var del = document.createElement('span');
+  del.className = 'row-del';
+  del.setAttribute('role', 'button');
+  del.setAttribute('tabindex', '0');
+  del.setAttribute('aria-label', '删除 ' + s.name);
+  del.textContent = '✕';
+  del.addEventListener('click', function (ev) {
+    ev.stopPropagation();
+    ev.preventDefault();
+    deleteStation(s);
+  });
+  del.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') ev.stopPropagation(); });
+  side.appendChild(del);
 
   b.appendChild(idx); b.appendChild(main); b.appendChild(side);
   b.addEventListener('click', function () { play(s, true); });
@@ -1453,7 +1599,7 @@ function renderSearchHint(text) {
 function localSearch(q) {
   var ql = q.toLowerCase();
   var out = [];
-  var pool = state.custom.concat(DB.stations);
+  var pool = state.custom.concat(DB.stations.filter(function (s) { return state.hidden.indexOf(s.url) < 0; }));
   for (var i = 0; i < pool.length && out.length < 20; i++) {
     var s = pool[i];
     var hay = (s.name + ' ' + s.country + ' ' + (s.tags || []).join(' ')).toLowerCase();
