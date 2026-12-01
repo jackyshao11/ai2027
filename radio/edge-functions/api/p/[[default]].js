@@ -82,7 +82,7 @@ export default async function onRequest(context) {
       // 白名单外的分片别转（转了也是 403），原样留着
       const sh = new URL(abs).hostname;
       // 白名单外或本来就放开跨域的分片，原样留着，不绕代理
-      if (!ALLOW.test(sh) || OPEN.test(sh)) return abs;
+      if (!ALLOW.test(sh) || OPEN.test(sh)) return abs.replace(/^http:\/\//, "https://");
       return proxy(abs);
     }).join("\n");
     return withCors(new Response(out, {
