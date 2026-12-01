@@ -115,7 +115,7 @@ svg{display:block}
       animation:ssPulse 2.8s ease-in-out infinite;
       -webkit-backdrop-filter:blur(10px) saturate(140%);
       backdrop-filter:blur(10px) saturate(140%);
-      cursor:pointer;
+      cursor:pointer;text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent;
       transition:background .2s var(--ease),border-color .2s var(--ease);
     }
     @keyframes ssPulse{
@@ -609,13 +609,13 @@ window.addEventListener('appinstalled', function () {
       </div>
       <div class="mini-sub" id="miniSub">选择电台后显示国家 / 编码</div>
     </div>
-    <div class="sponsor-strip" id="sponsorStrip" role="button" tabindex="0" aria-label="服务器 + 域名一年约 500 元，打赏随意 · Server &amp; domain: ~¥500/year. Any tip is appreciated.">
+    <a class="sponsor-strip" id="sponsorStrip" href="https://ifdian.net/a/jackyshao11" target="_blank" rel="noopener noreferrer" aria-label="服务器 + 域名一年约 500 元，打赏随意，点击前往爱发电 · Server &amp; domain: ~¥500/year. Tap to tip on Afdian.">
       <span class="ss-text">
             <span class="ss-cn">服务器 + 域名一年约 500 元，打赏随意。</span>
                 <span class="ss-en">Server &amp; domain: ~¥500/year. Any tip is appreciated.</span>
       </span>
       <span class="ss-cta">打赏 ↗</span>
-    </div>
+    </a>
   </header>
 
   <main>
@@ -822,7 +822,7 @@ window.addEventListener('appinstalled', function () {
     <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=77" defer></script>
+<script src="./src/main.js?v=78" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;

@@ -1099,19 +1099,11 @@ if (tipLink) tipLink.addEventListener('click', function (e) { e.preventDefault()
 var sponsorStrip = document.getElementById('sponsorStrip');
 /* 老版本点过就隐藏，这里把残留的标记清掉，让之前点过的用户也能重新看到 */
 try { localStorage.removeItem('rx1978.sponsorstrip.done'); } catch (e) {}
-function enterSupportFromStrip() {
-  openSupport();
-}
+/* 打赏条现在是一个直达爱发电页面的链接（不需要接口，也不经过任何弹窗）。
+   面板里仍保留爱发电入口、鸣谢名单和留言表单，点页脚「赞助 · 反馈」进去。 */
 if (sponsorStrip) {
   sponsorStrip.hidden = false;
   sponsorStrip.removeAttribute('aria-hidden');
-  sponsorStrip.addEventListener('click', function (e) {
-    e.stopPropagation();
-    enterSupportFromStrip();
-  });
-  sponsorStrip.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enterSupportFromStrip(); }
-  });
 }
 /* 页脚「鸣谢」入口：直接打开面板并滚到鸣谢区，让赞助方的名字在站内可见 */
 var thanksLink = document.getElementById('thanksLink');
