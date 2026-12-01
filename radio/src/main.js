@@ -18,9 +18,11 @@ var FREQ_MIN = 87.5, FREQ_MAX = 108.0;
 var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ── 状态 ─────────────────────────────── */
+var DEFAULT_GROUP = '亚洲';
+var DEFAULT_CC = 'CN';
 var state = {
-  group: '全部',
-  cc: null,
+  group: DEFAULT_GROUP,
+  cc: DEFAULT_CC,
   current: null,      // 当前电台对象
   playing: false,
   favs: loadJSON('rx1978.favs', []),
@@ -613,7 +615,8 @@ function renderGroups() {
       refreshFade(els.countryChips);
     }
     
-    function renderChips() {
+    var chipsScrolled = false;
+function renderChips() {
   els.countryChips.innerHTML = '';
   if (state.group === '收藏') return;
   var countries = DB.countries.filter(function (c) {
@@ -634,9 +637,15 @@ function renderGroups() {
         b.addEventListener('click', function () { state.cc = c.cc; renderAll(); });
         els.countryChips.appendChild(b);
       });
-      watchFade(els.countryChips);
-      refreshFade(els.countryChips);
+    watchFade(els.countryChips);
+    refreshFade(els.countryChips);
+    // 首次渲染把默认选中的「中国」滚到中间，别让它在屏幕外
+    if (!chipsScrolled && state.cc) {
+      chipsScrolled = true;
+      var activeChip = els.countryChips.querySelector('.chip.active');
+      if (activeChip && activeChip.scrollIntoView) activeChip.scrollIntoView({ inline: 'center', block: 'nearest' });
     }
+  }
 
     function schedule(fn) {
       // 熄屏/后台时 requestIdleCallback 会被长时间冻结，分片渲染就会停在 40 条；
@@ -1681,7 +1690,7 @@ function copyText(t) {
           if (stationsLoading) return; // 已在拉，onload 会自己渲染
           stationsLoading = true;
           var s = document.createElement('script');
-          s.src = './src/stations.js';
+          s.src = './src/stations.js?v=90';
           s.async = true;
           s.onload = function () { stationsLoading = false; next(); };
           s.onerror = function () {
