@@ -447,7 +447,9 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
 #iosGuideBtn{display:inline-flex;align-items:center;gap:5px}
 #iosGuideBtn[hidden]{display:none!important}
 #iosGuideBtn svg{width:13px;height:13px;display:block}
-#iosGuide .overlay-panel{max-width:560px}
+#iosGuide .overlay-panel{max-width:560px;max-height:82vh;display:flex;flex-direction:column}
+#iosGuide .guide{flex:1 1 auto;min-height:0;max-height:none}
+.guide-foot{flex:0 0 auto;padding:12px 16px 16px;border-top:1px solid var(--line)}
     .guide-cta{display:block;width:100%;margin:0 0 12px;padding:15px 14px;border:none;border-radius:10px;
       background:var(--amber);color:#1B1206;font:500 15px/1 var(--font-display);letter-spacing:.04em;
       box-shadow:0 8px 20px rgba(240,194,75,.18)}
@@ -472,8 +474,8 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
 .guide-lead .g-zh{font:500 14px/1.55 var(--font-display);color:var(--text)}
 .guide-lead .g-en{margin-top:2px}
 .btn-en{margin-left:6px;font:500 12px/1 var(--font-display);color:rgba(42,26,6,.6)}
-.guide-done{display:block;width:100%;margin:16px 0 0;padding:13px 14px;border:1px solid var(--amber-deep);
-  border-radius:10px;background:rgba(255,182,86,.14);color:var(--amber);cursor:pointer;
+.guide-done{display:block;width:100%;margin:0;padding:13px 14px;
+  border:1px solid var(--amber-deep);border-radius:10px;background:rgba(255,182,86,.14);color:var(--amber);cursor:pointer;
   font:500 14px/1 var(--font-display);letter-spacing:.03em;-webkit-tap-highlight-color:transparent}
 .guide-done:active{background:rgba(255,182,86,.26)}
 #guideNote{margin:12px 0 0}
@@ -753,9 +755,11 @@ window.addEventListener('appinstalled', function () {
         <button class="guide-cta" id="guideInstallBtn" type="button" hidden>一键保存到主屏幕</button>
         <p class="guide-lead" id="guideLead">Safari 里三步就好</p>
         <ol class="guide-steps" id="guideSteps"></ol>
-        <p class="guide-note" id="guideNote" hidden></p>
-        <button class="guide-done" id="guideDone" type="button">知道了<span class="btn-en">Got it</span></button>
-      </div>
+            <p class="guide-note" id="guideNote" hidden></p>
+          </div>
+          <div class="guide-foot">
+            <button class="guide-done" id="guideDone" type="button">知道了<span class="btn-en">Got it</span></button>
+          </div>
     </div>
   </div>
 
@@ -826,7 +830,7 @@ window.addEventListener('appinstalled', function () {
     <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=88" defer></script>
+<script src="./src/main.js?v=89" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;

@@ -961,7 +961,7 @@ var FIG = (function () {
       '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="#F0A93C" stroke-width="2"/>';
   }
   /* 1. iPhone Safari 底栏，分享按钮高亮 */
-  var iosShare = card(104, 'Safari 底栏分享按钮',
+  var iosShare = card(118, 'Safari 底栏分享按钮',
     '<text x="12" y="21" font-size="10" fill="#8a7a5c" font-family="' + F + '">Safari 底栏</text>' +
     '<rect x="10" y="50" width="200" height="42" rx="13" fill="#FFFDF9" stroke="#E7D9C4"/>' +
     '<path d="M36 65l-6 6 6 6" fill="none" stroke="#8a7a5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
@@ -1115,7 +1115,7 @@ function openGuide() {
   if (els.instWrap) els.instWrap.hidden = true;
   if (els.iosGuide) els.iosGuide.hidden = false;
   if (els.iosGuideBtn) els.iosGuideBtn.hidden = true;
-  showIosPointer();
+  hideIosPointer();
 }
 function closeGuide() {
   if (els.iosGuide) els.iosGuide.hidden = true;
@@ -1129,6 +1129,7 @@ if (els.instWrap) {
   els.instWrap.addEventListener('click', function (e) {
     var t = e.target;
     if (t && t.closest && t.closest('#instFabX')) return;
+    if (doInstall()) return;
     openGuide();
   });
 }
