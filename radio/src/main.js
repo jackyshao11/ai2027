@@ -309,6 +309,7 @@ function attachHls(url, audio, viaProxy) {
   hls.loadSource(url);
   hls.attachMedia(audio);
   hls.on(window.Hls.Events.MANIFEST_PARSED, function () { startAudio(audio); });
+  var netFails = 0;
   hls.on(window.Hls.Events.ERROR, function (_, data) {
     if (!data || !data.fatal) return;
     var E = window.Hls.ErrorTypes;
@@ -317,6 +318,11 @@ function attachHls(url, audio, viaProxy) {
       try { hls.destroy(); } catch (e) {}
       attachHls(proxyUrl(url), audio, true);
       return;
+    }
+    // 网络层反复失败就别死循环重拉了（以前会刷出几千个请求还不报错）
+    if (data.type === E.NETWORK_ERROR) {
+      netFails++;
+      if (netFails >= 4) { streamError(); return; }
     }
     try {
       if (data.type === E.MEDIA_ERROR) hls.recoverMediaError();
