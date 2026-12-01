@@ -1135,9 +1135,14 @@ function buildRestoreRow() {
 
 function exportCustom() {
   if (!state.custom.length) return { ok: false, msg: '还没有自己加的电台' };
-  var data = state.custom.map(function (s) {
-    return { name: s.name, url: s.url, grp: s.grp || '我的', cc: s.cc || '', country: s.country || '' };
-  });
+  var data = {
+    app: 'rx1978',
+    version: 2,
+    stations: state.custom.map(function (s) {
+      return { name: s.name, url: s.url, grp: s.grp || '我的', cc: s.cc || '', country: s.country || '' };
+    }),
+    hidden: state.hidden.slice()   /* 删掉的预置台也要备份，不然换手机全回来了 */
+  };
   var json = JSON.stringify(data, null, 2);
   try {
     var blob = new Blob([json], { type: 'application/json' });
@@ -1148,7 +1153,7 @@ function exportCustom() {
     a.click();
     a.remove();
     setTimeout(function () { try { URL.revokeObjectURL(a.href); } catch (e) {} }, 4000);
-    return { ok: true, msg: '已导出 ' + data.length + ' 个电台' };
+    return { ok: true, msg: '已导出 ' + data.stations.length + ' 个电台、' + data.hidden.length + ' 条删除记录' };
   } catch (e) {
     if (copyText(json)) return { ok: true, msg: '浏览器不让下载，已复制到剪贴板' };
     return { ok: false, msg: '导出失败，换个浏览器试试' };
@@ -1156,10 +1161,15 @@ function exportCustom() {
 }
 
 function importCustom(text) {
-  var arr;
+  var arr, hid = [];
   try { arr = JSON.parse(text); } catch (e) { return { ok: false, msg: '不是合法的 JSON 文件' }; }
+  /* 老备份是纯数组；v2 是 { stations, hidden } */
+  if (arr && !Array.isArray(arr) && Array.isArray(arr.stations)) {
+    hid = Array.isArray(arr.hidden) ? arr.hidden : [];
+    arr = arr.stations;
+  }
   if (!Array.isArray(arr)) return { ok: false, msg: '格式不对，应该是电台数组' };
-  var n = 0;
+  var n = 0, h = 0;
   arr.forEach(function (it) {
     if (!it) return;
     var url = normUrl(it.url || it.stream || it.src || '');
@@ -1171,9 +1181,15 @@ function importCustom(text) {
       { grp: it.grp || '我的', cc: it.cc || 'CUSTOM', country: it.country || '我的电台' }));
     n++;
   });
+  hid.forEach(function (u) {
+    if (typeof u !== 'string' || !u) return;
+    if (state.hidden.indexOf(u) < 0) { state.hidden.push(u); h++; }
+  });
+  if (h) saveHidden();
   saveCustom();
-  if (state.group === '我的') renderAll();
-  return { ok: true, msg: n ? '导入 ' + n + ' 个电台' : '没有新的电台（可能都已在列表里）' };
+  renderAll();
+  if (!n && !h) return { ok: true, msg: '没有新内容（可能都已经在了）' };
+  return { ok: true, msg: '导入 ' + n + ' 个电台' + (h ? '、' + h + ' 条删除记录' : '') };
 }
 
 function buildAddRow() {
@@ -1491,10 +1507,20 @@ function renderListActive() {
   });
 }
 
+/* 台数徽标要跟着删掉的台走 */
+function refreshCounts() {
+  if (!DB) return;
+  var n = DB.stations.length - state.hidden.length + state.custom.length;
+  if (n < 0) n = 0;
+  if (els.dbBadge) els.dbBadge.textContent = n + ' 台 · ' + DB.countries.length + ' 个国家/地区';
+  if (els.footCount) els.footCount.textContent = n;
+}
+
 function renderAll() {
   renderGroups();
   renderChips();
   renderList();
+  refreshCounts();
   moveNeedle(true);
 }
 
@@ -1749,7 +1775,9 @@ var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 var isStandalone = (window.navigator.standalone === true) ||
   (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
-var isAndroid = /Android/i.test(navigator.userAgent);
+/* 华为鸿蒙（HarmonyOS NEXT / OpenHarmony）、部分国产浏览器的 UA 里根本没有 "Android"，
+   只认 /Android/ 会把这些机器当成桌面机，apk 按钮就不出。宁可多认几个关键字。 */
+var isAndroid = /Android|OpenHarmony|HarmonyOS|HuaweiBrowser|HeyTapBrowser/i.test(navigator.userAgent);
 
 /* 安卓 Chrome / Edge / 桌面 Chrome 会把安装事件交给我们，可真正一键安装 */
 var bip = window.__bip || null;
@@ -1921,7 +1949,9 @@ function renderGuide() {
   /* 安卓专用：网页存到桌面只是薄壳，熄屏会被系统限速；App 版有前台服务和唤醒锁。
      只在安卓显示，苹果用户看不到这个按钮。 */
   var apk = document.getElementById('guideApk');
-  if (apk) apk.hidden = !isAndroid;
+  if (apk) apk.hidden = isIOS;   /* 非 iOS 一律给 apk，UA 认不出来也能装 */
+  var apkLink = document.getElementById('guideApkLink');
+  if (apkLink) apkLink.hidden = isIOS;
 }
 window.addEventListener('rx-bip', function () { bip = window.__bip; syncInstallUI(); });
 window.addEventListener('rx-installed', function () { bip = null; syncInstallUI(); });
@@ -2583,7 +2613,7 @@ function copyText(t) {
        能直接接着播就接着播，少让人再点一下；播不出来再退回一键续播提示。
        iPhone 上一律只给提示，没手势的自动播放会被 Safari 静默拦掉。 */
     if (last && last.url && wanted === '1') {
-      var isAndroid = /Android/i.test(navigator.userAgent || '');
+      var isAndroid = /Android|OpenHarmony|HarmonyOS|HuaweiBrowser|HeyTapBrowser/i.test(navigator.userAgent || '');
       if (isAndroid) {
         setTimeout(function () {
           if (state.playing) return;
