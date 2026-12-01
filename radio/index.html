@@ -134,12 +134,14 @@ svg{display:block}
     .sponsor-strip .ss-en{font-size:11px;line-height:1.35}
     @media (max-width:380px){ .sponsor-strip .ss-cn{font-size:13.5px} .sponsor-strip .ss-en{font-size:10px} }
     .sponsor-strip .ss-cta{
-      flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;
+      flex-shrink:0;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
       min-height:44px;box-sizing:border-box;
       font:600 11.5px/1 var(--font-mono);letter-spacing:.04em;color:#14110D;
       background:var(--amber);padding:8px 13px;border-radius:9px;white-space:nowrap;text-align:center;
       box-shadow:0 0 14px -6px rgba(255,158,64,.85);
     }
+    .sponsor-strip .ss-cta-cn{font:600 11.5px/1 var(--font-mono);letter-spacing:.04em;color:#14110D}
+    .sponsor-strip .ss-cta-en{font:400 9px/1 var(--font-mono);letter-spacing:.05em;color:#14110D;opacity:.62}
         /* 上滑迷你态：赞助条保留，压成一行 */
         .topbar.scrolled .sponsor-strip{margin:7px 0 0;padding:6px 12px;border-radius:12px}
         .ss-cn-sm{display:none}
@@ -674,7 +676,7 @@ window.addEventListener('appinstalled', function () {
             <span class="ss-cn">服务器 + 域名一年约 500 元，打赏随意。</span>
                 <span class="ss-en">Server &amp; domain: ~¥500/year. Any tip is appreciated.</span>
       </span>
-      <span class="ss-cta">打赏 ↗</span>
+      <span class="ss-cta"><span class="ss-cta-cn">打赏 ↗</span><span class="ss-cta-en">Support</span></span>
     </a>
   </header>
 
@@ -816,7 +818,7 @@ window.addEventListener('appinstalled', function () {
       <div class="tip">
         <p class="tip-title">打赏支持</p>
             <p class="tip-note">打赏走爱发电，金额随意、纯自愿，不换取任何功能。也可以在那边留言提需求。</p>
-        <a class="sup-submit" href="https://ifdian.net/a/jackyshao11" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px">去爱发电支持</a>
+        <a class="sup-submit" id="tipGoModal" href="https://ifdian.net/a/jackyshao11" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px">去爱发电支持 · Support on Afdian</a>
       </div>
 
       <div class="tip" style="margin-top:14px">
@@ -863,13 +865,13 @@ window.addEventListener('appinstalled', function () {
       <button class="overlay-close" id="tipLeaveClose" type="button">关闭</button>
     </div>
     <div class="guide">
-      <p class="guide-lead">先点<b>复制链接</b>，粘贴到 Safari 或别的浏览器里打赏，这台收音机会一直响。</p>
-      <p class="guide-lead" style="margin-top:8px">直接从这儿跳走，iPhone 会把这个网页挂起，<b>声音就断了</b>。</p>
+      <p class="guide-lead">打赏在新标签页打开，<b>这一页不动、收音机继续响</b>。</p>
+      <p class="guide-lead" style="margin-top:8px">浏览器把新窗口拦掉了？点下面的按钮，或者<b>长按复制链接</b>，粘到 Safari 里打开。</p>
       <div class="tip" style="margin-top:12px">
-        <button class="sup-submit" id="tipCopy" type="button">复制赞助链接</button>
-        <p class="tip-note" id="tipCopied" style="margin-top:8px;color:var(--amber)" hidden>已复制，粘贴到浏览器打开就行</p>
         <a class="sup-submit" id="tipGo" href="https://ifdian.net/a/jackyshao11" target="_blank" rel="noopener noreferrer"
-           style="margin-top:10px;background:transparent;border:1px solid var(--line);color:var(--muted);text-align:center;text-decoration:none">仍然跳转（声音会断）</a>
+           style="display:block;text-align:center;text-decoration:none">新标签页打开 · Open in new tab</a>
+        <button class="sup-submit" id="tipCopy" type="button" style="margin-top:10px;background:transparent;border:1px solid var(--line);color:var(--muted)">复制赞助链接 · Copy link</button>
+        <p class="tip-note" id="tipCopied" style="margin-top:8px;color:var(--amber)" hidden>已复制，粘贴到浏览器打开就行</p>
       </div>
     </div>
   </div>
@@ -888,7 +890,7 @@ window.addEventListener('appinstalled', function () {
     <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=109" defer></script>
+<script src="./src/main.js?v=110" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;

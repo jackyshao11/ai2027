@@ -1548,17 +1548,24 @@ function legacyCopy(text, done) {
   try { document.execCommand('copy'); done(); } catch (e) {}
   document.body.removeChild(t);
 }
-/* 只有真在播时才拦；待机状态直接跳，不打断任何人 */
-function guardTipLink(el) {
-  if (!el) return;
-  el.addEventListener('click', function (e) {
-    if (!state.playing) return;
-    e.preventDefault();
-    openTipLeave();
-  });
+/* 打赏一律在新标签页打开：当前页不动、音频不停。
+   以前是原地跳转，声音会被掐断；window.open 被拦（部分安卓 WebView、iOS 独立 PWA）
+   才退回「复制链接 / 新标签页打开」面板，绝不原地导航。 */
+var DONATE_URL = 'https://ifdian.net/a/jackyshao11';
+function openDonateNewTab(e) {
+  if (e) e.preventDefault();
+  var w = null;
+  try { w = window.open(DONATE_URL, '_blank'); } catch (err) { w = null; }
+  if (w) {
+    /* 断掉 opener 引用，等价于 noopener，但保留「是否真的开出来了」的判断 */
+    try { w.opener = null; } catch (err) {}
+    return;
+  }
+  openTipLeave();
 }
-guardTipLink(els.sponsorStrip);
-guardTipLink(document.querySelector('#supportModal a[href^="https://ifdian.net"]'));
+[els.sponsorStrip, document.getElementById('tipGoModal')].forEach(function (el) {
+  if (el) el.addEventListener('click', openDonateNewTab);
+});
 /* 点了「仍然跳转」就正常离开，播放意图已存（rememberWant），回来有续播提示 */
 /* 页脚「鸣谢」入口：直接打开面板并滚到鸣谢区，让赞助方的名字在站内可见 */
 var thanksLink = document.getElementById('thanksLink');
