@@ -77,6 +77,8 @@ export default async function onRequest(context) {
         });
       }
       const abs = /^https?:\/\//.test(l) ? l : baseDir + l;
+      // 不在白名单的分片就别转（转了也是 403），原样保留
+      if (!ALLOW.test(new URL(abs).hostname)) return abs;
       return proxy(abs);
     }).join("\n");
     return withCors(new Response(out, {
