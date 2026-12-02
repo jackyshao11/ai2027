@@ -47,15 +47,15 @@ a{color:inherit;text-decoration:none}
 .brand .dot{width:38px;height:38px;border-radius:13px;background:linear-gradient(135deg,var(--brand),var(--pink));
       display:grid;place-items:center;color:#fff;font-size:15px;font-weight:800;letter-spacing:.02em;
       box-shadow:0 6px 14px -6px rgba(79,70,229,.55)}
-.nav a.ghost{position:relative;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--ink2);padding:9px 18px 9px 56px;border-radius:99px;
+.nav a.ghost{position:relative;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--ink2);padding:9px 18px 9px 48px;border-radius:99px;
       border:1px solid var(--line);transition:.2s;overflow:visible}
 .nav a.ghost:hover{color:var(--brand);border-color:#cfd0f5;background:#fff}
-.nav a.ghost .rx-ico{position:absolute;left:-44px;top:50%;width:74px;height:74px;display:block;border-radius:50%;
-      object-fit:cover;overflow:visible;background:#0c0b0a;
-      transform:translateY(-50%) rotate(-6deg);transform-origin:50% 50%;pointer-events:none;
-      box-shadow:0 8px 18px -6px rgba(16,19,42,.5),0 0 0 2px #fff;transition:transform .22s}
-    .nav a.ghost:hover .rx-ico{transform:translateY(-50%) rotate(-2deg) scale(1.06)}
-    @media (max-width:520px){.nav a.ghost{padding:8px 14px 8px 52px}.nav a.ghost .rx-ico{width:64px;height:64px;left:-36px;border-radius:50%}}
+.nav a.ghost .rx-ico{position:absolute;left:-40px;top:50%;width:66px;height:66px;display:block;border-radius:22%;
+      object-fit:cover;overflow:visible;pointer-events:none;
+      transform:translateY(-50%);transform-origin:50% 50%;
+      box-shadow:0 8px 18px -6px rgba(16,19,42,.45);transition:box-shadow .22s}
+    .nav a.ghost:hover .rx-ico{box-shadow:0 10px 22px -6px rgba(16,19,42,.55)}
+    @media (max-width:520px){.nav a.ghost{padding:8px 15px 8px 50px}.nav a.ghost .rx-ico{width:56px;height:56px;left:-34px;border-radius:22%}}
 
 /* hero */
 .hero{position:relative;overflow:hidden;background:#0e102a;color:#fff;padding:84px 0 96px;text-align:center}
@@ -149,7 +149,7 @@ footer a:hover{color:var(--brand)}
 <header class="nav">
   <div class="wrap">
     <div class="brand"><span class="dot">AI</span><span class="bt"><span class="en">AIGROUP</span><span class="cn">中国</span></span></div>
-    <a class="ghost" href="https://radio.aigroup2027.com/"><img class="rx-ico" src="/assets/rx-icon-108.png" srcset="/assets/rx-icon-108.png 1x, /assets/rx-icon-216.png 2x, /assets/rx-icon-432.png 3x" width="70" height="70" alt="" decoding="async">复古收音机</a>
+    <a class="ghost" href="https://radio.aigroup2027.com/" target="_blank" rel="noopener"><img class="rx-ico" src="/assets/rx-radio-144.png?v=20261202" srcset="/assets/rx-radio-144.png?v=20261202 1x, /assets/rx-radio-288.png?v=20261202 2x, /assets/rx-radio-432.png?v=20261202 3x" width="66" height="66" alt="" decoding="async">复古收音机</a>
   </div>
 </header>
 
@@ -182,7 +182,7 @@ footer a:hover{color:var(--brand)}
 <footer>
   <div class="wrap">
     <div>© 2027 AI Group · aigroup2027.com — 信息仅供参考，不构成投资建议</div>
-    <div>姊妹站：<a href="https://radio.aigroup2027.com/">复古收音机 RX-1978</a> · <a href="https://jackyshao11.github.io/ai2027/">GitHub 镜像</a></div>
+    <div>姊妹站：<a href="https://radio.aigroup2027.com/" target="_blank" rel="noopener">复古收音机 RX-1978</a> · <a href="https://jackyshao11.github.io/ai2027/">GitHub 镜像</a></div>
   </div>
 </footer>
 
