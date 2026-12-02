@@ -1,3 +1,16 @@
+# 旧链接 /fengchen/ 纠正到实际的 /fangchan/
+[[redirects]]
+  from = "/fengchen"
+  to = "/fangchan/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/fengchen/*"
+  to = "/fangchan/:splat"
+  status = 301
+  force = true
+
 # 付费解锁接口（Netlify Function + Blobs）
 [functions]
   directory = "netlify/functions"

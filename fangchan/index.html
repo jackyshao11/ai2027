@@ -93,6 +93,25 @@ a{color:var(--brand);text-decoration:none}
 .cli .nx.late{color:var(--red);font-weight:600}
 .cli .nx.today{color:var(--hot);font-weight:600}
 .cli .nx.done{color:var(--ok)}
+.cli .star{color:var(--warm);font-size:14px}
+/* 左滑/右滑 */
+.sw{position:relative;border-radius:16px;overflow:hidden;margin-bottom:10px;background:var(--card2)}
+.sw .act{position:absolute;top:0;bottom:0;display:flex;z-index:3;box-shadow:0 2px 10px rgba(0,0,0,.10);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.sw .act.l{left:0;transform:translateX(-100%)}
+.sw .act.r{right:0;transform:translateX(100%)}
+.sw .act .b{width:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;font-weight:600;font-size:12px;line-height:1.1}
+.sw .act .b i{font-style:normal;font-size:18px;line-height:1}
+.sw .act .today{background:var(--hot)}
+.sw .act .visit{background:var(--ok)}
+.sw .act .hold{background:var(--ink3)}
+.sw .act .fav{background:var(--warm)}
+.sw .act .del{background:var(--red)}
+.sw .card{position:relative;z-index:2;margin-bottom:0;touch-action:pan-y}
+.sw .card:active{background:var(--card)}
+.sw .card.hold{background:var(--card2)}
+.sw .card.hold .nm{color:var(--ink2)}
+.sw .card.hold .need,.sw .card.hold .bud,.sw .card.hold .nx{color:var(--ink3)}
+.sw .card.hold .bud b{color:var(--ink2)}
 
 /* 待跟进 */
 .fubox{margin-bottom:10px}
@@ -355,18 +374,117 @@ function renderTabs(){
   document.getElementById('fab').style.display = (tab==='clients')?'grid':'none';
 }
 function renderList(){
+  swOpen=null;
   if(tab==='clients') app.innerHTML=viewClients();
   else if(tab==='follow') app.innerHTML=viewFollow();
   else app.innerHTML=viewMe();
+  swBind();
   window.scrollTo(0,0);
+}
+
+/* ---------- 卡片滑动 ---------- */
+var swOpen=null, swMoved=false;
+var SW_ACT=76, SW_MAX_R=228, SW_MAX_L=152;
+function setSX(wrap,x,anim){
+  if(!wrap) return;
+  wrap._x=x;
+  var pl=wrap.querySelector('.act.l'), pr=wrap.querySelector('.act.r');
+  var tr=anim?'transform .22s cubic-bezier(.2,.8,.2,1)':'none';
+  if(pl){
+    var Wl=pl.offsetWidth||SW_MAX_R;
+    pl.style.transition=tr;
+    pl.style.transform='translateX('+(x>0?(x-Wl):-Wl)+'px)';
+  }
+  if(pr){
+    var Wr=pr.offsetWidth||SW_MAX_L;
+    pr.style.transition=tr;
+    pr.style.transform='translateX('+(x<0?(Wr+x):Wr)+'px)';
+  }
+}
+function swClose(wrap){ if(!wrap) return; setSX(wrap,0,true); if(swOpen===wrap) swOpen=null; }
+function swBind(){
+  var list=document.querySelector('.list');
+  if(!list||list._sw) return;
+  list._sw=true;
+  var st=null;
+  list.addEventListener('touchstart',function(e){
+    var card=e.target.closest?e.target.closest('.sw .card'):null;
+    if(!card||e.touches.length!==1) return;
+    var wrap=card.parentNode;
+    if(swOpen&&swOpen!==wrap) swClose(swOpen);
+    var al=wrap.querySelector('.act.l'), ar=wrap.querySelector('.act.r');
+    st={wrap:wrap,x:e.touches[0].clientX,y:e.touches[0].clientY,base:wrap._x||0,dx:wrap._x||0,lock:0,moved:false,
+        maxR:al?al.offsetWidth:SW_MAX_R, maxL:ar?ar.offsetWidth:SW_MAX_L};
+  },{passive:true});
+  list.addEventListener('touchmove',function(e){
+    if(!st) return;
+    var dx=e.touches[0].clientX-st.x, dy=e.touches[0].clientY-st.y;
+    if(!st.lock){
+      if(Math.abs(dx)>Math.abs(dy)+3&&Math.abs(dx)>6) st.lock=1;
+      else if(Math.abs(dy)>8){ st=null; return; }
+      else return;
+    }
+    e.preventDefault();
+    if(Math.abs(dx)>4) st.moved=true;
+    var x=st.base+dx;
+    x=Math.max(-st.maxL,Math.min(st.maxR,x));
+    st.dx=x;
+    setSX(st.wrap,x,false);
+  },{passive:false});
+  function end(){
+    if(!st) return;
+    var wrap=st.wrap, x=st.dx, moved=st.moved, mL=st.maxL, mR=st.maxR;
+    if(!st.lock&&!moved){ st=null; return; }
+    st=null; swMoved=moved;
+    if(x<-mL/2){ setSX(wrap,-mL,true); swOpen=wrap; }
+    else if(x>mR/2){ setSX(wrap,mR,true); swOpen=wrap; }
+    else { setSX(wrap,0,true); if(swOpen===wrap) swOpen=null; }
+    setTimeout(function(){ swMoved=false; },400);
+  }
+  list.addEventListener('touchend',end,{passive:true});
+  list.addEventListener('touchcancel',end,{passive:true});
+}
+function doCardAct(act,id){
+  var c=byId(id); if(!c) return;
+  if(act==='today'){
+    c.next=today(); c.hold=false; c.updated=Date.now(); save(); renderList();
+    toast('已设为今天跟进');
+    return;
+  }
+  if(act==='visit'){
+    c.followups=c.followups||[];
+    c.followups.push({id:uid(),date:today(),way:'带看',text:'已带看',result:'再跟进'});
+    if(c.level==='C') c.level='B'; else if(c.level==='B') c.level='A';
+    if(c.status==='新客'||c.status==='已放弃') c.status='带看中';
+    c.hold=false; c.updated=Date.now(); save(); renderList();
+    toast('已记带看，意向提到 '+c.level+' 类');
+    return;
+  }
+  if(act==='hold'){
+    c.next=addDays(today(),30); c.hold=true; c.updated=Date.now(); save(); renderList();
+    toast('已暂缓，30 天后再联系');
+    return;
+  }
+  if(act==='fav'){
+    c.fav=!c.fav; c.updated=Date.now(); save(); renderList();
+    toast(c.fav?'已收藏，置顶显示':'已取消收藏');
+    return;
+  }
+  if(act==='del'){
+    if(confirm('删除「'+(c.name||'未命名')+'」及其全部跟进记录？此操作不可恢复。')){
+      ST.clients=ST.clients.filter(function(x){ return x.id!==id; });
+      save(); renderTabs(); renderList(); toast('已删除');
+    }
+  }
 }
 function cardHTML(c){
   var ni=nextInfo(c);
   var dcls=ni.cls;
   var last=(c.followups||[]).slice().sort(function(a,b){ return a.date<b.date?1:-1; })[0];
-  return '<button class="card cli" data-open="'+c.id+'">'+
+  var card='<button class="card cli'+(c.hold?' hold':'')+'" data-open="'+c.id+'">'+
     '<div class="h"><span class="dot '+c.level+'"></span>'+
       '<span class="nm">'+esc(c.name||'未命名')+'</span>'+
+      (c.fav?'<span class="star">★</span>':'')+
       '<span class="ph">'+(c.phone?'尾号'+esc(c.phone.slice(-4)):'')+'</span>'+
       '<span class="badge '+statusCls(c.status)+'">'+esc(c.status)+'</span></div>'+
     '<div class="need">'+esc(needLine(c))+'</div>'+
@@ -374,10 +492,23 @@ function cardHTML(c){
     '<div class="nx '+dcls+'">'+(ni.d!==null?'<span>●</span>':'')+esc(ni.t)+
       (last?'　·　上次 '+esc(last.date.slice(5))+' '+(last.way?'('+esc(last.way)+')':''):'')+'</div>'+
   '</button>';
+  return '<div class="sw" data-sw="'+c.id+'">'+
+    '<div class="act l">'+
+      '<button class="b hold" data-act="hold" data-id="'+c.id+'"><i>⏸</i>暂缓</button>'+
+      '<button class="b visit" data-act="visit" data-id="'+c.id+'"><i>◉</i>已带看</button>'+
+      '<button class="b today" data-act="today" data-id="'+c.id+'"><i>◎</i>今日跟进</button>'+
+    '</div>'+
+    '<div class="act r">'+
+      '<button class="b fav" data-act="fav" data-id="'+c.id+'"><i>'+(c.fav?'★':'☆')+'</i>'+(c.fav?'取消收藏':'收藏')+'</button>'+
+      '<button class="b del" data-act="del" data-id="'+c.id+'"><i>✕</i>删除</button>'+
+    '</div>'+
+    card+
+  '</div>';
 }
 function sortClients(list){
   var t=today();
   return list.slice().sort(function(a,b){
+    if(!!b.fav!==!!a.fav) return b.fav?1:-1;
     var na=a.next||'9999-99-99', nb=b.next||'9999-99-99';
     var da=na<=t?0:1, db=nb<=t?0:1;
     if(da!==db) return da-db;
@@ -398,10 +529,11 @@ function viewClients(){
     if(filter==='A'||filter==='B'||filter==='C') return c.level===filter;
     if(filter==='late'){ return c.next && diff(c.next,today())<0; }
     if(filter==='today'){ return c.next===today(); }
+    if(filter==='fav'){ return !!c.fav; }
     return c.status===filter;
   });
   list=sortClients(list);
-  var chips=[['all','全部'],['A','A 热'],['B','B 温'],['C','C 冷'],['late','逾期'],['today','今日'],
+  var chips=[['all','全部'],['late','逾期'],['today','今日'],['fav','★ 收藏'],['A','A 热'],['B','B 温'],['C','C 冷'],
     ['新客','新客'],['带看中','带看中'],['已成交','已成交'],['已放弃','已放弃']];
   var body;
   if(!all.length){
@@ -803,8 +935,15 @@ document.addEventListener('click',function(e){
   var fbtn=t.closest('[data-filter]');
   if(fbtn){ filter=fbtn.getAttribute('data-filter'); renderList(); return; }
 
+  var actEl=t.closest('[data-act]');
+  if(actEl){ doCardAct(actEl.getAttribute('data-act'),actEl.getAttribute('data-id')); return; }
+
   var op=t.closest('[data-open]');
-  if(op){ var id=op.getAttribute('data-open'); go({k:'detail',id:id}); return; }
+  if(op){
+    if(swMoved) return;
+    if(swOpen){ swClose(swOpen); return; }
+    go({k:'detail',id:op.getAttribute('data-open')}); return;
+  }
 
   var dn=t.closest('[data-done]');
   if(dn){ markDone(dn.getAttribute('data-done')); return; }
