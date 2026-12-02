@@ -47,14 +47,15 @@ a{color:inherit;text-decoration:none}
 .brand .dot{width:38px;height:38px;border-radius:13px;background:linear-gradient(135deg,var(--brand),var(--pink));
       display:grid;place-items:center;color:#fff;font-size:15px;font-weight:800;letter-spacing:.02em;
       box-shadow:0 6px 14px -6px rgba(79,70,229,.55)}
-.nav a.ghost{position:relative;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--ink2);padding:9px 16px 9px 36px;border-radius:99px;
+.nav a.ghost{position:relative;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--ink2);padding:9px 16px 9px 46px;border-radius:99px;
       border:1px solid var(--line);transition:.2s;overflow:visible}
 .nav a.ghost:hover{color:var(--brand);border-color:#cfd0f5;background:#fff}
-.nav a.ghost .rx-ico{position:absolute;left:-24px;top:50%;width:52px;height:52px;display:block;overflow:visible;
-      transform:translateY(-50%) rotate(-8deg);transform-origin:50% 50%;pointer-events:none;
-      filter:drop-shadow(0 3px 5px rgba(16,19,42,.22));transition:transform .22s}
+.nav a.ghost .rx-ico{position:absolute;left:-34px;top:50%;width:58px;height:58px;display:block;border-radius:14px;
+      object-fit:cover;overflow:visible;background:#0c0b0a;
+      transform:translateY(-50%) rotate(-6deg);transform-origin:50% 50%;pointer-events:none;
+      box-shadow:0 8px 18px -6px rgba(16,19,42,.5),0 0 0 2px #fff;transition:transform .22s}
     .nav a.ghost:hover .rx-ico{transform:translateY(-50%) rotate(-2deg) scale(1.06)}
-    @media (max-width:520px){.nav a.ghost{padding:8px 13px 8px 32px}.nav a.ghost .rx-ico{width:46px;height:46px;left:-21px}}
+    @media (max-width:520px){.nav a.ghost{padding:8px 13px 8px 40px}.nav a.ghost .rx-ico{width:50px;height:50px;left:-29px;border-radius:11px}}
 
 /* hero */
 .hero{position:relative;overflow:hidden;background:#0e102a;color:#fff;padding:84px 0 96px;text-align:center}
@@ -148,7 +149,7 @@ footer a:hover{color:var(--brand)}
 <header class="nav">
   <div class="wrap">
     <div class="brand"><span class="dot">AI</span><span class="bt"><span class="en">AIGROUP</span><span class="cn">中国</span></span></div>
-    <a class="ghost" href="https://radio.aigroup2027.com/"><svg class="rx-ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3.4" y="8" width="17.2" height="10.6" rx="2.2" fill="#B4652A" stroke="#5A2E12" stroke-width="1.6"/><rect x="5.4" y="10.3" width="5.2" height="6" rx="1" fill="#3B2015"/><path d="M7.2 11.6v3.4M9.2 11.6v3.4" stroke="#F3C06A" stroke-width="1.2" stroke-linecap="round"/><circle cx="16" cy="13.3" r="2.9" fill="#F8DCA6" stroke="#5A2E12" stroke-width="1.5"/><path d="M16 13.3l1.6-1.7" stroke="#5A2E12" stroke-width="1.3" stroke-linecap="round"/></svg>复古收音机</a>
+    <a class="ghost" href="https://radio.aigroup2027.com/"><img class="rx-ico" src="/assets/rx-avatar.png" srcset="/assets/rx-avatar.png 1x, /assets/rx-avatar@2x.png 2x" width="60" height="60" alt="" decoding="async">复古收音机</a>
   </div>
 </header>
 
