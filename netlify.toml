@@ -20,7 +20,29 @@
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 
-# 后台页面永远拿最新
+    # 客户管家（/fangchan/）
+    [[headers]]
+      for = "/fangchan/"
+      [headers.values]
+        Cache-Control = "public, max-age=0, must-revalidate"
+
+    [[headers]]
+      for = "/fangchan/index.html"
+      [headers.values]
+        Cache-Control = "public, max-age=0, must-revalidate"
+
+    [[headers]]
+      for = "/fangchan/sw.js"
+      [headers.values]
+        Cache-Control = "no-cache"
+
+    [[headers]]
+      for = "/fangchan/manifest.webmanifest"
+      [headers.values]
+        Content-Type = "application/manifest+json"
+        Cache-Control = "public, max-age=600"
+
+    # 后台页面永远拿最新
 [[headers]]
   for = "/radio/admin.html"
   [headers.values]
