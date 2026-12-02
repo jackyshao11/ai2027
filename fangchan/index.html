@@ -325,6 +325,32 @@ function cloudTxt(){
   if(SYNC_STATE==='err') return '同步失败，稍后重试';
   return '已登录';
 }
+function doAuth(em,pw,isNew){
+  cloudMsg(isNew?'正在创建账号…':'正在登录…',0);
+  var p=isNew? sb.auth.signUp({email:em,password:pw}) : sb.auth.signInWithPassword({email:em,password:pw});
+  p.then(function(r){
+    if(r.error){
+      var m=r.error.message||'';
+      if(/already registered|already exists/i.test(m)){
+        cloudMsg('这个邮箱已经注册过了，正用同一组密码登录…',0);
+        return sb.auth.signInWithPassword({email:em,password:pw}).then(function(r2){
+          if(r2.error){ cloudMsg('这个邮箱已存在，但密码不对。请回想原密码，或者换个新邮箱注册。',1); return; }
+          SESSION=r2.data.session; LAST_EMAIL=em; try{ localStorage.setItem('crm_last_email',em); }catch(e){}
+          cloudMsg('已登录 '+em,0); afterLogin();
+        });
+      }
+      if(/Invalid login/i.test(m)){ cloudMsg('密码不对。勾上「显示密码」对一下大小写、结尾有没有空格；这个账号还没注册过的话，点「注册新账号」。',1); return; }
+      if(/not confirmed/i.test(m)){ cloudMsg('这个邮箱还没验证。点「注册新账号」再试，会用同一组密码直接登录。',1); return; }
+      if(/rate limit|too many/i.test(m)){ cloudMsg('试的次数太多了，等一分钟再试。',1); return; }
+      cloudMsg(m,1); return;
+    }
+    if(!r.data||!r.data.session){ cloudMsg('账号已创建，直接点「登录」。',0); return; }
+    SESSION=r.data.session;
+    LAST_EMAIL=em; try{ localStorage.setItem('crm_last_email',em); }catch(e){}
+    cloudMsg('已登录 '+em+'，正在同步…',0);
+    afterLogin();
+  }).catch(function(e){ cloudMsg('网络出错：'+(e&&e.message?e.message:'请重试'),1); });
+}
 function schedulePush(){
   if(!sb||!SESSION) return;
   clearTimeout(pushTimer);
@@ -703,13 +729,13 @@ function viewMe(){
       (SESSION
         ? '<button class="ghost" id="cloudOut" style="margin-top:0">退出登录</button>'+
           '<button class="ghost" id="cloudNow">立即同步</button>'
-        : '<input id="clEmail" type="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="邮箱" autocomplete="username" value="'+esc(LAST_EMAIL)+'" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:8px;font-size:15px">'+
+        : '<input id="clEmail" type="text" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="手机号 或 邮箱" autocomplete="username" value="'+esc(LAST_EMAIL)+'" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:8px;font-size:15px">'+
           '<input id="clPass" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="密码（至少 6 位）" autocomplete="current-password" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:8px;font-size:15px">'+
           '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:10px"><input type="checkbox" id="clShow" style="width:16px;height:16px;margin:0">显示密码（对一下有没有输错）</label>'+
           '<button class="ghost" id="cloudLogin" style="margin-top:0">登录</button>'+
           '<button class="ghost" id="cloudSignup">注册新账号</button>'+
           '<div id="cloudMsg" style="font-size:13px;line-height:1.5;margin-top:8px;color:var(--muted)"></div>')+
-      '<div class="hint">登录后数据自动存到云端（Supabase，澳洲悉尼机房），换手机登录同一个账号就能拿回数据。数据只有你自己能读，别人看不到。</div>'+
+      '<div class="hint">第一格填手机号或邮箱都行（手机号 18621841219 已绑定，密码是之前那个）。登录后数据自动存到云端，换手机登录同一个账号就能拿回数据，只有你自己能读。</div>'+
     '</div>'+
     '<div class="sec">数据备份</div>'+
     '<div class="card">'+
@@ -1157,37 +1183,23 @@ document.addEventListener('click',function(e){
   }
   if(t.id==='cloudLogin'||t.id==='cloudSignup'){
     if(!sb){ cloudMsg('云端组件没加载，检查一下网络再刷新页面',1); return; }
-    var em=(document.getElementById('clEmail')||{}).value||'';
-    var pw=(document.getElementById('clPass')||{}).value||'';
-    em=em.trim();
-    pw=pw.replace(/^\s+|\s+$/g,'');
-    if(!em||pw.length<6){ cloudMsg('请填邮箱和至少 6 位的密码',1); return; }
+    var raw=((document.getElementById('clEmail')||{}).value||'').trim();
+    var pw=((document.getElementById('clPass')||{}).value||'').replace(/^\s+|\s+$/g,'');
+    if(!raw||pw.length<6){ cloudMsg('请填手机号或邮箱，加至少 6 位的密码',1); return; }
     var isNew=(t.id==='cloudSignup');
-    cloudMsg(isNew?'正在创建/更新账号…':'正在登录…',0);
-    var p=isNew? sb.auth.signUp({email:em,password:pw}) : sb.auth.signInWithPassword({email:em,password:pw});
-    p.then(function(r){
-      if(r.error){
-        var m=r.error.message||'';
-        if(/already registered|already exists/i.test(m)){
-          cloudMsg('这个邮箱已经注册过了，正用同一组密码登录…',0);
-          return sb.auth.signInWithPassword({email:em,password:pw}).then(function(r2){
-            if(r2.error){ cloudMsg('这个邮箱已存在，但密码不对。请回想原密码，或换个新邮箱注册。',1); return; }
-            SESSION=r2.data.session; cloudMsg('已登录 '+em,0); afterLogin();
-          });
-        }
-        if(/Invalid login/i.test(m)){ cloudMsg('邮箱或密码不对。先勾「显示密码」对一下大小写、结尾有没有空格；如果这个邮箱还没注册过，就点下面的「注册新账号」（注册完会直接登录）。',1); return; }
-        if(/not confirmed/i.test(m)){ cloudMsg('这个邮箱还没验证。先点「注册 / 换密码」再试，或者换一个邮箱。',1); return; }
-        if(/rate limit|too many/i.test(m)){ cloudMsg('试的次数太多了，等一分钟再试。',1); return; }
-        cloudMsg(m,1); return;
-      }
-      if(!r.data||!r.data.session){
-        cloudMsg('账号已创建，但还需要登录一次。直接点「登录」。',0); return;
-      }
-      SESSION=r.data.session;
-      LAST_EMAIL=em; try{ localStorage.setItem('crm_last_email',em); }catch(e){}
-      cloudMsg('已登录 '+em+'，正在同步…',0);
-      afterLogin();
-    }).catch(function(e){ cloudMsg('网络出错：'+(e&&e.message?e.message:'请重试'),1); });
+    var ph=raw.replace(/[^0-9]/g,'');
+    if(raw.indexOf('@')<0 && ph.length>=7){
+      if(isNew){ cloudMsg('注册要用邮箱填一次（就这一次），注册好之后就能只用手机号登录。',1); return; }
+      cloudMsg('正在查这个手机号…',0);
+      sb.rpc('alias_lookup',{p:ph}).then(function(r){
+        if(r.error){ cloudMsg('查询出错：'+r.error.message,1); return; }
+        if(!r.data){ cloudMsg('这个手机号还没绑定账号。先用邮箱登录一次（开头填过的那个邮箱），之后就能只用手机号了。',1); return; }
+        doAuth(r.data,pw,false);
+      }).catch(function(e){ cloudMsg('网络出错：'+(e&&e.message?e.message:'请重试'),1); });
+      return;
+    }
+    if(raw.indexOf('@')<0){ cloudMsg('手机号或邮箱没填对，邮箱要带 @',1); return; }
+    doAuth(raw,pw,isNew);
     return;
   }
   if(t.id==='cloudOut'){ if(sb) sb.auth.signOut(); SESSION=null; SYNC_STATE='off'; toast('已退出，数据仍在本机'); renderList(); return; }
