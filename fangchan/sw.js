@@ -1,5 +1,5 @@
 /* 客户本 · 房产经纪 — Service Worker */
-var VERSION='fcr-v2';
+var VERSION='fcr-v3';
 var SHELL=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-180.png'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(VERSION).then(function(c){return c.addAll(SHELL);}).then(function(){return self.skipWaiting();}).catch(function(){return self.skipWaiting();}));

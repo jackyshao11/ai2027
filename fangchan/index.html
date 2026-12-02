@@ -310,6 +310,12 @@ var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI
 var sb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SB_URL,SB_KEY):null;
 var SESSION=null, SYNC_STATE='off', SYNC_AT=null, pushTimer=null, lastSnap=0, loadingCloud=false;
 
+function cloudMsg(s,bad){
+  var el=document.getElementById('cloudMsg');
+  if(!el) return;
+  el.style.color=bad?'#e06c6c':'var(--muted)';
+  el.textContent=s;
+}
 function cloudTxt(){
   if(!sb) return '云端组件未加载';
   if(!SESSION) return '未登录（只存本机）';
@@ -365,7 +371,8 @@ function afterLogin(){
       pushDoc();
     }
     if(tab==='me') renderList();
-  }).catch(function(){ SYNC_STATE='err'; if(tab==='me') renderList(); });
+    cloudMsg('云端已连上，本机 '+ST.clients.length+' 位客户已同步',0);
+  }).catch(function(){ SYNC_STATE='err'; if(tab==='me') renderList(); cloudMsg('连上账号了，但读取云端数据失败，点「立即同步」重试',1); });
 }
 function cloudInit(){
   if(!sb) return;
@@ -695,10 +702,12 @@ function viewMe(){
       (SESSION
         ? '<button class="ghost" id="cloudOut" style="margin-top:0">退出登录</button>'+
           '<button class="ghost" id="cloudNow">立即同步</button>'
-        : '<input id="clEmail" type="email" placeholder="邮箱" autocomplete="username" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:8px;font-size:15px">'+
-          '<input id="clPass" type="password" placeholder="密码（至少 6 位）" autocomplete="current-password" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:8px;font-size:15px">'+
+        : '<input id="clEmail" type="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="邮箱" autocomplete="username" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:8px;font-size:15px">'+
+          '<input id="clPass" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="密码（至少 6 位）" autocomplete="current-password" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:8px;font-size:15px">'+
+          '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:10px"><input type="checkbox" id="clShow" style="width:16px;height:16px;margin:0">显示密码（对一下有没有输错）</label>'+
           '<button class="ghost" id="cloudLogin" style="margin-top:0">登录</button>'+
-          '<button class="ghost" id="cloudSignup">注册新账号</button>')+
+          '<button class="ghost" id="cloudSignup">注册新账号</button>'+
+          '<div id="cloudMsg" style="font-size:13px;line-height:1.5;margin-top:8px;color:var(--muted)"></div>')+
       '<div class="hint">登录后数据自动存到云端（Supabase，澳洲悉尼机房），换手机登录同一个账号就能拿回数据。数据只有你自己能读，别人看不到。</div>'+
     '</div>'+
     '<div class="sec">数据备份</div>'+
@@ -1140,21 +1149,43 @@ document.addEventListener('click',function(e){
     save(); go({k:'detail',id:nid}); toast('需求已保存');
     return;
   }
+  if(t.id==='clShow'){
+    var pf=document.getElementById('clPass');
+    if(pf) pf.type=t.checked?'text':'password';
+    return;
+  }
   if(t.id==='cloudLogin'||t.id==='cloudSignup'){
-    if(!sb){ toast('云端组件没加载，检查网络'); return; }
+    if(!sb){ cloudMsg('云端组件没加载，检查一下网络再刷新页面',1); return; }
     var em=(document.getElementById('clEmail')||{}).value||'';
     var pw=(document.getElementById('clPass')||{}).value||'';
     em=em.trim();
-    if(!em||pw.length<6){ toast('请填邮箱和至少 6 位密码'); return; }
+    pw=pw.replace(/^\s+|\s+$/g,'');
+    if(!em||pw.length<6){ cloudMsg('请填邮箱和至少 6 位的密码',1); return; }
     var isNew=(t.id==='cloudSignup');
+    cloudMsg(isNew?'正在创建/更新账号…':'正在登录…',0);
     var p=isNew? sb.auth.signUp({email:em,password:pw}) : sb.auth.signInWithPassword({email:em,password:pw});
     p.then(function(r){
-      if(r.error){ toast(r.error.message.indexOf('Invalid login')>=0?'邮箱或密码不对':r.error.message); return; }
-      if(isNew&&!r.data.session){ toast('注册成功，请点登录'); return; }
+      if(r.error){
+        var m=r.error.message||'';
+        if(/already registered|already exists/i.test(m)){
+          cloudMsg('这个邮箱已经注册过了，正用同一组密码登录…',0);
+          return sb.auth.signInWithPassword({email:em,password:pw}).then(function(r2){
+            if(r2.error){ cloudMsg('这个邮箱已存在，但密码不对。请回想原密码，或换个新邮箱注册。',1); return; }
+            SESSION=r2.data.session; cloudMsg('已登录 '+em,0); afterLogin();
+          });
+        }
+        if(/Invalid login/i.test(m)){ cloudMsg('邮箱或密码不对。勾上「显示密码」对一下，注意大小写和结尾有没有空格。',1); return; }
+        if(/not confirmed/i.test(m)){ cloudMsg('这个邮箱还没验证。先点「注册 / 换密码」再试，或者换一个邮箱。',1); return; }
+        if(/rate limit|too many/i.test(m)){ cloudMsg('试的次数太多了，等一分钟再试。',1); return; }
+        cloudMsg(m,1); return;
+      }
+      if(!r.data||!r.data.session){
+        cloudMsg('账号已创建，但还需要登录一次。直接点「登录」。',0); return;
+      }
       SESSION=r.data.session;
-      toast(isNew?'账号已创建':'已登录');
+      cloudMsg('已登录 '+em+'，正在同步…',0);
       afterLogin();
-    });
+    }).catch(function(e){ cloudMsg('网络出错：'+(e&&e.message?e.message:'请重试'),1); });
     return;
   }
   if(t.id==='cloudOut'){ if(sb) sb.auth.signOut(); SESSION=null; SYNC_STATE='off'; toast('已退出，数据仍在本机'); renderList(); return; }
