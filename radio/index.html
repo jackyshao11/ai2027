@@ -582,7 +582,8 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
 #lockMsg.ok{color:var(--amber)}
     /* 左下角透明分享浮球 */
     .share-fab{position:fixed;z-index:61;left:12px;bottom:calc(16px + env(safe-area-inset-bottom));
-      width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;
+      width:auto;min-width:54px;height:40px;border-radius:999px;display:grid;place-items:center;padding:0 13px;
+      font:500 13px/1 var(--font-display);letter-spacing:.12em;text-indent:.12em;
       cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
       background:rgba(246,243,236,.07);border:1px solid rgba(246,243,236,.18);
       color:rgba(246,243,236,.62);
@@ -836,7 +837,7 @@ window.addEventListener('appinstalled', function () {
 </div>
 
 <button class="share-fab" id="shareFab" type="button" aria-label="分享这个电台">
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15.5V3.6"/><path d="M7.6 8L12 3.6 16.4 8"/><path d="M5.6 12.4v6.2c0 .9.7 1.6 1.6 1.6h9.6c.9 0 1.6-.7 1.6-1.6v-6.2"/></svg>
+分享
 </button>
 
 <div class="inst-wrap" id="instWrap" hidden role="button" tabindex="0" aria-label="将电台网页保存到手机主屏幕">
@@ -989,7 +990,7 @@ window.addEventListener('appinstalled', function () {
         <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=123" defer></script>
+<script src="./src/main.js?v=124" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;
