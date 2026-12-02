@@ -38,22 +38,23 @@ a{color:inherit;text-decoration:none}
 .nav.scrolled{background:rgba(255,255,255,.96);border-bottom-color:#dcdcf3;
   box-shadow:0 12px 30px -16px rgba(16,19,42,.4)}
 .nav.scrolled .brand .dot{box-shadow:0 0 0 4px rgba(79,70,229,.13)}
-.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:62px}
-.brand{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:800;
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:76px}
+.brand{display:flex;align-items:center;gap:11px;font-size:18px;font-weight:800;
   font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;letter-spacing:0}
 .brand .bt{display:flex;align-items:baseline;gap:6px;line-height:1}
-.brand .bt .en{font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:15px}
-.brand .bt .cn{font-weight:800;font-size:15px;letter-spacing:.04em;color:var(--ink)}
-.brand .dot{width:26px;height:26px;border-radius:9px;background:linear-gradient(135deg,var(--brand),var(--pink));
-  display:grid;place-items:center;color:#fff;font-size:12px;font-weight:800}
-.nav a.ghost{position:relative;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink2);padding:7px 13px 7px 24px;border-radius:99px;
+.brand .bt .en{font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:17px}
+.brand .bt .cn{font-weight:800;font-size:17px;letter-spacing:.04em;color:var(--ink)}
+.brand .dot{width:38px;height:38px;border-radius:13px;background:linear-gradient(135deg,var(--brand),var(--pink));
+      display:grid;place-items:center;color:#fff;font-size:15px;font-weight:800;letter-spacing:.02em;
+      box-shadow:0 6px 14px -6px rgba(79,70,229,.55)}
+.nav a.ghost{position:relative;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--ink2);padding:9px 16px 9px 32px;border-radius:99px;
       border:1px solid var(--line);transition:.2s;overflow:visible}
 .nav a.ghost:hover{color:var(--brand);border-color:#cfd0f5;background:#fff}
-.nav a.ghost .rx-ico{position:absolute;left:-17px;top:50%;width:36px;height:36px;display:block;overflow:visible;
+.nav a.ghost .rx-ico{position:absolute;left:-24px;top:50%;width:52px;height:52px;display:block;overflow:visible;
       transform:translateY(-50%) rotate(-8deg);transform-origin:50% 50%;pointer-events:none;
       filter:drop-shadow(0 3px 5px rgba(16,19,42,.22));transition:transform .22s}
     .nav a.ghost:hover .rx-ico{transform:translateY(-50%) rotate(-2deg) scale(1.06)}
-    @media (max-width:520px){.nav a.ghost{padding-left:22px}.nav a.ghost .rx-ico{width:32px;height:32px;left:-15px}}
+    @media (max-width:520px){.nav a.ghost{padding:8px 13px 8px 27px}.nav a.ghost .rx-ico{width:44px;height:44px;left:-20px}}
 
 /* hero */
 .hero{position:relative;overflow:hidden;background:#0e102a;color:#fff;padding:84px 0 96px;text-align:center}
@@ -90,7 +91,7 @@ h1 .grad{background:linear-gradient(100deg,#8b8bff,#f0a6ff 45%,#7fdfff);-webkit-
 .stat b{color:#fff;font-weight:700;font-size:15px;margin-right:5px}
 
 /* filters */
-.filters{position:sticky;top:62px;z-index:50;background:rgba(247,248,252,.97);
+.filters{position:sticky;top:76px;z-index:50;background:rgba(247,248,252,.97);
   backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   border-bottom:1px solid var(--line);padding:14px 0}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
@@ -133,10 +134,12 @@ footer a:hover{color:var(--brand)}
 @media (max-width:640px){
   .hero{padding:62px 0 70px}
   .grid{grid-template-columns:1fr;gap:12px}
-  .nav .wrap{height:54px}
-  .brand{font-size:15px}
-  .nav a.ghost{font-size:12px;padding:6px 11px}
-  .filters{top:54px;padding:11px 0}
+  .nav .wrap{height:64px}
+      .brand{font-size:16px;gap:9px}
+      .brand .dot{width:32px;height:32px;border-radius:11px;font-size:13px}
+      .brand .bt .en,.brand .bt .cn{font-size:15px}
+      .nav a.ghost{font-size:13px;padding:8px 13px 8px 27px}
+      .filters{top:64px;padding:11px 0}
 }
 </style>
 </head>
