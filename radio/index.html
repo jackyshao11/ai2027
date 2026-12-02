@@ -580,6 +580,16 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
 .lock-manual a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 .lock-manual a:hover{color:var(--amber)}
 #lockMsg.ok{color:var(--amber)}
+    /* 左下角透明分享浮球 */
+    .share-fab{position:fixed;z-index:61;left:12px;bottom:calc(16px + env(safe-area-inset-bottom));
+      width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;
+      cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+      background:rgba(246,243,236,.07);border:1px solid rgba(246,243,236,.18);
+      color:rgba(246,243,236,.62);
+      -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+      box-shadow:0 8px 22px rgba(0,0,0,.16);
+      transition:transform .16s ease,background .16s ease,color .16s ease}
+    .share-fab:active{transform:scale(.93);background:rgba(246,243,236,.16);color:#F6F3EC}
 /* 右下角安装浮球：半透明消息气泡造型 */
 .inst-wrap{position:fixed;z-index:62;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));
   display:flex;align-items:center;gap:1px;padding:9px 5px 9px 12px;min-height:38px;cursor:pointer;
@@ -712,10 +722,10 @@ window.addEventListener('appinstalled', function () {
         <span class="mini-name" id="miniName">尚未选台</span>
         <div class="mini-ctl">
           <button class="mini-btn mini-fav" id="miniFav" aria-label="收藏当前电台" aria-pressed="false">
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6l2.5 5.2 5.7.7-4.2 3.9 1.1 5.6L12 16.4 6.9 19l1.1-5.6-4.2-3.9 5.7-.7z"/></svg>
           </button>
-          <button class="mini-btn mini-share" id="miniShare" aria-label="分享这个电台">
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5V3.6"/><path d="M7.6 8L12 3.6 16.4 8"/><path d="M5.6 12.4v6.2c0 .9.7 1.6 1.6 1.6h9.6c.9 0 1.6-.7 1.6-1.6v-6.2"/></svg>
+          <button class="mini-btn mini-next" id="miniNext" aria-label="下一台">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><rect x="15.6" y="5" width="2.4" height="14" rx="1"/><path d="M5 5.8v12.4c0 .9 1 1.4 1.8.9l8.2-6.4a1.1 1.1 0 0 0 0-1.8l-8.2-6C6 4.4 5 4.9 5 5.8z"/></svg>
           </button>
           <button class="mini-btn mini-play" id="miniPlay" aria-label="播放" aria-pressed="false">
             <svg class="i-play" width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6c0 .9 1 1.5 1.8 1l11-6.8a1.2 1.2 0 0 0 0-2l-11-6.8c-.8-.5-1.8.1-1.8 1z"/></svg>
@@ -777,12 +787,6 @@ window.addEventListener('appinstalled', function () {
                 <span class="ctl-label">收藏</span>
               </div>
               <div class="ctl">
-                <button class="ctl-btn share" id="shareBtn" aria-label="分享这个电台">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5V3.6"/><path d="M7.6 8L12 3.6 16.4 8"/><path d="M5.6 12.4v6.2c0 .9.7 1.6 1.6 1.6h9.6c.9 0 1.6-.7 1.6-1.6v-6.2"/></svg>
-                </button>
-                <span class="ctl-label">分享</span>
-              </div>
-              <div class="ctl">
                 <button class="ctl-btn power" id="powerBtn" aria-label="电源开关">
                   <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>
                 </button>
@@ -830,6 +834,10 @@ window.addEventListener('appinstalled', function () {
         </div>
   </footer>
 </div>
+
+<button class="share-fab" id="shareFab" type="button" aria-label="分享这个电台">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15.5V3.6"/><path d="M7.6 8L12 3.6 16.4 8"/><path d="M5.6 12.4v6.2c0 .9.7 1.6 1.6 1.6h9.6c.9 0 1.6-.7 1.6-1.6v-6.2"/></svg>
+</button>
 
 <div class="inst-wrap" id="instWrap" hidden role="button" tabindex="0" aria-label="将电台网页保存到手机主屏幕">
   <button class="inst-fab" id="instFab" type="button" aria-label="将电台网页保存到手机主屏幕">
@@ -981,7 +989,7 @@ window.addEventListener('appinstalled', function () {
         <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=121" defer></script>
+<script src="./src/main.js?v=122" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;

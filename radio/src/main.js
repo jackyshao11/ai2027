@@ -33,7 +33,7 @@ var state = {
 
 var els = {};
 ['dbBadge','footCount','dialWindow','dialScale','needle','freqReadout','statusLine','statusText',
- 'nowName','nowSub','vu','powerBtn','powerLamp','prevBtn','nextBtn','vol','favBtn','shareBtn','miniShare',
+ 'nowName','nowSub','vu','powerBtn','powerLamp','prevBtn','nextBtn','vol','favBtn','shareFab',
  'groupTabs','countryChips','stationList','searchBtn','searchOverlay','searchInput',
  'searchClose','searchResults','player','iosGuideBtn','iosGuide','iosGuideClose','instWrap','instFab','instFabX',
  'supportBtn','supportModal','supportClose','supportForm','supportSubmit','supportOk',
@@ -41,7 +41,7 @@ var els = {};
      'lockModal','lockClose','lockQrWrap','lockQr','lockPayNote','lockDev','lockCopy',
      'lockInput','lockApply','lockMsg','trialText','trialBar','lockAfdian','lockPlan','trialLine',
      'lockClaim','lockManualToggle','lockManualRow','lockAfdianYear','lockPricePerm','lockPriceYear',
- 'miniName','miniFreq','miniSub','miniFav','miniPlay','miniStatus','miniStatusText',
+ 'miniName','miniFreq','miniSub','miniFav','miniPlay','miniNext','miniStatus','miniStatusText',
  'sponsorStrip','tipLeave','tipLeaveClose','tipCopy','tipGo','tipCopied'].forEach(function (id) {
   els[id] = document.getElementById(id);
 });
@@ -1961,8 +1961,8 @@ if (els.miniPlay) els.miniPlay.addEventListener('click', togglePlay);
 els.prevBtn.addEventListener('click', function () { stepStation(-1); });
 els.nextBtn.addEventListener('click', function () { stepStation(1); });
 els.favBtn.addEventListener('click', toggleFav);
-if (els.shareBtn) els.shareBtn.addEventListener('click', shareNow);
-if (els.miniShare) els.miniShare.addEventListener('click', shareNow);
+if (els.shareFab) els.shareFab.addEventListener('click', shareNow);
+if (els.miniNext) els.miniNext.addEventListener('click', function () { stepStation(1); });
 if (els.miniFav) els.miniFav.addEventListener('click', toggleFav);
 
 els.vol.value = state.volume;
