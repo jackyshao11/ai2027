@@ -309,7 +309,7 @@ var SB_URL='https://hdyhhluifjdlhnbuihcg.supabase.co';
 var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhkeWhobHVpZmpkbGhuYnVpaGNnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMzQ4MzcsImV4cCI6MjExMTgxMDgzN30.We7gVgzJ7nnfUJwGAubVf8A1Qa8tlW9RgLDJdSJW-YA';
 var sb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SB_URL,SB_KEY):null;
 var SESSION=null, SYNC_STATE='off', SYNC_AT=null, pushTimer=null, lastSnap=0, loadingCloud=false;
-var LAST_EMAIL=(function(){ try{ return localStorage.getItem('crm_last_email')||''; }catch(e){ return ''; } })();
+var LAST_EMAIL=(function(){ try{ return localStorage.getItem('crm_last_phone')||localStorage.getItem('crm_last_email')||''; }catch(e){ return ''; } })();
 
 function cloudMsg(s,bad){
   var el=document.getElementById('cloudMsg');
@@ -325,7 +325,12 @@ function cloudTxt(){
   if(SYNC_STATE==='err') return '同步失败，稍后重试';
   return '已登录';
 }
-function doAuth(em,pw,isNew){
+function bindPhone(ph,em){
+  if(!sb||!ph) return;
+  try{ localStorage.setItem('crm_last_phone',ph); }catch(e){}
+  sb.rpc('alias_bind',{p_phone:ph,p_email:em}).then(function(){}).catch(function(){});
+}
+function doAuth(em,pw,isNew,phone){
   cloudMsg(isNew?'正在创建账号…':'正在登录…',0);
   var p=isNew? sb.auth.signUp({email:em,password:pw}) : sb.auth.signInWithPassword({email:em,password:pw});
   p.then(function(r){
@@ -336,7 +341,8 @@ function doAuth(em,pw,isNew){
         return sb.auth.signInWithPassword({email:em,password:pw}).then(function(r2){
           if(r2.error){ cloudMsg('这个邮箱已存在，但密码不对。请回想原密码，或者换个新邮箱注册。',1); return; }
           SESSION=r2.data.session; LAST_EMAIL=em; try{ localStorage.setItem('crm_last_email',em); }catch(e){}
-          cloudMsg('已登录 '+em,0); afterLogin();
+          if(phone) bindPhone(phone,em);
+          cloudMsg('已登录 '+(phone||em),0); afterLogin();
         });
       }
       if(/Invalid login/i.test(m)){ cloudMsg('密码不对。勾上「显示密码」对一下大小写、结尾有没有空格；这个账号还没注册过的话，点「注册新账号」。',1); return; }
@@ -344,10 +350,11 @@ function doAuth(em,pw,isNew){
       if(/rate limit|too many/i.test(m)){ cloudMsg('试的次数太多了，等一分钟再试。',1); return; }
       cloudMsg(m,1); return;
     }
-    if(!r.data||!r.data.session){ cloudMsg('账号已创建，直接点「登录」。',0); return; }
+    if(!r.data||!r.data.session){ cloudMsg('账号已创建，点「登录」就能进。',0); return; }
     SESSION=r.data.session;
     LAST_EMAIL=em; try{ localStorage.setItem('crm_last_email',em); }catch(e){}
-    cloudMsg('已登录 '+em+'，正在同步…',0);
+    if(phone) bindPhone(phone,em);
+    cloudMsg('已登录 '+(phone||em)+'，正在同步…',0);
     afterLogin();
   }).catch(function(e){ cloudMsg('网络出错：'+(e&&e.message?e.message:'请重试'),1); });
 }
@@ -1189,12 +1196,12 @@ document.addEventListener('click',function(e){
     var isNew=(t.id==='cloudSignup');
     var ph=raw.replace(/[^0-9]/g,'');
     if(raw.indexOf('@')<0 && ph.length>=7){
-      if(isNew){ cloudMsg('注册要用邮箱填一次（就这一次），注册好之后就能只用手机号登录。',1); return; }
+      if(isNew){ cloudMsg('正在用手机号创建账号…',0); doAuth(ph+'@phone.fangchan.app',pw,true,ph); return; }
       cloudMsg('正在查这个手机号…',0);
       sb.rpc('alias_lookup',{p:ph}).then(function(r){
         if(r.error){ cloudMsg('查询出错：'+r.error.message,1); return; }
-        if(!r.data){ cloudMsg('这个手机号还没绑定账号。先用邮箱登录一次（开头填过的那个邮箱），之后就能只用手机号了。',1); return; }
-        doAuth(r.data,pw,false);
+        if(!r.data){ cloudMsg('这个手机号还没有账号，点「注册新账号」就能用手机号直接注册。',1); return; }
+        doAuth(r.data,pw,false,ph);
       }).catch(function(e){ cloudMsg('网络出错：'+(e&&e.message?e.message:'请重试'),1); });
       return;
     }
