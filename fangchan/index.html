@@ -286,6 +286,7 @@ a{color:var(--brand);text-decoration:none}
 <div class="mask" id="mask"></div>
 <div class="sheet" id="sheet"></div>
 <div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
 'use strict';
@@ -301,7 +302,83 @@ function norm(c){
   c.budgetMin=c.budgetMin||0; c.budgetMax=c.budgetMax||0;
   return c;
 }
-function save(){ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){ toast('存储失败，空间可能已满'); } }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){ toast('存储失败，空间可能已满'); } schedulePush(); }
+
+/* ---------- 云端同步（Supabase） ---------- */
+var SB_URL='https://hdyhhluifjdlhnbuihcg.supabase.co';
+var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhkeWhobHVpZmpkbGhuYnVpaGNnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMzQ4MzcsImV4cCI6MjExMTgxMDgzN30.We7gVgzJ7nnfUJwGAubVf8A1Qa8tlW9RgLDJdSJW-YA';
+var sb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SB_URL,SB_KEY):null;
+var SESSION=null, SYNC_STATE='off', SYNC_AT=null, pushTimer=null, lastSnap=0, loadingCloud=false;
+
+function cloudTxt(){
+  if(!sb) return '云端组件未加载';
+  if(!SESSION) return '未登录（只存本机）';
+  if(SYNC_STATE==='syncing') return '同步中…';
+  if(SYNC_STATE==='ok') return '已同步'+(SYNC_AT?' · '+new Date(SYNC_AT).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}):'');
+  if(SYNC_STATE==='err') return '同步失败，稍后重试';
+  return '已登录';
+}
+function schedulePush(){
+  if(!sb||!SESSION) return;
+  clearTimeout(pushTimer);
+  pushTimer=setTimeout(function(){ pushDoc(); },1500);
+}
+function pushDoc(){
+  if(!sb||!SESSION) return;
+  SYNC_STATE='syncing';
+  sb.from('crm_docs').upsert({owner_id:SESSION.user.id,data:ST,updated_at:new Date().toISOString()},{onConflict:'owner_id'})
+    .then(function(r){
+      if(r.error){ SYNC_STATE='err'; return; }
+      SYNC_STATE='ok'; SYNC_AT=Date.now();
+      if(tab==='me') renderList();
+      var now=Date.now();
+      if(now-lastSnap>600000){
+        lastSnap=now;
+        sb.from('crm_history').insert({owner_id:SESSION.user.id,data:ST});
+      }
+    });
+}
+function pullDoc(){
+  if(!sb||!SESSION) return Promise.resolve(null);
+  return sb.from('crm_docs').select('data,updated_at').eq('owner_id',SESSION.user.id).maybeSingle()
+    .then(function(r){ return (r.data&&r.data.data)?r.data.data:null; });
+}
+function afterLogin(){
+  if(!sb||!SESSION) return;
+  SYNC_STATE='syncing';
+  if(tab==='me') renderList();
+  pullDoc().then(function(remote){
+    var rc=(remote&&remote.clients)?remote.clients.length:0;
+    if(rc>0){
+      if(rc>=ST.clients.length){
+        ST.clients=remote.clients.map(norm);
+        ST.lastBackup=remote.lastBackup||ST.lastBackup;
+        try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){}
+        toast('已从云端载入 '+rc+' 位客户');
+        if(tab==='clients'||tab==='follow') renderList();
+      } else {
+        pushDoc();
+        toast('本机数据较多，已上传 '+ST.clients.length+' 位客户');
+      }
+      SYNC_STATE='ok'; SYNC_AT=Date.now();
+    } else {
+      pushDoc();
+    }
+    if(tab==='me') renderList();
+  }).catch(function(){ SYNC_STATE='err'; if(tab==='me') renderList(); });
+}
+function cloudInit(){
+  if(!sb) return;
+  sb.auth.getSession().then(function(res){
+    SESSION=res&&res.data?res.data.session:null;
+    if(SESSION) afterLogin();
+    if(tab==='me') renderList();
+  });
+  sb.auth.onAuthStateChange(function(ev,s){
+    SESSION=s;
+    if(s){ afterLogin(); } else { SYNC_STATE='off'; if(tab==='me') renderList(); }
+  });
+}
 
 /* ---------- 工具 ---------- */
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
@@ -609,7 +686,20 @@ function viewMe(){
     '<div class="card">'+
       '<div class="kv"><div class="k">客户</div><div class="v"><b>'+n+'</b> 位 · 跟进记录 <b>'+fus+'</b> 条</div></div>'+
       '<div class="kv"><div class="k">最近备份</div><div class="v">'+esc(lb)+'</div></div>'+
-      '<div class="kv"><div class="k">存储</div><div class="v">全部保存在本机浏览器（localStorage），不上传服务器</div></div>'+
+      '<div class="kv"><div class="k">存储</div><div class="v">本机浏览器 + 登录后自动同步云端</div></div>'+
+    '</div>'+
+    '<div class="sec">云端同步</div>'+
+    '<div class="card">'+
+      '<div class="kv"><div class="k">账户</div><div class="v">'+(SESSION?esc(SESSION.user.email||'已登录'):'未登录')+'</div></div>'+
+      '<div class="kv"><div class="k">状态</div><div class="v">'+esc(cloudTxt())+'</div></div>'+
+      (SESSION
+        ? '<button class="ghost" id="cloudOut" style="margin-top:0">退出登录</button>'+
+          '<button class="ghost" id="cloudNow">立即同步</button>'
+        : '<input id="clEmail" type="email" placeholder="邮箱" autocomplete="username" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:8px;font-size:15px">'+
+          '<input id="clPass" type="password" placeholder="密码（至少 6 位）" autocomplete="current-password" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:8px;font-size:15px">'+
+          '<button class="ghost" id="cloudLogin" style="margin-top:0">登录</button>'+
+          '<button class="ghost" id="cloudSignup">注册新账号</button>')+
+      '<div class="hint">登录后数据自动存到云端（Supabase，澳洲悉尼机房），换手机登录同一个账号就能拿回数据。数据只有你自己能读，别人看不到。</div>'+
     '</div>'+
     '<div class="sec">数据备份</div>'+
     '<div class="card">'+
@@ -625,7 +715,7 @@ function viewMe(){
       '<button class="ghost danger" id="clear">清空全部数据</button>'+
       '<div class="hint">示例客户名字带「示例」前缀，试完可以在列表里删掉。</div>'+
     '</div>'+
-    '<div class="hint" style="text-align:center;margin:22px 0 10px">房产经纪客户管家 · 单机版 v2.0<br>添加到主屏可全屏使用，离线可用</div>'+
+    '<div class="hint" style="text-align:center;margin:22px 0 10px">房产经纪客户管家 · 云同步版 v2.1<br>添加到主屏可全屏使用，离线可用</div>'+
   '</div>';
 }
 
@@ -1050,6 +1140,25 @@ document.addEventListener('click',function(e){
     save(); go({k:'detail',id:nid}); toast('需求已保存');
     return;
   }
+  if(t.id==='cloudLogin'||t.id==='cloudSignup'){
+    if(!sb){ toast('云端组件没加载，检查网络'); return; }
+    var em=(document.getElementById('clEmail')||{}).value||'';
+    var pw=(document.getElementById('clPass')||{}).value||'';
+    em=em.trim();
+    if(!em||pw.length<6){ toast('请填邮箱和至少 6 位密码'); return; }
+    var isNew=(t.id==='cloudSignup');
+    var p=isNew? sb.auth.signUp({email:em,password:pw}) : sb.auth.signInWithPassword({email:em,password:pw});
+    p.then(function(r){
+      if(r.error){ toast(r.error.message.indexOf('Invalid login')>=0?'邮箱或密码不对':r.error.message); return; }
+      if(isNew&&!r.data.session){ toast('注册成功，请点登录'); return; }
+      SESSION=r.data.session;
+      toast(isNew?'账号已创建':'已登录');
+      afterLogin();
+    });
+    return;
+  }
+  if(t.id==='cloudOut'){ if(sb) sb.auth.signOut(); SESSION=null; SYNC_STATE='off'; toast('已退出，数据仍在本机'); renderList(); return; }
+  if(t.id==='cloudNow'){ toast('同步中…'); pushDoc(); return; }
   if(t.id==='expJson'){ exportJson(); return; }
   if(t.id==='expCsv'){ exportCsv(); return; }
   if(t.id==='impBtn'){ document.getElementById('impFile').click(); return; }
@@ -1159,8 +1268,9 @@ function addDemo(){
 }
 
 /* ---------- 启动 ---------- */
-if(!histStack.length) histStack.push({k:'list',tab:'clients'});
-renderTabs(); renderList();
+    if(!histStack.length) histStack.push({k:'list',tab:'clients'});
+    renderTabs(); renderList();
+    cloudInit();
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   window.addEventListener('load',function(){ navigator.serviceWorker.register('./sw.js').catch(function(){}); });
 }
