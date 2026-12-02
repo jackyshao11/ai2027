@@ -403,8 +403,8 @@ function setSX(wrap,x,anim){
   var cd=wrap.querySelector('.card');
   if(cd){
     cd.style.transition=tr+',opacity .18s linear';
-    cd.style.transform='translateX(0)';
-    cd.style.opacity=(x===0)?'':'0.16';
+    if(x>0){ cd.style.transform='translateX('+x+'px)'; cd.style.opacity=''; }
+    else { cd.style.transform='translateX(0)'; cd.style.opacity=(x===0)?'':'0.16'; }
   }
 }
 function swClose(wrap){ if(!wrap) return; setSX(wrap,0,true); if(swOpen===wrap) swOpen=null; }
