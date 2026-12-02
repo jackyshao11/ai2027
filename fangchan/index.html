@@ -28,6 +28,13 @@
     --red:#ff6b6b; --red-soft:#2a1a1c; --ok:#3ddc97; --ok-soft:#12261f;
   }
 }
+.doneov{position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;background:rgba(242,243,245,.86);opacity:0;transition:opacity .18s;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+@media (prefers-color-scheme:dark){.doneov{background:rgba(14,16,19,.86)}}
+.doneov.on{opacity:1}
+.doneov .box{background:var(--card);border-radius:20px;padding:22px 34px 20px;box-shadow:0 14px 44px rgba(0,0,0,.16);text-align:center;transform:scale(.86);transition:transform .24s cubic-bezier(.2,1.4,.4,1)}
+.doneov.on .box{transform:scale(1)}
+.doneov .ic{width:54px;height:54px;margin:0 auto 10px;border-radius:50%;background:var(--ok);color:#fff;font-size:30px;line-height:54px;font-weight:700}
+.doneov .tx{font-size:16px;font-weight:650;color:var(--ink)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;min-height:100%}
 body{
@@ -429,6 +436,7 @@ function addDays(s,n){ var d=new Date(s+'T00:00:00'); d.setDate(d.getDate()+n); 
 function diff(a,b){ if(!a||!b) return null; return Math.round((new Date(a+'T00:00:00')-new Date(b+'T00:00:00'))/86400000); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
 function toast(t){ var el=document.getElementById('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(function(){ el.classList.remove('on'); },2100); }
+function showDone(text,then){ var d=document.getElementById('doneov'); if(!d){ d=document.createElement('div'); d.id='doneov'; d.className='doneov'; d.innerHTML='<div class="box"><div class="ic">✓</div><div class="tx"></div></div>'; document.body.appendChild(d); } d.querySelector('.tx').textContent=text||'完成'; d.classList.add('on'); setTimeout(function(){ d.classList.remove('on'); setTimeout(function(){ if(then) then(); },180); },760); }
 function byId(id){ for(var i=0;i<ST.clients.length;i++) if(ST.clients[i].id===id) return ST.clients[i]; return null; }
 function money(n){ n=Number(n)||0; return n>=10000?(n/10000)+'亿':n.toLocaleString('zh-CN'); }
 
@@ -1139,7 +1147,7 @@ document.addEventListener('click',function(e){
     if(next) { var dd=diff(next,today()); if(result==='有意向'||result==='再跟进'){ if(c5.level==='C') c5.level='B'; } }
     if(result==='有意向'&&c5.status==='新客') c5.status='带看中';
     c5.updated=Date.now();
-    save(); closeSheet(); openDetail(cid); toast('跟进已保存');
+    save(); closeSheet(); showDone('跟进已保存',function(){ tab='clients'; filter='all'; closePage(); renderTabs(); renderList(); });
     return;
   }
   if(t.id==='saveEdit'){
@@ -1256,7 +1264,7 @@ function markDone(id){
   c.followups.push({id:uid(),date:today(),way:'电话',text:'已联系（快捷标记）',result:''});
   c.next='';
   c.updated=Date.now();
-  save(); renderList(); toast('已标记：'+c.name);
+  save(); renderList(); showDone('已标记已跟进');
 }
 function copy(txt){
   if(navigator.clipboard&&navigator.clipboard.writeText){
