@@ -482,7 +482,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.50'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.51'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:''};
@@ -932,12 +932,14 @@ var STATUS=['新客','带看中','已成交','已放弃'];
 function statusCls(s){ return s==='新客'?'s1':s==='带看中'?'s2':s==='已成交'?'s3':'s4'; }
 function needLine(c){
   var b=[];
+  var nt0=String(c.note||'').replace(/\s+/g,' ').trim();
+  if(nt0) b.push(nt0.length>18?nt0.slice(0,18)+'…':nt0);
   if(c.layouts&&c.layouts.length) b.push(c.layouts.join('/'));
   if(c.areas&&c.areas.length) b.push(c.areas.join('、'));
   var extra=(c.tags||[]).filter(function(t){ return /学区|地铁|朝向|装修|精装|电梯|采光|南北/.test(t); }).slice(0,2);
   if(extra.length) b.push(extra.join('/'));
   if(c.size) b.push(c.size+(/^\d+$/.test(c.size)?'㎡':''));
-  if(!b.length){ var nt=String(c.note||'').replace(/\s+/g,' ').trim(); if(nt) b.push(nt.length>16?nt.slice(0,16)+'…':nt); else b.push('需求待补充'); }
+      if(!b.length) b.push('需求待补充');
   var ks=kindShort(c.kind);
   return (ks?ks+' · ':'')+b.join(' ');
 }
@@ -1612,8 +1614,6 @@ function openEdit(id){
 
       '<div class="f"><label>客户需求</label><textarea id="f_note" placeholder="客户想要什么样的房？为什么要买、什么时候要、谁出钱">'+esc(c.note||'')+'</textarea></div>'+
 
-      '<div class="f"><button class="foldh'+(c.layouts.length?' on':'')+'" id="layoutFold" type="button">户型（可多选）<span class="fw" id="layoutCnt"></span><i>▸</i></button>'+
-        '<div class="tags foldb'+(c.layouts.length?'':' hidden')+'" id="layoutTags">'+layoutBtns+'</div></div>'+
 
       '<div class="f"><label>预算</label><textarea id="bOne" rows="2" placeholder="随便写，如 300-500万 / 首付100万，月供8000">'+esc(budgetOne(c))+'</textarea></div>'+
 
@@ -1625,6 +1625,7 @@ function openEdit(id){
       '<div id="moreWrap">'+
         '<div class="f"><label>这是什么客户</label><div class="seg k4" data-seg="kind">'+
           KINDS.map(function(k){ return '<button data-v="'+k[0]+'" class="'+((c.kind||'')===k[0]?'on':'')+'">'+k[1]+'</button>'; }).join('')+'</div></div>'+
+        '<div class="f"><label>户型（可多选）</label><div class="tags" id="layoutTags">'+layoutBtns+'</div></div>'+
         '<div class="f"><label>区域（可多选）</label><div class="tags" id="areaTags">'+areaBtns+'</div>'+
           '<div class="addtag"><input id="areaAdd" placeholder="输入小区 / 商圈名，如 万科城"><button id="areaAddBtn">添加</button></div></div>'+
         '<div class="f"><label>面积（㎡，可留空）</label><input id="n_size" type="text" inputmode="numeric" value="'+esc(c.size||'')+'" placeholder="如 90-120"></div>'+
@@ -1755,8 +1756,7 @@ function openNeeds(id){
         '<div class="hint">拖动两个圆点即可快速设定区间；右侧输入框可精确填数字。</div>'+
       '</div>'+
 
-      '<div class="f"><button class="foldh'+(c.layouts.length?' on':'')+'" id="layoutFold" type="button">户型（可多选）<span class="fw" id="layoutCnt"></span><i>▸</i></button>'+
-        '<div class="tags foldb'+(c.layouts.length?'':' hidden')+'" id="layoutTags">'+
+      '<div class="f"><label>户型（可多选）</label><div class="tags" id="layoutTags">'+
         LAYOUTS.map(function(l){ return '<button data-layout="'+l+'" class="'+(c.layouts.indexOf(l)>=0?'on':'')+'">'+l+'</button>'; }).join('')+
       '</div></div>'+
 
