@@ -36,7 +36,11 @@
 .doneov .ic{width:54px;height:54px;margin:0 auto 10px;border-radius:50%;background:var(--ok);color:#fff;font-size:30px;line-height:54px;font-weight:700}
 .doneov .tx{font-size:16px;font-weight:650;color:var(--ink)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;min-height:100%}
+    html,body{margin:0;min-height:100%}
+    html{background:#f2f3f5}
+    @media (prefers-color-scheme:dark){html{background:#0e1013}}
+    body{transition:opacity .16s ease}
+    html.updOut body{opacity:0}
 body{
   background:var(--bg);color:var(--ink);
   font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
@@ -344,7 +348,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.22'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.23'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false};
@@ -2232,7 +2236,10 @@ function hardReload(build){
   if(updNavigating) return;
   updNavigating=true;
   lsSet('fcr_upd_to',build||'1');
-  location.replace(location.pathname+'?v='+encodeURIComponent(build||String(Date.now())));
+  try{ document.documentElement.classList.add('updOut'); }catch(e){}
+  setTimeout(function(){
+    location.replace(location.pathname+'?v='+encodeURIComponent(build||String(Date.now())));
+  },170);
 }
 function showUpdBar(build,stuck){
   pendingBuild=build||pendingBuild;
@@ -2254,11 +2261,16 @@ function applyUpdate(){
   if(ctl){
     var done=false;
     navigator.serviceWorker.addEventListener('controllerchange',function(){
-      if(done) return; done=true; location.reload();
+      if(done) return; done=true;
+      try{ document.documentElement.classList.add('updOut'); }catch(e){}
+      setTimeout(function(){ location.reload(); },170);
     });
+    try{ document.documentElement.classList.add('updOut'); }catch(e){}
     if(updReg&&updReg.waiting){ try{ updReg.waiting.postMessage({type:'SKIP_WAITING'}); }catch(e){} }
     if(updReg&&updReg.update){ try{ updReg.update(); }catch(e){} }
     setTimeout(function(){ if(!done){ done=true; hardReload(b); } },3000);
+    // 兜底：万一没跳走，别让页面停在空白状态
+    setTimeout(function(){ try{ document.documentElement.classList.remove('updOut'); }catch(e){} },8000);
   } else {
     hardReload(b);
   }
@@ -2272,12 +2284,11 @@ function checkVersion(manual){
     var el=document.activeElement, typing=el&&/^(input|textarea)$/i.test(el.tagName||'');
     if(manual){ showUpdBar(v.build); return; }
     if(lsGet('fcr_upd_tried')===v.build){ showUpdBar(v.build,true); return; }
+    // 不自动刷新页面：只挂一条底部提示，用户自己点「立即更新」
     if(busy()!=='idle'||typing){ showUpdBar(v.build); return; }
-    // 同一 build 一小时内只打扰一次，之后静默
     var pb=lsGet('fcr_upd_prompt_build')||'', pts=Number(lsGet('fcr_upd_prompt_ts')||0);
     if(pb===v.build&&Date.now()-pts<3600000) return;
-    lsSet('fcr_upd_tried',v.build);
-    hardReload(v.build);
+    showUpdBar(v.build);
   }).catch(function(){ if(manual) toast('检查失败，网络可能不通'); });
 }
 function idleTick(){
@@ -2288,7 +2299,7 @@ function idleTick(){
   var pb=lsGet('fcr_upd_prompt_build')||'', pts=Number(lsGet('fcr_upd_prompt_ts')||0);
   if(pb===pendingBuild&&Date.now()-pts<3600000) return;
   silentDone=pendingBuild;
-  applyUpdate();
+  showUpdBar(pendingBuild);
 }
 document.addEventListener('input',function(e){
   if(!e.target.closest||!e.target.closest('#page,#sheet')) return;
@@ -2348,7 +2359,7 @@ if('serviceWorker' in navigator && location.protocol!=='file:'){
   });
   setInterval(function(){ if(updReg){ try{ updReg.update(); }catch(e){} } },15*60*1000);
 }
-window.addEventListener('pageshow',function(){ lastInputAt=Date.now(); checkVersion(false); });
+window.addEventListener('pageshow',function(){ try{ document.documentElement.classList.remove('updOut'); }catch(x){} lastInputAt=Date.now(); checkVersion(false); });
 document.addEventListener('visibilitychange',function(){
   if(document.visibilityState==='visible'){ checkVersion(false); }
   else { saveDraftNow(); }
