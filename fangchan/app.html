@@ -482,7 +482,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261204.54'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261204.55'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:''};
@@ -522,7 +522,7 @@ var SIG={};
 function sigOf(c){ var o={}; for(var k in c){ if(k!=='updated') o[k]=c[k]; } return JSON.stringify(o); }
 function computeSIG(){ SIG={}; for(var i=0;i<ST.clients.length;i++){ SIG[ST.clients[i].id]=sigOf(ST.clients[i]); } }
 function stamp(now){ var changed=false; for(var i=0;i<ST.clients.length;i++){ var c=ST.clients[i], s=sigOf(c); if(SIG[c.id]!==s){ c.updated=now||Date.now(); SIG[c.id]=s; changed=true; } } return changed; }
-function save(){ try{ stamp(); ST.settings=SET; localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){ storeFail(e); } schedulePush(); }
+function save(){ try{ stamp(); ST.settings=SET; localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){ storeFail(e); } outMark(); schedulePush(); }
 function audit(action,entity,clientId,refId,before,after){
   ST.audit=ST.audit||[];
   ST.audit.unshift({id:uid(),at:Date.now(),action:action,entity:entity,client_id:clientId||'',ref_id:refId||'',before:before||null,after:after||null});
@@ -534,6 +534,37 @@ var SB_URL='https://hdyhhluifjdlhnbuihcg.supabase.co';
 var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhkeWhobHVpZmpkbGhuYnVpaGNnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMzQ4MzcsImV4cCI6MjExMTgxMDgzN30.We7gVgzJ7nnfUJwGAubVf8A1Qa8tlW9RgLDJdSJW-YA';
 var sb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SB_URL,SB_KEY):null;
 var SESSION=null, SYNC_STATE='off', SYNC_AT=null, pushTimer=null, lastSnap=0, loadingCloud=false;
+/* ---------- 26：断网队列。离线期间的修改记在本地出箱里，联网/回到前台立刻补传 ---------- */
+var OUT_KEY='aq_outbox_v1', OUT_N=0, OUT_AT=0, OUT_BIND=false;
+try{ var _o=JSON.parse(localStorage.getItem(OUT_KEY)||'{}')||{}; OUT_N=_o.n||0; OUT_AT=_o.at||0; }catch(e){ OUT_N=0; OUT_AT=0; }
+function outSave(){ try{ localStorage.setItem(OUT_KEY,JSON.stringify({n:OUT_N,at:OUT_AT})); }catch(e){} }
+function outMark(){ if(!SESSION) return; OUT_N=Math.min(999,OUT_N+1); OUT_AT=Date.now(); outSave(); }
+function outClear(){ if(!OUT_N&&!OUT_AT) return; OUT_N=0; OUT_AT=0; outSave(); if(tab==='me') renderList(); }
+function isOffline(){ try{ return navigator.onLine===false; }catch(e){ return false; } }
+function outFlush(){
+  if(!sb||!SESSION||isOffline()) return;
+  if(Q.busy) return;
+  pushDoc();
+}
+function bindNet(){
+  if(OUT_BIND) return; OUT_BIND=true;
+  window.addEventListener('online',function(){
+    if(!sb||!SESSION) return;
+    if(OUT_N>0) toast('网络回来了，正在把离线期间的 '+OUT_N+' 处修改同步上去');
+    pushDoc();
+  });
+  window.addEventListener('offline',function(){
+    if(!sb||!SESSION) return;
+    SYNC_STATE='off'; if(tab==='me') renderList();
+  });
+  /* iOS 没有后台同步：回到前台、页面被收起前各补一次 */
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='visible') outFlush();
+    else if(OUT_N>0) { try{ saveDraftNow(); }catch(e){} if(!isOffline()) pushDoc(); }
+  });
+  window.addEventListener('pagehide',function(){ if(OUT_N>0&&!isOffline()) pushDoc(); });
+  window.addEventListener('focus',outFlush);
+}
 var LAST_EMAIL=(function(){ try{ return localStorage.getItem('crm_last_phone')||localStorage.getItem('crm_last_email')||''; }catch(e){ return ''; } })();
 
 function cloudMsg(s,bad){
@@ -548,6 +579,8 @@ function cloudTxt(){
   if(SYNC_STATE==='syncing') return '同步中…';
   if(SYNC_STATE==='ok') return '已同步'+(SYNC_AT?' · '+new Date(SYNC_AT).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}):'');
   if(SYNC_STATE==='err') return '同步失败，稍后重试';
+  if(SYNC_STATE==='off') return isOffline()?'离线中 · 待同步 '+OUT_N+' 处':(OUT_N>0?'待同步 '+OUT_N+' 处':'已登录');
+  if(OUT_N>0) return '待同步 '+OUT_N+' 处';
   return '已登录';
 }
 /* 只给「我的」看的两行状态：登录没登录、同步没同步，不摆按钮和明细 */
@@ -555,7 +588,9 @@ function syncStateTxt(){
   if(!SESSION) return '不参与同步，只存本机';
   if(SYNC_STATE==='ok') return '已同步';
   if(SYNC_STATE==='syncing') return '同步中…';
-  if(SYNC_STATE==='err') return '这次没同步上，稍后自动重试';
+  if(SYNC_STATE==='err') return '这次没同步上，数据在本机，稍后自动重试';
+  if(SYNC_STATE==='off'||isOffline()) return '离线中，'+OUT_N+' 处修改等联网后自动补传';
+  if(OUT_N>0) return '待同步 '+OUT_N+' 处';
   return '还没同步';
 }
 function bindPhone(ph,em){
@@ -650,7 +685,7 @@ function runPush(){
       .then(function(r){
         if(r.error) throw r.error;
         try{ ST.settings=SET; localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){}
-        SYNC_STATE='ok'; SYNC_AT=Date.now(); Q.fails=0;
+        SYNC_STATE='ok'; SYNC_AT=Date.now(); Q.fails=0; outClear();
         var nowEv=Date.now(); if(nowEv-lastSyncEv>600000){ lastSyncEv=nowEv; snapshotDaily(); }
         if(tab==='me') renderList();
         var now=Date.now();
@@ -660,10 +695,19 @@ function runPush(){
       });
   }).catch(function(){
     Q.busy=false; Q.fails++;
-    SYNC_STATE='err';
-    cloudMsg('云端同步失败（数据仍在本机），稍后自动重试',1);
+    var off=isOffline();
+    /* 离线不算失败：不出红字，安静排队等联网事件或回到前台 */
+    SYNC_STATE=off?'off':'err';
+    if(off){
+      if(!SYNC_AT) cloudMsg('现在没网，改动都存在本机，联网后自动补传',0);
+      if(tab==='me') renderList();
+      clearTimeout(pushTimer); pushTimer=setTimeout(outFlush,45000);
+      return;
+    }
+    cloudMsg('云端同步失败（数据仍在本机），'+OUT_N+' 处改动稍后自动重试',1);
     if(tab==='me') renderList();
-    if(Q.fails<5){ clearTimeout(pushTimer); pushTimer=setTimeout(function(){ pushDoc(); },8000*Q.fails); }
+    if(Q.fails<=8) clearTimeout(pushTimer), pushTimer=setTimeout(function(){ pushDoc(); },Math.min(60000,4000*Math.pow(2,Q.fails-1)));
+    else { Q.fails=0; clearTimeout(pushTimer); pushTimer=setTimeout(function(){ pushDoc(); },60000); }
   });
 }
 function pullDoc(){
@@ -2650,6 +2694,7 @@ document.addEventListener('visibilitychange',function(){
   else { saveDraftNow(); }
 });
 setInterval(function(){ if(!document.hidden) checkVersion(false); },12*60*1000);
+try{ bindNet(); }catch(e){}
 /* ---------- 锁屏（账号卡 / 6位数字 / 手势） ---------- */
 var LK_MODEK='fcr_lock_mode', LK_PIN='fcr_lock_pin', LK_PAT='fcr_lock_pat', LK_CRED='fcr_lock_cred', LK_UNTIL='fcr_lock_until', LK_OFFK='fcr_lock_off';
 var LK_FAILN=0, LK_VIEW='', LK_FULL_FOR='enter', LK_PAD=null, SET_PAD=null, SET_SEQ=null;
