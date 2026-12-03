@@ -2611,8 +2611,11 @@ function lkOpen(){
   try{ if(document.activeElement) document.activeElement.blur(); }catch(e){}
 }
 function lkView(v){
+  /* 没设锁屏密码（或已关闭）：不挡路，直接进 */
+  if(v==='off'){ LK_VIEW='off'; lkErr(''); lkOpen(); return; }
+  /* 任何不认识的状态一律回登录/注册首屏，绝不停在空白卡上 */
+  if(['auth','login','reg','pin','pattern','full'].indexOf(v)<0) v='auth';
   LK_VIEW=v; lkErr('');
-  LK_VIEW=v;
   var num=document.getElementById('lkNumWrap'), pat=document.getElementById('lkPatWrap'), full=document.getElementById('lkFull');
   var pin=document.getElementById('lkPin');
   var lbox=document.getElementById('lkLoginBox'), rbox=document.getElementById('lkRegBox'), foot=document.getElementById('lkFoot');
@@ -2656,8 +2659,10 @@ function lockShow(){
   document.getElementById('lkSub').textContent=logged? '客户资料只在这台手机上':'登录后换手机也能同步';
   document.getElementById('lkFoot').style.display=logged?'flex':'none';
 
+  var mode=logged? lockMode() : 'auth';
+  if(mode==='off'){ lkOpen(); return; }
   el.classList.add('on');
-  lkView(logged? lockMode() : 'auth');
+  lkView(mode);
 }
 function lkTryPin(){
   if(lkWait()>0) return;
