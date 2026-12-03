@@ -329,7 +329,7 @@ a{color:var(--brand);text-decoration:none}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.10'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.11'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false};
@@ -490,7 +490,7 @@ function runPush(){
         var now=Date.now();
         if(now-lastSnap>600000){ lastSnap=now; sb.from('crm_history').insert({owner_id:SESSION.user.id,data:doc}); }
         Q.busy=false;
-        if(Q.again) runPush();
+        if(Q.again){ Q.chain=(Q.chain||0)+1; if(Q.chain<3) runPush(); else Q.chain=0; } else Q.chain=0;
       });
   }).catch(function(){
     Q.busy=false; Q.fails++;
@@ -505,8 +505,15 @@ function pullDoc(){
   return sb.from('crm_docs').select('data,updated_at').eq('owner_id',SESSION.user.id).maybeSingle()
     .then(function(r){ return (r.data&&r.data.data)?r.data.data:null; });
 }
+/* 登录后统一入口：并发/重复触发只跑一次，避免两条同步链互相打架 */
+var loginBusy=false, loginUid='', loginAt=0;
 function afterLogin(){
   if(!sb||!SESSION) return;
+  var uid=(SESSION.user&&SESSION.user.id)||'';
+  if(loginBusy) return;
+  if(uid&&uid===loginUid&&Date.now()-loginAt<10000) return;
+  loginBusy=true; loginUid=uid; loginAt=Date.now();
+  clearMasks();
   SYNC_STATE='syncing';
   if(tab==='me') renderList();
   pullDoc().then(function(remote){
@@ -524,7 +531,20 @@ function afterLogin(){
     pushDoc();
     if(tab==='clients'||tab==='follow') renderList();
     cloudMsg('云端已连上，本机 '+live().length+' 位客户已同步',0);
-  }).catch(function(){ SYNC_STATE='err'; if(tab==='me') renderList(); cloudMsg('连上账号了，但读取云端数据失败，点「立即同步」重试',1); });
+    loginBusy=false;
+  }).catch(function(){ loginBusy=false; SYNC_STATE='err'; if(tab==='me') renderList(); cloudMsg('连上账号了，但读取云端数据失败，点「立即同步」重试',1); });
+}
+/* 遮罩/提示只写不删会让人觉得整页卡死，登录成功时一律清掉 */
+function clearMasks(){
+  try{
+    var b=document.body;
+    if(b) b.classList.remove('lock','noscroll');
+    var ids=['doneov','storeFail'];
+    for(var i=0;i<ids.length;i++){ var d=document.getElementById(ids[i]); if(d&&d.parentNode) d.parentNode.removeChild(d); }
+    var ovs=document.querySelectorAll('.doneov.on,.mask.on');
+    for(var j=0;j<ovs.length;j++) ovs[j].classList.remove('on');
+    var t=document.getElementById('toast'); if(t) t.classList.remove('on');
+  }catch(e){}
 }
     /* ---------- 使用统计事件（只记动作，不传客户资料） ---------- */
     var loginLogged=false, lastSyncEv=0;
@@ -536,16 +556,32 @@ function afterLogin(){
         });
       }catch(e){}
     }
+    /* 认证回调里不能直接调 supabase：GoTrue 内部有锁，回调里再发请求会互相等着不动（页面看起来就卡死）。
+       回调只记会话，真正的同步放到 setTimeout(0) 下一轮事件循环里做。 */
+    function adoptSession(s,ev){
+      var uid=(s&&s.user)?s.user.id:'';
+      if(!s){
+        SESSION=null; loginUid=''; loginBusy=false; SYNC_STATE='off';
+        if(tab==='me') renderList();
+        return;
+      }
+      var same=(uid&&uid===loginUid&&SESSION&&SESSION.user&&SESSION.user.id===uid);
+      SESSION=s;
+      if(same&&ev!=='SIGNED_IN'){ if(tab==='me') renderList(); return; }
+      clearMasks();
+      afterLogin();
+    }
     function cloudInit(){
       if(!sb) return;
   sb.auth.getSession().then(function(res){
-    SESSION=res&&res.data?res.data.session:null;
-    if(SESSION) afterLogin();
-    if(tab==='me') renderList();
-  });
+    setTimeout(function(){
+      var s=res&&res.data?res.data.session:null;
+      if(s){ adoptSession(s,'GET'); }
+      else { SESSION=null; SYNC_STATE='off'; if(tab==='me') renderList(); }
+    },0);
+  }).catch(function(){});
   sb.auth.onAuthStateChange(function(ev,s){
-    SESSION=s;
-    if(s){ afterLogin(); } else { SYNC_STATE='off'; if(tab==='me') renderList(); }
+    setTimeout(function(){ adoptSession(s,ev); },0);
   });
 }
 
@@ -1892,12 +1928,29 @@ document.addEventListener('change',function(e){
   draftTimer=setTimeout(saveDraftNow,400);
 },true);
 
+/* 出错别默默卡住：底部弹一条可关的提示，方便定位 */
+function errBar(msg){
+  var last=errBar._at||0; if(Date.now()-last<6000) return; errBar._at=Date.now();
+  var d=document.getElementById('errBar');
+  if(!d){ d=document.createElement('div'); d.id='errBar';
+    d.style.cssText='position:fixed;left:8px;right:8px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:1000;background:#c0392b;color:#fff;font-size:12px;line-height:1.45;padding:9px 12px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.2)';
+    document.body.appendChild(d); }
+  d.textContent='页面出错了：'+(msg||'未知错误')+'（下拉刷新可恢复）';
+  clearTimeout(errBar._t); errBar._t=setTimeout(function(){ if(d&&d.parentNode) d.parentNode.removeChild(d); },6000);
+}
+window.addEventListener('error',function(e){ try{ errBar(e&&e.message?e.message:'脚本错误'); }catch(x){} });
+window.addEventListener('unhandledrejection',function(e){ try{ var r=e&&e.reason; errBar(r&&r.message?r.message:String(r||'请求失败')); }catch(x){} });
+
 /* ---------- 启动 ---------- */
 if(!histStack.length) histStack.push({k:'list',tab:'clients'});
 renderTabs(); renderList();
 cloudInit();
 if(lsGet('fcr_upd_to')){ lsDel('fcr_upd_to'); setTimeout(function(){ toast('已更新到最新版 '+BUILD); },400); }
 
+/* 邮箱确认链接回跳时会带上 #access_token，读完立刻从地址栏抹掉，避免反复解析 */
+if((location.hash||'').indexOf('access_token')>=0){
+  setTimeout(function(){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} },1200);
+}
 checkVersion(false);          // 兜底：不依赖 SW，任何浏览器/WebView 都能发现新版
 
 if('serviceWorker' in navigator && location.protocol!=='file:'){
