@@ -61,9 +61,6 @@ a{color:var(--brand);text-decoration:none}
 .top h1{font-size:21px;margin:0;letter-spacing:.3px}
 .top .cnt{font-size:13px;color:var(--ink3);margin-left:auto}
 .top .back{font-size:16px;color:var(--brand);padding:4px 6px 4px 0;font-weight:500}
-.top .brandline{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:13px;color:var(--ink2)}
-.top .brandline .cnb{font-size:11px;color:var(--ink3);border:1px solid var(--line);border-radius:6px;padding:1px 5px;letter-spacing:.3px}
-.top .brandline .sl{cursor:pointer;-webkit-tap-highlight-color:transparent;border-bottom:1px dashed var(--line);padding-bottom:1px}
 
 /* 列表 */
 .list{padding:6px 14px calc(var(--nav) + 34px + var(--sab))}
@@ -1273,7 +1270,6 @@ function viewClients(){
   var cntTxt=(filter==='all'&&!q)?(all.length+' 位 · A 类 '+all.filter(function(c){return c.level==='A';}).length+' 位')
     :('共 '+all.length+' 位 · 当前 '+list.length+' 位');
   return '<div class="top"><div class="r1"><h1>爱夸经纪人</h1><span class="cnt">'+cntTxt+'</span></div>'+
-    '<div class="brandline"><span class="sl" id="slEdit">'+esc(sloganText())+'</span><span class="cnb">经纪人的客户本</span></div>'+
     '<div class="search"><input id="q" placeholder="搜姓名 / 电话 / 区域 / 需求" value="'+esc(q)+'">'+
     (q?'<button class="clr" id="qclr">清空</button>':'')+'</div>'+
     '<div class="chips">'+chips.map(function(ch){
@@ -1899,7 +1895,6 @@ document.addEventListener('click',function(e){
     return;
   }
   if(t.id==='qclr'){ q=''; renderList(); return; }
-  if(t.closest('#slEdit')){ editSlogan(); return; }
   if(t.id==='goTrash'){ go({k:'trash'}); return; }
   if(t.id==='goArch'){ go({k:'arch'}); return; }
       if(t.id==='geoBtn'){ e.preventDefault(); locate(true); return; }

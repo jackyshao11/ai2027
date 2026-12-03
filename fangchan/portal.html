@@ -104,10 +104,14 @@ h1{font-size:26px;letter-spacing:.5px;margin:0 0 6px;font-weight:700}
         <button id="segLogin" class="on">登录</button>
         <button id="segSignup">注册</button>
       </div>
-      <p class="lbl" id="phoneLbl">手机号</p>
-      <input class="fld" id="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="11 位手机号">
-      <p class="lbl">邮箱</p>
-      <input class="fld" id="email" type="text" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="email" placeholder="你有邮箱就填，登录、找回密码都用它">
+      <div id="phoneWrap">
+        <p class="lbl" id="phoneLbl">手机号</p>
+        <input class="fld" id="phone" type="tel" inputmode="numeric" autocomplete="tel">
+      </div>
+      <div id="emailWrap" style="display:none">
+        <p class="lbl" id="emailLbl">邮箱</p>
+        <input class="fld" id="email" type="text" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="email" placeholder="收确认信、找回密码">
+      </div>
       <p class="lbl">密码</p>
       <input class="fld" id="pass" type="password" autocomplete="current-password" placeholder="至少 6 位">
       <button class="btn pri" id="doBtn">登录</button>
@@ -116,6 +120,7 @@ h1{font-size:26px;letter-spacing:.5px;margin:0 0 6px;font-weight:700}
         <button class="linkbtn" id="switchLink">还没账号，去注册</button>
       </div>
       <p class="msg" id="msg"></p>
+      <p class="tiny" id="altRow" style="margin:10px 0 0"><button id="altBtn">用邮箱登录</button></p>
     </div>
 
     <div id="resetBox" style="display:none">
@@ -161,52 +166,61 @@ var mode='login';
 function $(id){ return document.getElementById(id); }
 function msg(el,t,bad){ var e=$(el); if(!e) return; e.className='msg'+(bad?' bad':''); e.textContent=t||''; }
 function msgOk(el,t){ var e=$(el); if(!e) return; e.className='msg good'; e.textContent=t||''; }
-function goApp(){ location.href='app.html'; }
+function goApp(){ location.href='./app.html'; }
 function normPhone(v){ return String(v||'').replace(/[^0-9]/g,''); }
 
-/* 手机号 -> 邮箱（注册时用手机号建的账号，邮箱是内部的占位地址） */
-function emailOf(){
-  var em=($('email').value||'').trim();
-  var ph=normPhone($('phone').value);
-  if(em) return Promise.resolve(em);
-  if(ph.length>=7){
-    if(!sb) return Promise.reject(new Error('云端组件没加载，检查网络后刷新'));
-    return sb.rpc('alias_lookup',{p:ph}).then(function(r){
-      if(r.error) throw new Error('查询出错：'+r.error.message);
-      if(!r.data) throw new Error('这个手机号还没有账号，先点「注册」用手机号建一个');
-      return r.data;
-    });
-  }
-  return Promise.reject(new Error('填邮箱或者手机号，二选一'));
+/* 手机号 -> 邮箱（账号在 Supabase 里是邮箱，手机号只是别名） */
+function lookupPhone(ph){
+  if(!sb) return Promise.reject(new Error('云端组件没加载，检查网络后刷新'));
+  return sb.rpc('alias_lookup',{p:ph}).then(function(r){
+    if(r.error) throw new Error('查询出错：'+r.error.message);
+    if(!r.data) throw new Error('这个手机号还没有账号，先点「注册」建一个');
+    return r.data;
+  });
 }
 
-/* 切换 登录 / 注册 */
+/* 切换 登录 / 注册：登录只要手机号+密码，注册要手机号+邮箱 */
+var EMAILLOGIN=false;
 function setMode(m){
-  mode=m;
+  mode=m; EMAILLOGIN=false;
   $('segLogin').classList.toggle('on',m==='login');
   $('segSignup').classList.toggle('on',m==='signup');
   $('doBtn').textContent = m==='login' ? '登录' : '注册';
   $('switchLink').textContent = m==='login' ? '还没账号，去注册' : '已有账号，去登录';
-  $('phoneLbl').innerHTML = m==='login' ? '手机号' : '手机号 <span class="opt">（选填，填了方便换手机登录）</span>';
+  $('phoneWrap').style.display='block';
+  $('emailWrap').style.display = m==='login' ? 'none' : 'block';
+  $('phoneLbl').textContent='手机号';
+  $('altRow').style.display = m==='login' ? 'block' : 'none';
+  $('altBtn').textContent='用邮箱登录';
   $('pass').setAttribute('autocomplete', m==='login'?'current-password':'new-password');
   msg('msg','');
 }
 $('segLogin').onclick=function(){ setMode('login'); };
 $('segSignup').onclick=function(){ setMode('signup'); };
 $('switchLink').onclick=function(){ setMode(mode==='login'?'signup':'login'); };
+/* 手机号不在身上时，退路：改用邮箱登录 */
+$('altBtn').onclick=function(){
+  if(mode!=='login') return;
+  EMAILLOGIN=!EMAILLOGIN;
+  $('phoneWrap').style.display=EMAILLOGIN?'none':'block';
+  $('emailWrap').style.display=EMAILLOGIN?'block':'none';
+  $('altBtn').textContent=EMAILLOGIN?'用手机号登录':'用邮箱登录';
+  msg('msg','');
+};
 
 $('doBtn').onclick=function(){
   if(!sb){ msg('msg','云端组件没加载，检查一下网络再刷新',1); return; }
   var pw=($('pass').value||'').replace(/^\s+|\s+$/g,'');
-  if(pw.length<6){ msg('msg','密码至少 6 位',1); return; }
   var ph=normPhone($('phone').value);
-  var btn=this; btn.disabled=true;
+  var em=($('email').value||'').trim();
+  var btn=this;
+  if(btn.disabled) return;
+  /* 注册：手机号 + 邮箱 + 密码，三样都要 */
   if(mode==='signup'){
-    var em=($('email').value||'').trim();
-    if(!em){
-      if(ph.length<7){ btn.disabled=false; msg('msg','注册要留一个邮箱，找回密码要靠它',1); return; }
-      em=ph+'@phone.fangchan.app';
-    }
+    if(ph.length<7){ msg('msg','填手机号，以后换手机登录靠它',1); return; }
+    if(!em){ msg('msg','注册要填邮箱，忘了密码靠它找回',1); return; }
+    if(em.indexOf('@')<1||/\s/.test(em)){ msg('msg','邮箱格式不太对，再看看',1); return; }
+    if(pw.length<6){ msg('msg','密码至少 6 位',1); return; }
     msg('msg','正在创建账号…');
     sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:SITE}}).then(function(r){
       btn.disabled=false;
@@ -228,22 +242,41 @@ $('doBtn').onclick=function(){
     }).catch(function(e){ btn.disabled=false; msg('msg','网络出错：'+(e&&e.message?e.message:'请重试'),1); });
     return;
   }
-  msg('msg','正在登录…');
-  emailOf().then(function(em){
-    return sb.auth.signInWithPassword({email:em,password:pw}).then(function(r){
-      btn.disabled=false;
-      if(r.error){
-        var m=r.error.message||'';
-        if(/Invalid login/i.test(m)){ msg('msg','邮箱或密码不对。忘记密码可以点下面的「忘记密码？」',1); return; }
-        if(/not confirmed|email not confirmed/i.test(m)){ msg('msg','这个邮箱还没验证，先去邮箱点确认链接',1); return; }
-        if(/rate limit|too many/i.test(m)){ msg('msg','试的次数太多了，等一分钟再试',1); return; }
-        msg('msg','登录失败：'+m,1); return;
-      }
-      if(ph.length>=7){ try{ sb.rpc('alias_bind',{p_phone:ph,p_email:r.data.user.email}).then(function(){},function(){}); }catch(e){} }
-      goApp();
-    });
+  /* 登录：默认手机号 + 密码；只有切到邮箱模式才用邮箱 */
+  if(pw.length<6){ msg('msg','密码至少 6 位',1); return; }
+  if(EMAILLOGIN){
+    if(!em){ msg('msg','填邮箱',1); return; }
+    msg('msg','正在登录…'); btn.disabled=true;
+    signIn(em,pw,'');
+    return;
+  }
+  if(ph.length<7){ msg('msg','填手机号',1); return; }
+  msg('msg','正在查这个手机号…'); btn.disabled=true;
+  lookupPhone(ph).then(function(real){
+    msg('msg','正在登录…');
+    return signIn(real,pw,ph);
   }).catch(function(e){ btn.disabled=false; msg('msg',(e&&e.message)||'出错了',1); });
 };
+
+function signIn(em,pw,ph){
+  return sb.auth.signInWithPassword({email:em,password:pw}).then(function(r){
+    $('doBtn').disabled=false;
+    if(r.error){
+      var m=r.error.message||'';
+      if(/Invalid login/i.test(m)){ msg('msg',(ph?'手机号':'邮箱')+'或密码不对。忘记了点下面的「忘记密码？」',1); return; }
+      if(/not confirmed|email not confirmed/i.test(m)){ msg('msg','这个账号还没验证，先去邮箱点确认链接',1); return; }
+      if(/rate limit|too many/i.test(m)){ msg('msg','试的次数太多了，等一分钟再试',1); return; }
+      msg('msg','登录失败：'+m,1); return;
+    }
+    var real=(r.data&&r.data.user&&r.data.user.email)||em;
+    if(ph&&ph.length>=7){ try{ sb.rpc('alias_bind',{p_phone:ph,p_email:real}).then(function(){},function(){}); }catch(e){} }
+    try{
+      if(!/@phone\.fangchan\.app$/i.test(real)) localStorage.setItem('crm_last_email',real);
+      if(ph&&ph.length>=7) localStorage.setItem('crm_last_phone',ph);
+    }catch(e){}
+    goApp();
+  });
+}
 
 /* 忘记密码 */
 $('forgot').onclick=function(){
@@ -251,6 +284,15 @@ $('forgot').onclick=function(){
   var em=($('email').value||'').trim();
   if(em) $('remail').value=em;
   msg('rmsg','');
+  /* 手机号登录的人没填邮箱：查一下这个号绑的邮箱，直接填进去 */
+  var ph=normPhone($('phone').value);
+  if(!em&&!EMAILLOGIN&&ph.length>=7&&sb){
+    msg('rmsg','正在查这个手机号绑的邮箱…');
+    lookupPhone(ph).then(function(real){
+      if(/@phone\.fangchan\.app$/i.test(real)){ msg('rmsg','这个账号当初没留邮箱，找回密码得找我们帮你处理。',1); return; }
+      $('remail').value=real; msg('rmsg','');
+    }).catch(function(e){ msg('rmsg',(e&&e.message)||'',1); });
+  }
 };
 $('backLogin').onclick=function(){
   $('resetBox').style.display='none'; $('authBox').style.display='block'; setMode('login');
@@ -300,6 +342,7 @@ if(/[?&]forgot=1/.test(location.search)){ try{ $('forgot').click(); }catch(e){} 
       if(ev==='PASSWORD_RECOVERY'){ setTimeout(showNewPass,0); }
     });
   }
+  setMode('login');
   var em=''; try{ em=localStorage.getItem('crm_last_email')||''; }catch(e){}
   if(em&&em.indexOf('@phone.fangchan.app')<0) $('email').value=em;
 })();
