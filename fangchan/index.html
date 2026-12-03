@@ -141,7 +141,7 @@ a{color:var(--brand);text-decoration:none}
 .stats .s .l{font-size:11px;color:var(--ink3);margin-top:1px}
 
 /* 分组标题 */
-.sec{font-size:13px;font-weight:700;color:var(--ink2);margin:16px 4px 8px;display:flex;gap:8px;align-items:center}
+.sec{font-size:16px;font-weight:800;color:var(--ink2);letter-spacing:.2px;margin:20px 4px 9px;display:flex;gap:8px;align-items:center}
 .sec .c{font-weight:500;color:var(--ink3)}
 .sec .c.red{color:var(--red)}
 
@@ -174,9 +174,9 @@ a{color:var(--brand);text-decoration:none}
 .pcard .ttl{font-size:13px;font-weight:700;color:var(--ink2);margin:0 0 10px;display:flex;gap:8px;align-items:center}
 .pcard .ttl .sp{flex:1}
 .pcard .ttl button{font-size:13px;color:var(--brand);font-weight:600}
-.kv{display:flex;gap:10px;font-size:15px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.kv{display:flex;gap:10px;font-size:16.5px;line-height:1.5;padding:7px 0;border-bottom:1px dashed var(--line)}
 .kv:last-child{border-bottom:0}
-.kv .k{width:64px;color:var(--ink3);font-size:14px;flex:0 0 auto;padding-top:2px}
+.kv .k{width:72px;color:var(--ink3);font-size:15px;flex:0 0 auto;padding-top:2px}
 .kv .v{flex:1;word-break:break-word}
 .acts{display:flex;gap:9px;margin-top:12px}
 .acts .b{flex:1;text-align:center;padding:12px 0;border-radius:13px;background:var(--card2);font-size:15px;font-weight:600;color:var(--ink)}
@@ -275,7 +275,7 @@ a{color:var(--brand);text-decoration:none}
 .pushes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .pushes button{padding:12px 0;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14.5px;font-weight:600;color:var(--ink2)}
 .pushes button.on{background:var(--brand);border-color:var(--brand);color:#fff}
-.hint{font-size:12.5px;color:var(--ink3);margin-top:8px;line-height:1.6}
+.hint{font-size:13.5px;color:var(--ink3);margin-top:8px;line-height:1.6}
 /* 新版本提示条 */
 .updbar{position:fixed;left:12px;right:12px;bottom:calc(16px + var(--sab));z-index:95;display:none;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:#0f172a;color:#fff;font-size:13px;box-shadow:0 12px 30px rgba(0,0,0,.28)}
 .updbar.on{display:flex}
@@ -329,7 +329,7 @@ a{color:var(--brand);text-decoration:none}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.6'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.7'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false};
