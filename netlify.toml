@@ -96,3 +96,20 @@
     Content-Type = "application/vnd.android.package-archive"
     Content-Disposition = "attachment"
     Cache-Control = "public, max-age=600"
+
+# 版本文件与 SW 不能缓存（GitHub Pages 上靠 ?t= 破缓存，Netlify 上再加一层头）
+[[headers]]
+  for = "/fangchan/version.json"
+  [headers.values]
+    Cache-Control = "no-store, must-revalidate"
+
+[[headers]]
+  for = "/fangchan/sw.js"
+  [headers.values]
+    Cache-Control = "no-store, must-revalidate"
+
+[[headers]]
+  for = "/fangchan/index.html"
+  [headers.values]
+    Cache-Control = "no-store, must-revalidate"
+

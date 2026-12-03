@@ -274,6 +274,12 @@ a{color:var(--brand);text-decoration:none}
 .pushes button{padding:12px 0;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14.5px;font-weight:600;color:var(--ink2)}
 .pushes button.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .hint{font-size:12.5px;color:var(--ink3);margin-top:8px;line-height:1.6}
+/* 新版本提示条 */
+.updbar{position:fixed;left:12px;right:12px;bottom:calc(16px + var(--sab));z-index:95;display:none;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:#0f172a;color:#fff;font-size:13px;box-shadow:0 12px 30px rgba(0,0,0,.28)}
+.updbar.on{display:flex}
+.updbar span{flex:1;line-height:1.4}
+.updbar button{border:0;border-radius:9px;padding:7px 11px;font-size:13px;background:rgba(255,255,255,.16);color:#fff}
+.updbar button[data-upd="now"]{background:#2f6fed;font-weight:600}
 </style>
 </head>
 <body>
@@ -298,6 +304,7 @@ a{color:var(--brand);text-decoration:none}
 (function(){
 'use strict';
 var KEY='fcr_v2';
+var BUILD='20261203.1'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null};
 try{ var raw=localStorage.getItem(KEY)||localStorage.getItem('fcr_v1');
   if(raw){ var o=JSON.parse(raw); if(o&&o.clients){ ST.clients=o.clients.map(norm); ST.lastBackup=o.lastBackup||null; } }
@@ -373,8 +380,10 @@ function schedulePush(){
 function pushDoc(){
   if(!sb||!SESSION) return;
   SYNC_STATE='syncing';
+  savingCount++;
   sb.from('crm_docs').upsert({owner_id:SESSION.user.id,data:ST,updated_at:new Date().toISOString()},{onConflict:'owner_id'})
     .then(function(r){
+      savingCount=Math.max(0,savingCount-1);
       if(r.error){ SYNC_STATE='err'; return; }
       SYNC_STATE='ok'; SYNC_AT=Date.now();
       if(tab==='me') renderList();
@@ -474,7 +483,7 @@ var histStack=[];
 
 function go(route,push){
   if(push!==false){ histStack.push(route); try{ history.pushState({n:histStack.length},''); }catch(e){} }
-  if(route.k==='list'){ tab=route.tab||'clients'; closePage(); renderTabs(); renderList(); }
+  if(route.k==='list'){ curRoute=null; tab=route.tab||'clients'; closePage(); renderTabs(); renderList(); }
   else if(route.k==='detail'){ openDetail(route.id); }
   else if(route.k==='edit'){ openEdit(route.id); }
   else if(route.k==='needs'){ openNeeds(route.id); }
@@ -760,6 +769,12 @@ function viewMe(){
       '<input type="file" id="impFile" accept="application/json,.json" style="display:none">'+
       '<div class="hint">换手机、清理浏览器数据前记得先导出。导入会覆盖当前全部数据。</div>'+
     '</div>'+
+    '<div class="sec">版本</div>'+
+    '<div class="card">'+
+      '<div class="kv"><div class="k">当前版本</div><div class="v">'+esc(BUILD)+'</div></div>'+
+      '<button class="ghost" id="chkUpd" style="margin-top:0">检查更新</button>'+
+      '<div class="hint">发了新版本这里能看到；加到主屏的不用删图标重装，正在填的内容也不会被刷掉。</div>'+
+    '</div>'+
     '<div class="sec">示例与清理</div>'+
     '<div class="card">'+
       '<button class="ghost" id="demo" style="margin-top:0">生成 3 个示例客户</button>'+
@@ -870,6 +885,7 @@ function openEdit(id){
   page.classList.add('on');
   page.scrollTop=0;
   bindSegs();
+  applyDraft('edit:'+(id||''));
 }
 
 /* ---------- 需求 / 预算页 ---------- */
@@ -935,6 +951,7 @@ function openNeeds(id){
   page.classList.add('on'); page.scrollTop=0;
   bindSegs();
   syncDual();
+  applyDraft('needs:'+id);
   ['rMin','rMax'].forEach(function(k){
     document.getElementById(k).addEventListener('input',function(){ syncDual(); });
   });
@@ -1042,7 +1059,7 @@ function openHouse(id){
 
 /* ---------- 弹层 ---------- */
 var mask=document.getElementById('mask'), sheet=document.getElementById('sheet');
-function openSheet(h){ sheet.innerHTML=h; sheet.classList.add('on'); mask.classList.add('on'); sheet.scrollTop=0; }
+function openSheet(h){ sheet.innerHTML=h; sheet.classList.add('on'); mask.classList.add('on'); sheet.scrollTop=0; applySheetDraft(); }
 function closeSheet(){ sheet.classList.remove('on'); mask.classList.remove('on'); }
 mask.addEventListener('click',closeSheet);
 
@@ -1069,6 +1086,14 @@ function segVal(name){
 /* ---------- 全局点击 ---------- */
 document.addEventListener('click',function(e){
   var t=e.target;
+  if(t.id==='chkUpd'){ checkVersion(true); return; }
+  var ubEl=t.closest('[data-upd]');
+  if(ubEl){
+    if(ubEl.getAttribute('data-upd')==='now'){ applyUpdate(); }
+    else { hideUpdBar(); lsSet('fcr_upd_prompt_build',pendingBuild||''); lsSet('fcr_upd_prompt_ts',String(Date.now())); }
+    return;
+  }
+  if(t.id==='saveEdit'||t.id==='saveNeeds'||t.id==='fuSave'||t.id==='hSave'){ clearDraft(); }
   if(t.closest('[data-close]')){ closeSheet(); return; }
 
   var tb=t.closest('.tabs button[data-tab]');
@@ -1327,13 +1352,207 @@ function addDemo(){
   save(); tab='clients'; renderTabs(); renderList(); toast('已生成 3 个示例客户');
 }
 
-/* ---------- 启动 ---------- */
-    if(!histStack.length) histStack.push({k:'list',tab:'clients'});
-    renderTabs(); renderList();
-    cloudInit();
-if('serviceWorker' in navigator && location.protocol!=='file:'){
-  window.addEventListener('load',function(){ navigator.serviceWorker.register('./sw.js').catch(function(){}); });
+/* ---------- 草稿：正在填的内容，发版/切走都不丢 ---------- */
+var DRAFT_KEY='fcr_draft_v1';
+var draftTimer=null, curRoute=null, savingCount=0;
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+function busy(){
+  if(savingCount>0) return 'saving';
+  try{ return lsGet(DRAFT_KEY)?'dirty':'idle'; }catch(e){ return 'idle'; }
 }
+function draftPage(){ var p=document.getElementById('page'); return (p&&p.classList.contains('on'))?p:null; }
+function captureDraft(){
+  var p=draftPage(); if(!p) return null;
+  var d={inp:{},seg:{},tag:{},sheet:{}};
+  Array.prototype.forEach.call(p.querySelectorAll('input,textarea'),function(el){
+    if(!el.id) return;
+    d.inp[el.id]=(el.type==='checkbox'||el.type==='radio')?!!el.checked:el.value;
+  });
+  Array.prototype.forEach.call(p.querySelectorAll('[data-seg]'),function(s){
+    var on=s.querySelector('.on');
+    d.seg[s.getAttribute('data-seg')]=on?on.getAttribute('data-v'):'';
+  });
+  Array.prototype.forEach.call(p.querySelectorAll('[data-area],[data-layout],[data-tag]'),function(b){
+    var k=b.getAttribute('data-area')||b.getAttribute('data-layout')||b.getAttribute('data-tag');
+    if(k) d.tag[k]=b.classList.contains('on');
+  });
+  if(sheet.classList.contains('on')){
+    Array.prototype.forEach.call(sheet.querySelectorAll('input,textarea'),function(el){
+      if(!el.id) return;
+      d.sheet[el.id]=(el.type==='checkbox'||el.type==='radio')?!!el.checked:el.value;
+    });
+    Array.prototype.forEach.call(sheet.querySelectorAll('[data-seg]'),function(s){
+      var on=s.querySelector('.on');
+      if(on) d.seg['sheet:'+s.getAttribute('data-seg')]=on.getAttribute('data-v');
+    });
+  }
+  return d;
+}
+function saveDraftNow(){
+  clearTimeout(draftTimer);
+  var d=captureDraft(); if(!d) return;
+  var route=curRoute||(sheet.classList.contains('on')?'sheet':'');
+  if(!route) return;
+  var empty=!Object.keys(d.inp).length&&!Object.keys(d.sheet).length&&!Object.keys(d.tag).length;
+  if(empty) return;
+  try{ localStorage.setItem(DRAFT_KEY,JSON.stringify({route:route,data:d,ts:Date.now()})); }catch(e){}
+}
+function clearDraft(){ try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} }
+function draftFor(route){
+  var o=null;
+  try{ o=JSON.parse(lsGet(DRAFT_KEY)||'null'); }catch(e){}
+  if(!o||o.route!==route) return null;
+  if(Date.now()-(o.ts||0)>12*3600*1000) return null;
+  return o.data;
+}
+function fillInputs(scope,inp){
+  Object.keys(inp||{}).forEach(function(id){
+    var el=scope.querySelector('#'+id); if(!el) return;
+    if(el.type==='checkbox'||el.type==='radio'){ el.checked=!!inp[id]; return; }
+    if(String(el.value)!==String(inp[id])) el.value=inp[id];
+  });
+}
+function fillSegs(scope,seg,skipSheetName){
+  Object.keys(seg||{}).forEach(function(name){
+    if(skipSheetName&&name.indexOf('sheet:')===0) return;
+    if(!skipSheetName&&name.indexOf('sheet:')!==0) return;
+    var nm=skipSheetName?name:name.replace('sheet:','');
+    var box=scope.querySelector('[data-seg="'+nm+'"]'); if(!box) return;
+    Array.prototype.forEach.call(box.querySelectorAll('button[data-v]'),function(b){
+      b.classList.toggle('on', b.getAttribute('data-v')===seg[name]);
+    });
+  });
+}
+function applyDraft(route){
+  curRoute=route;
+  var d=draftFor(route); if(!d) return;
+  var p=draftPage(); if(!p) return;
+  fillInputs(p,d.inp);
+  fillSegs(p,d.seg,true);
+  Object.keys(d.tag||{}).forEach(function(k){
+    var b=p.querySelector('[data-area="'+k+'"],[data-layout="'+k+'"],[data-tag="'+k+'"]');
+    if(b) b.classList.toggle('on',!!d.tag[k]);
+  });
+  toast('已恢复上次没保存的内容');
+}
+function applySheetDraft(){
+  var route=curRoute||'sheet';
+  var d=draftFor(route);
+  if(!d||!d.sheet||!Object.keys(d.sheet).length) return;
+  setTimeout(function(){ fillInputs(sheet,d.sheet); fillSegs(sheet,d.seg,false); },0);
+}
+
+/* ---------- 版本更新：SW 优先，fetch 兜底 ---------- */
+var updReg=null, pendingBuild='', silentDone='', lastInputAt=0;
+function fetchVersion(){
+  return fetch('./version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    return r.json();
+  });
+}
+var updNavigating=false;
+function hardReload(build){
+  if(updNavigating) return;
+  updNavigating=true;
+  lsSet('fcr_upd_to',build||'1');
+  location.replace(location.pathname+'?v='+encodeURIComponent(build||String(Date.now())));
+}
+function showUpdBar(build,stuck){
+  pendingBuild=build||pendingBuild;
+  var bar=document.getElementById('updBar');
+  if(!bar){ bar=document.createElement('div'); bar.id='updBar'; bar.className='updbar'; document.body.appendChild(bar); }
+  bar.innerHTML=stuck
+    ? '<span>新版本已经就绪，请完全关闭 App 后重新打开</span><button data-upd="later">知道了</button>'
+    : '<span>发现新版本</span><button data-upd="now">立即更新</button><button data-upd="later">稍后</button>';
+  bar.classList.add('on');
+}
+function hideUpdBar(){ var b=document.getElementById('updBar'); if(b) b.classList.remove('on'); }
+function applyUpdate(){
+  hideUpdBar();
+  saveDraftNow();
+  var b=pendingBuild||'';
+  if(busy()==='saving'){ setTimeout(applyUpdate,1200); return; }
+  if(b) lsSet('fcr_upd_to',b);
+  var ctl=navigator.serviceWorker&&navigator.serviceWorker.controller;
+  if(ctl){
+    var done=false;
+    navigator.serviceWorker.addEventListener('controllerchange',function(){
+      if(done) return; done=true; location.reload();
+    });
+    if(updReg&&updReg.waiting){ try{ updReg.waiting.postMessage({type:'SKIP_WAITING'}); }catch(e){} }
+    if(updReg&&updReg.update){ try{ updReg.update(); }catch(e){} }
+    setTimeout(function(){ if(!done){ done=true; hardReload(b); } },3000);
+  } else {
+    hardReload(b);
+  }
+}
+function checkVersion(manual){
+  if(manual) toast('正在检查更新…');
+  return fetchVersion().then(function(v){
+    if(!v||!v.build){ if(manual) toast('版本文件读不到，稍后再试'); return; }
+    if(v.build===BUILD){ lsDel('fcr_upd_tried'); hideUpdBar(); if(manual) toast('已是最新版本 '+BUILD); return; }
+    pendingBuild=v.build;
+    var el=document.activeElement, typing=el&&/^(input|textarea)$/i.test(el.tagName||'');
+    if(manual){ showUpdBar(v.build); return; }
+    if(lsGet('fcr_upd_tried')===v.build){ showUpdBar(v.build,true); return; }
+    if(busy()!=='idle'||typing){ showUpdBar(v.build); return; }
+    // 同一 build 一小时内只打扰一次，之后静默
+    var pb=lsGet('fcr_upd_prompt_build')||'', pts=Number(lsGet('fcr_upd_prompt_ts')||0);
+    if(pb===v.build&&Date.now()-pts<3600000) return;
+    lsSet('fcr_upd_tried',v.build);
+    hardReload(v.build);
+  }).catch(function(){ if(manual) toast('检查失败，网络可能不通'); });
+}
+function idleTick(){
+  if(!pendingBuild||pendingBuild===BUILD) return;
+  if(document.hidden||busy()!=='idle') return;
+  if(Date.now()-lastInputAt<5000) return;
+  if(silentDone===pendingBuild) return;
+  var pb=lsGet('fcr_upd_prompt_build')||'', pts=Number(lsGet('fcr_upd_prompt_ts')||0);
+  if(pb===pendingBuild&&Date.now()-pts<3600000) return;
+  silentDone=pendingBuild;
+  applyUpdate();
+}
+document.addEventListener('input',function(e){
+  if(!e.target.closest||!e.target.closest('#page,#sheet')) return;
+  lastInputAt=Date.now();
+  clearTimeout(draftTimer);
+  draftTimer=setTimeout(saveDraftNow,400);
+},true);
+document.addEventListener('change',function(e){
+  if(!e.target.closest||!e.target.closest('#page,#sheet')) return;
+  clearTimeout(draftTimer);
+  draftTimer=setTimeout(saveDraftNow,400);
+},true);
+
+/* ---------- 启动 ---------- */
+if(!histStack.length) histStack.push({k:'list',tab:'clients'});
+renderTabs(); renderList();
+cloudInit();
+if(lsGet('fcr_upd_to')){ lsDel('fcr_upd_to'); setTimeout(function(){ toast('已更新到最新版 '+BUILD); },400); }
+
+checkVersion(false);          // 兜底：不依赖 SW，任何浏览器/WebView 都能发现新版
+
+if('serviceWorker' in navigator && location.protocol!=='file:'){
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(reg){
+      updReg=reg;
+      try{ reg.update(); }catch(e){}
+      checkVersion(false);
+    }).catch(function(){});
+  });
+  setInterval(function(){ if(updReg){ try{ updReg.update(); }catch(e){} } },15*60*1000);
+}
+window.addEventListener('pageshow',function(){ lastInputAt=Date.now(); checkVersion(false); });
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible'){ checkVersion(false); }
+  else { saveDraftNow(); }
+});
+setInterval(function(){ if(!document.hidden) checkVersion(false); },12*60*1000);
+setInterval(idleTick,15000);
+
 })();
 </script>
 </body>
