@@ -482,7 +482,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.47'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.48'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:''};
@@ -497,7 +497,7 @@ computeSIG();
 function norm(c){
   c.areas=c.areas||[]; c.layouts=c.layouts||[]; c.tags=c.tags||[];
   c.followups=(c.followups||[]).map(function(f){ return {id:f.id||uid(),date:f.date||today(),way:f.way||'',text:f.text||'',result:f.result||'',at:f.at||0}; });
-  c.houses=c.houses||[]; c.level=c.level||'B'; c.status=c.status||'新客'; c.kind=c.kind||'买';
+  c.houses=c.houses||[]; c.level=c.level||'B'; c.status=c.status||'新客'; c.kind=c.kind||'';
   c.budgetMin=c.budgetMin||0; c.budgetMax=c.budgetMax||0;
   c.updated=c.updated||0; c.created=c.created||0;
   c.del=!!c.del; c.delAt=c.delAt||0; c.purged=!!c.purged;
@@ -938,12 +938,13 @@ function needLine(c){
   var extra=(c.tags||[]).filter(function(t){ return /学区|地铁|朝向|装修|精装|电梯|采光|南北/.test(t); }).slice(0,2);
   if(extra.length) b.push(extra.join('/'));
   if(c.size) b.push(c.size+(/^\d+$/.test(c.size)?'㎡':''));
-  if(!b.length) b.push(kindName(c.kind)+'需求待补充');
-  return kindShort(c.kind)+' · '+b.join(' ');
+  if(!b.length) b.push('需求待补充');
+  var ks=kindShort(c.kind);
+  return (ks?ks+' · ':'')+b.join(' ');
 }
 var KINDS=[['买','买房'],['卖','卖房'],['租','租房'],['投','投资']];
-function kindName(k){ for(var i=0;i<KINDS.length;i++){ if(KINDS[i][0]===k) return KINDS[i][1]; } return '买房'; }
-function kindShort(k){ return k==='卖'?'卖':k==='租'?'租':k==='投'?'投':'买'; }
+function kindName(k){ for(var i=0;i<KINDS.length;i++){ if(KINDS[i][0]===k) return KINDS[i][1]; } return ''; }
+function kindShort(k){ return k==='卖'?'卖':k==='租'?'租':k==='投'?'投':k==='买'?'买':''; }
 function kindUnit(k){ return k==='租'?'元/月':'万'; }
 /* 预算：一个输入框，可写 300 或 300-500 或 300~500 */
 function parseBudget(v){
@@ -1494,7 +1495,7 @@ function openDetail(id){
             '<span class="badge '+statusCls(c.status)+'">'+esc(c.status)+'</span>'+
             (c.hold?'<button class="pill b" data-act="hold" data-id="'+c.id+'" style="border:0;font-size:12px">⏸ 暂缓中 · 恢复</button>':'')+
             '<span class="sp" style="flex:1"></span>'+
-        '<span style="font-size:13px;color:var(--ink3)">'+esc(kindName(c.kind)+'客户')+'</span>'+
+        '<span style="font-size:13px;color:var(--ink3)">'+esc(kindName(c.kind)?kindName(c.kind)+'客户':'客户')+'</span>'+
       '</div>'+
       (c.phone?'<div class="kv"><div class="k">电话</div><div class="v"><a href="tel:'+esc(c.phone)+'">'+esc(c.phone)+'</a></div></div>':'')+
       (c.wechat?'<div class="kv"><div class="k">微信</div><div class="v">'+esc(c.wechat)+'</div></div>':'')+
@@ -1509,7 +1510,7 @@ function openDetail(id){
 
     '<div class="pcard">'+
       '<div class="ttl">需求信息<span class="sp"></span><button id="editNeeds">修改</button></div>'+
-      KV('客户类型', esc(kindName(c.kind)))+
+      (kindName(c.kind)?KV('客户类型', esc(kindName(c.kind))):'')+
       KV('区域', (c.areas||[]).length?c.areas.map(function(a){return '<span class="pill b">'+esc(a)+'</span>';}).join(''):'')+
       (hasB||!simple?'<div class="kv"><div class="k">预算</div><div class="v">'+esc(budgetText(c))+'</div></div>':'')+
       KV('户型', (c.layouts||[]).length?esc(c.layouts.join(' / ')):'')+
@@ -2063,7 +2064,7 @@ document.addEventListener('click',function(e){
       name:nmv,
       phone:phv,
       wechat:wxv,
-      kind:segVal('kind')||(rec?rec.kind:'买'),
+          kind:segVal('kind')||(rec?rec.kind:''),
       level:segVal('level')||(rec?rec.level:'B'),
       status:segVal('status')||(rec?rec.status:'新客'),
       areas:tagsOf('area'),
