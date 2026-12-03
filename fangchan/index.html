@@ -306,19 +306,52 @@ a{color:var(--brand);text-decoration:none}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.1'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
-var ST={clients:[],lastBackup:null};
+var BUILD='20261203.2'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var ST={clients:[],lastBackup:null,settings:{},audit:[]};
+/* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
+var SET={tzMode:'auto',tzName:'',city:'',lang:'zh',noAutoGrade:false};
 try{ var raw=localStorage.getItem(KEY)||localStorage.getItem('fcr_v1');
-  if(raw){ var o=JSON.parse(raw); if(o&&o.clients){ ST.clients=o.clients.map(norm); ST.lastBackup=o.lastBackup||null; } }
+  if(raw){ var o=JSON.parse(raw);
+    if(o&&o.clients){ ST.clients=o.clients.map(norm); ST.lastBackup=o.lastBackup||null; }
+    if(o&&o.settings){ for(var sk in o.settings){ if(SET.hasOwnProperty(sk)) SET[sk]=o.settings[sk]; } }
+    if(o&&o.audit&&o.audit.length) ST.audit=o.audit.slice(0,2000);
+  }
 }catch(e){}
+computeSIG();
 function norm(c){
   c.areas=c.areas||[]; c.layouts=c.layouts||[]; c.tags=c.tags||[];
-  c.followups=(c.followups||[]).map(function(f){ return {id:f.id||uid(),date:f.date||today(),way:f.way||'',text:f.text||'',result:f.result||''}; });
+  c.followups=(c.followups||[]).map(function(f){ return {id:f.id||uid(),date:f.date||today(),way:f.way||'',text:f.text||'',result:f.result||'',at:f.at||0}; });
   c.houses=c.houses||[]; c.level=c.level||'B'; c.status=c.status||'新客'; c.kind=c.kind||'买';
   c.budgetMin=c.budgetMin||0; c.budgetMax=c.budgetMax||0;
+  c.updated=c.updated||0; c.created=c.created||0;
+  c.del=!!c.del; c.delAt=c.delAt||0; c.purged=!!c.purged;
   return c;
 }
-function save(){ try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){ toast('存储失败，空间可能已满'); } schedulePush(); }
+/* 本机写入失败要明确告诉用户，不能悄悄丢 */
+var storeFailShown=false;
+function storeFail(e){
+  if(storeFailShown) return; storeFailShown=true;
+  var d=document.createElement('div'); d.className='doneov on'; d.id='storeFail';
+  d.innerHTML='<div class="box" style="padding:22px 14px;text-align:left">'+
+    '<div class="tx" style="font-size:16px;font-weight:700;margin-bottom:8px">本机存储写入失败</div>'+
+    '<div style="font-size:13px;line-height:1.6;color:var(--muted)">数据可能没有保存。请先到「我的」导出 JSON 备份，'+
+    '再清理浏览器空间或换用无痕模式以外的窗口。错误：'+esc(e&&e.message?e.message:String(e))+'</div>'+
+    '<button class="ghost" id="storeFailOk" style="margin-top:14px">知道了</button></div>';
+  document.body.appendChild(d);
+  var ok=d.querySelector('#storeFailOk');
+  if(ok) ok.addEventListener('click',function(){ d.remove(); storeFailShown=false; });
+}
+/* 每次保存给真正改过的客户盖时间戳，云端合并靠它判断谁新 */
+var SIG={};
+function sigOf(c){ var o={}; for(var k in c){ if(k!=='updated') o[k]=c[k]; } return JSON.stringify(o); }
+function computeSIG(){ SIG={}; for(var i=0;i<ST.clients.length;i++){ SIG[ST.clients[i].id]=sigOf(ST.clients[i]); } }
+function stamp(now){ var changed=false; for(var i=0;i<ST.clients.length;i++){ var c=ST.clients[i], s=sigOf(c); if(SIG[c.id]!==s){ c.updated=now||Date.now(); SIG[c.id]=s; changed=true; } } return changed; }
+function save(){ try{ stamp(); ST.settings=SET; localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){ storeFail(e); } schedulePush(); }
+function audit(action,entity,clientId,refId,before,after){
+  ST.audit=ST.audit||[];
+  ST.audit.unshift({id:uid(),at:Date.now(),action:action,entity:entity,client_id:clientId||'',ref_id:refId||'',before:before||null,after:after||null});
+  if(ST.audit.length>2000) ST.audit.length=2000;
+}
 
 /* ---------- 云端同步（Supabase） ---------- */
 var SB_URL='https://hdyhhluifjdlhnbuihcg.supabase.co';
@@ -374,27 +407,51 @@ function doAuth(em,pw,isNew,phone){
     afterLogin();
   }).catch(function(e){ cloudMsg('网络出错：'+(e&&e.message?e.message:'请重试'),1); });
 }
+/* 串行推送队列：同一时刻只传一份，期间的改动合并成一次补推 */
+var Q={busy:false,again:false,fails:0};
 function schedulePush(){
   if(!sb||!SESSION) return;
+  Q.again=true;
   clearTimeout(pushTimer);
-  pushTimer=setTimeout(function(){ pushDoc(); },1500);
+  pushTimer=setTimeout(function(){ if(!Q.busy) runPush(); },1500);
 }
-function pushDoc(){
-  if(!sb||!SESSION) return;
-  SYNC_STATE='syncing';
-  savingCount++;
-  sb.from('crm_docs').upsert({owner_id:SESSION.user.id,data:ST,updated_at:new Date().toISOString()},{onConflict:'owner_id'})
-    .then(function(r){
-      savingCount=Math.max(0,savingCount-1);
-      if(r.error){ SYNC_STATE='err'; return; }
-      SYNC_STATE='ok'; SYNC_AT=Date.now();
-      if(tab==='me') renderList();
-      var now=Date.now();
-      if(now-lastSnap>600000){
-        lastSnap=now;
-        sb.from('crm_history').insert({owner_id:SESSION.user.id,data:ST});
-      }
-    });
+function pushDoc(){ if(!sb||!SESSION) return; Q.again=true; if(!Q.busy) runPush(); }
+/* 按每条客户的 updated 取新的合并：云端旧记录盖不掉本机新记录 */
+function mergeClients(remote,local){
+  var map={}, i, c, r;
+  for(i=0;i<((remote&&remote.clients)||[]).length;i++){ c=norm(remote.clients[i]); map[c.id]=c; }
+  for(i=0;i<((local&&local.clients)||[]).length;i++){
+    c=local.clients[i]; r=map[c.id];
+    if(!r || (c.updated||0)>=(r.updated||0)) map[c.id]=c;
+    else if(c.del && !r.del){ r.del=true; r.delAt=c.delAt||r.delAt; r.purged=r.purged||c.purged; }
+  }
+  var out=[]; for(var k in map) if(map.hasOwnProperty(k)) out.push(map[k]);
+  return out;
+}
+function runPush(){
+  if(!sb||!SESSION||Q.busy) return;
+  Q.busy=true; Q.again=false; SYNC_STATE='syncing'; if(tab==='me') renderList();
+  pullDoc().then(function(remote){
+    ST.clients=mergeClients(remote,ST).map(norm);
+    var doc={clients:ST.clients,lastBackup:ST.lastBackup,settings:SET,audit:(ST.audit||[]).slice(0,300),v:2};
+    return sb.from('crm_docs').upsert({owner_id:SESSION.user.id,data:doc,updated_at:new Date().toISOString()},{onConflict:'owner_id'})
+      .then(function(r){
+        if(r.error) throw r.error;
+        try{ ST.settings=SET; localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){}
+        SYNC_STATE='ok'; SYNC_AT=Date.now(); Q.fails=0;
+        if(tab==='me') renderList();
+        var now=Date.now();
+        if(now-lastSnap>600000){ lastSnap=now; sb.from('crm_history').insert({owner_id:SESSION.user.id,data:doc}); }
+        Q.busy=false;
+        if(Q.again) runPush();
+      });
+  }).catch(function(){
+    Q.busy=false; Q.fails++;
+    SYNC_STATE='err';
+    cloudMsg('云端同步失败（数据仍在本机），稍后自动重试',1);
+    if(tab==='me') renderList();
+    if(Q.fails<5){ clearTimeout(pushTimer); pushTimer=setTimeout(function(){ pushDoc(); },8000*Q.fails); }
+  });
 }
 function pullDoc(){
   if(!sb||!SESSION) return Promise.resolve(null);
@@ -407,23 +464,18 @@ function afterLogin(){
   if(tab==='me') renderList();
   pullDoc().then(function(remote){
     var rc=(remote&&remote.clients)?remote.clients.length:0;
-    if(rc>0){
-      if(rc>=ST.clients.length){
-        ST.clients=remote.clients.map(norm);
-        ST.lastBackup=remote.lastBackup||ST.lastBackup;
-        try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){}
-        toast('已从云端载入 '+rc+' 位客户');
-        if(tab==='clients'||tab==='follow') renderList();
-      } else {
-        pushDoc();
-        toast('本机数据较多，已上传 '+ST.clients.length+' 位客户');
-      }
-      SYNC_STATE='ok'; SYNC_AT=Date.now();
-    } else {
-      pushDoc();
+    ST.clients=mergeClients(remote,ST).map(norm);
+    if(remote&&remote.settings){ for(var sk in remote.settings){ if(!SET[sk]&&SET.hasOwnProperty(sk)) SET[sk]=remote.settings[sk]; } }
+    if(remote&&remote.audit&&remote.audit.length){
+      var seen={}; ST.audit=(ST.audit||[]).concat(remote.audit).filter(function(a){ if(!a||!a.id||seen[a.id]) return false; seen[a.id]=1; return true; })
+        .sort(function(x,y){ return (y.at||0)-(x.at||0); }).slice(0,2000);
     }
-    if(tab==='me') renderList();
-    cloudMsg('云端已连上，本机 '+ST.clients.length+' 位客户已同步',0);
+    try{ ST.settings=SET; localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){}
+    if(rc>0) toast('已合并云端 '+rc+' 条，本机 '+live().length+' 位客户');
+    SYNC_STATE='ok'; SYNC_AT=Date.now();
+    pushDoc();
+    if(tab==='clients'||tab==='follow') renderList();
+    cloudMsg('云端已连上，本机 '+live().length+' 位客户已同步',0);
   }).catch(function(){ SYNC_STATE='err'; if(tab==='me') renderList(); cloudMsg('连上账号了，但读取云端数据失败，点「立即同步」重试',1); });
 }
 function cloudInit(){
@@ -442,13 +494,36 @@ function cloudInit(){
 /* ---------- 工具 ---------- */
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 function p2(n){ return n<10?'0'+n:''+n; }
-function today(){ var d=new Date(); return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
+/* ---------- 日期基准：全 App 只有这一个 today() ---------- */
+function tzEff(){
+  if(SET.tzMode==='bj') return 'Asia/Shanghai';
+  if(SET.tzMode==='custom'&&SET.tzName) return SET.tzName;
+  return '';
+}
+function ymdOf(d,nm){
+  if(nm){ try{ return new Intl.DateTimeFormat('en-CA',{timeZone:nm,year:'numeric',month:'2-digit',day:'2-digit'}).format(d); }catch(e){} }
+  return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+}
+function today(){ return ymdOf(new Date(),tzEff()); }
+function tzLabel(){
+  var nm=tzEff();
+  try{
+    var parts=new Intl.DateTimeFormat('en-US',{timeZone:nm||undefined,timeZoneName:'shortOffset'}).formatToParts(new Date());
+    for(var i=0;i<parts.length;i++) if(parts[i].type==='timeZoneName') return parts[i].value.replace('GMT','GMT');
+  }catch(e){}
+  return 'GMT+8';
+}
+function nowLabel(){ try{ return new Date().toLocaleTimeString(SET.lang==='en'?'en-US':'zh-CN',{hour:'2-digit',minute:'2-digit',timeZone:tzEff()||undefined}); }catch(e){ return ''; } }
 function addDays(s,n){ var d=new Date(s+'T00:00:00'); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
 function diff(a,b){ if(!a||!b) return null; return Math.round((new Date(a+'T00:00:00')-new Date(b+'T00:00:00'))/86400000); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
 function toast(t){ var el=document.getElementById('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(function(){ el.classList.remove('on'); },2100); }
 function showDone(text,then){ var d=document.getElementById('doneov'); if(!d){ d=document.createElement('div'); d.id='doneov'; d.className='doneov'; d.innerHTML='<div class="box"><div class="ic">✓</div><div class="tx"></div></div>'; document.body.appendChild(d); } d.querySelector('.tx').textContent=text||'完成'; d.classList.add('on'); setTimeout(function(){ d.classList.remove('on'); setTimeout(function(){ if(then) then(); },180); },760); }
 function byId(id){ for(var i=0;i<ST.clients.length;i++) if(ST.clients[i].id===id) return ST.clients[i]; return null; }
+/* 在册客户：没删、没归档（归档是 hold，只是从主列表收起来） */
+function live(){ return ST.clients.filter(function(c){ return !c.del; }); }
+function inTrash(){ return ST.clients.filter(function(c){ return c.del && !c.purged; }); }
+function archived(){ return ST.clients.filter(function(c){ return !c.del && c.archived; }); }
 function money(n){ n=Number(n)||0; return n>=10000?(n/10000)+'亿':n.toLocaleString('zh-CN'); }
 
 var STATUS=['新客','带看中','已成交','已放弃'];
@@ -489,6 +564,8 @@ function go(route,push){
   else if(route.k==='detail'){ openDetail(route.id); }
   else if(route.k==='edit'){ openEdit(route.id); }
   else if(route.k==='needs'){ openNeeds(route.id); }
+  else if(route.k==='trash'){ openTrash(); }
+  else if(route.k==='arch'){ openArch(); }
 }
 window.addEventListener('popstate',function(){
   histStack.pop();
@@ -497,10 +574,42 @@ window.addEventListener('popstate',function(){
   else if(r.k==='detail'){ openDetail(r.id); }
   else if(r.k==='edit'){ openEdit(r.id); }
   else if(r.k==='needs'){ openNeeds(r.id); }
+  else if(r.k==='trash'){ openTrash(); }
+  else if(r.k==='arch'){ openArch(); }
 });
 
 var app=document.getElementById('app'), page=document.getElementById('page');
 function closePage(){ page.classList.remove('on'); page.innerHTML=''; page.scrollTop=0; }
+/* ---------- 回收站 / 归档 ---------- */
+function openTrash(){
+  curId=null;
+  var list=inTrash();
+  var body=list.length? list.map(function(c){
+    return '<div class="card"><div class="h"><span class="dot '+c.level+'"></span>'+
+      '<span class="nm">'+esc(c.name||'未命名')+'</span>'+
+      '<span class="ph">'+esc(c.delAt?new Date(c.delAt).toLocaleDateString('zh-CN'):'')+'</span></div>'+
+      '<div class="need">'+esc(needLine(c))+'</div>'+
+      '<div style="display:flex;gap:8px;margin-top:10px">'+
+        '<button class="ghost" data-restore="'+c.id+'" style="margin:0">恢复</button>'+
+        '<button class="ghost danger" data-purge="'+c.id+'" style="margin:0">彻底删除</button></div></div>';
+  }).join('') : '<div class="empty"><div class="big">🗑</div>回收站是空的。</div>';
+  page.innerHTML=pageTop('回收站',list.length+' 位')+'<div class="list"><div class="hint">删除的客户先放这里，随时能恢复；彻底删除后不可找回。</div>'+body+'</div>';
+  page.classList.add('on'); page.scrollTop=0;
+}
+function openArch(){
+  curId=null;
+  var list=archived();
+  var body=list.length? list.map(function(c){
+    return '<div class="card"><div class="h"><span class="dot '+c.level+'"></span>'+
+      '<span class="nm">'+esc(c.name||'未命名')+'</span></div>'+
+      '<div class="need">'+esc(needLine(c))+'</div>'+
+      '<div style="display:flex;gap:8px;margin-top:10px">'+
+        '<button class="ghost" data-unarch="'+c.id+'" style="margin:0">取消归档</button>'+
+        '<button class="ghost" data-open2="'+c.id+'" style="margin:0">打开</button></div></div>';
+  }).join('') : '<div class="empty"><div class="big">📦</div>没有归档的客户。</div>';
+  page.innerHTML=pageTop('归档客户',list.length+' 位')+'<div class="list"><div class="hint">归档只是从主列表收起来，资料一条不删，也不自动清理。</div>'+body+'</div>';
+  page.classList.add('on'); page.scrollTop=0;
+}
 
 /* ---------- 列表页 ---------- */
 function renderTabs(){
@@ -613,10 +722,17 @@ function doCardAct(act,id){
     toast(c.fav?'已收藏，置顶显示':'已取消收藏');
     return;
   }
+  if(act==='arch'){
+    c.archived=true; c.updated=Date.now();
+    audit('archive','client',c.id,c.id,{archived:false},{archived:true});
+    save(); renderTabs(); renderList(); toast('已归档，可在「我的 → 归档客户」找回');
+    return;
+  }
   if(act==='del'){
-    if(confirm('删除「'+(c.name||'未命名')+'」及其全部跟进记录？此操作不可恢复。')){
-      ST.clients=ST.clients.filter(function(x){ return x.id!==id; });
-      save(); renderTabs(); renderList(); toast('已删除');
+    if(confirm('把「'+(c.name||'未命名')+'」移到回收站？可以恢复。')){
+      c.del=true; c.delAt=Date.now(); c.updated=Date.now();
+      audit('delete','client',c.id,c.id,{name:c.name},{del:true});
+      save(); renderTabs(); renderList(); toast('已移到回收站，可恢复');
     }
   }
 }
@@ -643,6 +759,7 @@ function cardHTML(c){
     '</div>'+
     '<div class="act r">'+
       '<button class="b fav" data-act="fav" data-id="'+c.id+'"><i>'+(c.fav?'★':'☆')+'</i>'+(c.fav?'取消收藏':'收藏')+'</button>'+
+      '<button class="b hold" data-act="arch" data-id="'+c.id+'"><i>▤</i>归档</button>'+
       '<button class="b del" data-act="del" data-id="'+c.id+'"><i>✕</i>删除</button>'+
     '</div>'+
     card+
@@ -660,12 +777,17 @@ function sortClients(list){
   });
 }
 function viewClients(){
-  var all=ST.clients, list=all.slice();
+  var all=live().filter(function(c){ return !c.archived; });
+  var list=all.slice();
   if(q){
     var k=q.trim().toLowerCase();
     list=list.filter(function(c){
-      return (c.name||'').toLowerCase().indexOf(k)>=0 || (c.phone||'').indexOf(k)>=0 ||
-        JSON.stringify(c).toLowerCase().indexOf(k)>=0;
+      var hay=[c.name,c.phone,c.wechat,c.area,c.city,c.layouts&&c.layouts.join(' '),c.areas&&c.areas.join(' '),
+        c.tags&&c.tags.join(' '),c.note,
+        c.houses&&c.houses.map(function(h){ return [h.name,h.area,h.type].join(' '); }).join(' '),
+        (c.followups||[]).map(function(f){ return [f.text,f.way,f.result].join(' '); }).join(' ')]
+        .filter(Boolean).join(' ').toLowerCase();
+      return hay.indexOf(k)>=0;
     });
   }
   if(filter!=='all') list=list.filter(function(c){
@@ -686,8 +808,9 @@ function viewClients(){
   }else{
     body=list.map(cardHTML).join('');
   }
-  return '<div class="top"><div class="r1"><h1>爱夸经纪人</h1><span class="cnt">'+all.length+' 位 · A 类 '+
-      all.filter(function(c){return c.level==='A';}).length+' 位</span></div>'+
+  var cntTxt=(filter==='all'&&!q)?(all.length+' 位 · A 类 '+all.filter(function(c){return c.level==='A';}).length+' 位')
+    :('共 '+all.length+' 位 · 当前 '+list.length+' 位');
+  return '<div class="top"><div class="r1"><h1>爱夸经纪人</h1><span class="cnt">'+cntTxt+'</span></div>'+
     '<div class="brandline">每天夸一句，客户跟你走<span class="cnb">经纪人的客户本</span></div>'+
     '<div class="search"><input id="q" placeholder="搜姓名 / 电话 / 区域 / 需求" value="'+esc(q)+'">'+
     (q?'<button class="clr" id="qclr">清空</button>':'')+'</div>'+
@@ -701,15 +824,16 @@ function viewClients(){
 function viewFollow(){
   var t=today(), tmr=addDays(t,1), wk=addDays(t,7);
   var g={late:[],today:[],tmr:[],week:[],later:[]};
-  ST.clients.forEach(function(c){
+  live().filter(function(c){ return !c.archived; }).forEach(function(c){
     if(!c.next) return;
     var d=diff(c.next,t);
     if(d<0) g.late.push(c); else if(d===0) g.today.push(c);
     else if(d===1) g.tmr.push(c); else if(d<=7) g.week.push(c); else g.later.push(c);
   });
-  var late=ST.clients.filter(function(c){ return c.next && diff(c.next,t)<0; }).length;
-  var aCnt=ST.clients.filter(function(c){ return c.level==='A'; }).length;
-  var dealAny=ST.clients.filter(function(c){ return c.status==='已成交'; }).length;
+  var active=live().filter(function(c){ return !c.archived; });
+  var late=active.filter(function(c){ return c.next && c.next<t; }).length;
+  var aCnt=active.filter(function(c){ return c.level==='A'; }).length;
+  var dealAny=active.filter(function(c){ return c.status==='已成交'; }).length;
   function item(c){
     var ni=nextInfo(c);
     return '<div class="card fubox"><div class="fu">'+
@@ -731,7 +855,7 @@ function viewFollow(){
   return '<div class="top"><div class="r1"><h1>待跟进</h1><span class="cnt">'+esc(t)+'</span></div></div>'+
     '<div class="list">'+
     '<div class="stats">'+
-      '<div class="s"><div class="n">'+ST.clients.length+'</div><div class="l">客户总数</div></div>'+
+      '<div class="s"><div class="n">'+active.length+'</div><div class="l">在册客户</div></div>'+
       '<div class="s"><div class="n" style="color:var(--hot)">'+aCnt+'</div><div class="l">A 类</div></div>'+
       '<div class="s"><div class="n" style="color:var(--red)">'+late+'</div><div class="l">逾期</div></div>'+
       '<div class="s"><div class="n" style="color:var(--ok)">'+dealAny+'</div><div class="l">已成交</div></div>'+
@@ -740,8 +864,9 @@ function viewFollow(){
 
 /* ---------- 我的 ---------- */
 function viewMe(){
-  var n=ST.clients.length;
-  var fus=ST.clients.reduce(function(s,c){ return s+(c.followups||[]).length; },0);
+  var n=live().length;
+  var tr=inTrash().length, ar=archived().length;
+  var fus=live().reduce(function(s,c){ return s+(c.followups||[]).length; },0);
   var lb=ST.lastBackup? new Date(ST.lastBackup).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '从未备份';
   return '<div class="top"><div class="r1"><h1>我的</h1></div></div><div class="list">'+
     '<div class="card">'+
@@ -772,6 +897,26 @@ function viewMe(){
       '<input type="file" id="impFile" accept="application/json,.json" style="display:none">'+
       '<div class="hint">换手机、清理浏览器数据前记得先导出。导入会覆盖当前全部数据。</div>'+
     '</div>'+
+    '<div class="sec">日期与城市</div>'+
+    '<div class="card">'+
+      '<div class="kv"><div class="k">日期基准</div><div class="v">'+
+        (SET.tzMode==='auto'?'跟随设备':SET.tzMode==='bj'?'固定北京时间':esc(SET.tzName||'自选时区'))+'</div></div>'+
+      '<div class="kv"><div class="k">今天</div><div class="v"><b>'+esc(today())+'</b> · '+esc(tzLabel())+'</div></div>'+
+      '<div style="display:flex;gap:8px;margin-top:10px">'+
+        '<button class="ghost" data-tzm="auto" style="margin:0;flex:1;font-size:13px">'+(SET.tzMode==='auto'?'✓ 跟随设备':'跟随设备')+'</button>'+
+        '<button class="ghost" data-tzm="bj" style="margin:0;flex:1;font-size:13px">'+(SET.tzMode==='bj'?'✓ 北京时间':'北京时间')+'</button>'+
+      '</div>'+
+      '<input id="tzNameIn" placeholder="自选时区，如 Asia/Tokyo" value="'+esc(SET.tzMode==='custom'?(SET.tzName||''):'')+'" autocapitalize="none" autocorrect="off" spellcheck="false" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-top:8px;font-size:15px">'+
+      '<div class="kv"><div class="k">我的城市</div><div class="v">'+
+        '<input id="cityIn" placeholder="如 东莞" value="'+esc(SET.city||'')+'" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px"></div></div>'+
+      '<div class="hint">全 App 的今天/逾期/本周都按这里算。默认跟随手机时区，改成北京时间就固定 UTC+8（自动处理夏令时）。</div>'+
+    '</div>'+
+    '<div class="sec">回收站与归档</div>'+
+    '<div class="card">'+
+      '<button class="ghost" id="goTrash" style="margin-top:0">回收站（'+tr+'）</button>'+
+      '<button class="ghost" id="goArch">归档客户（'+ar+'）</button>'+
+      '<div class="hint">删除先进回收站，随时能恢复；归档只是从主列表收起来，资料一条不删。</div>'+
+    '</div>'+
     '<div class="sec">版本</div>'+
     '<div class="card">'+
       '<div class="kv"><div class="k">当前版本</div><div class="v">'+esc(BUILD)+'</div></div>'+
@@ -794,7 +939,8 @@ function pageTop(title,sub){
     '<h1 style="font-size:18px">'+esc(title)+'</h1><span class="cnt">'+esc(sub||'')+'</span></div></div>';
 }
 function openDetail(id){
-  var c=byId(id); if(!c){ closePage(); renderTabs(); renderList(); return; }
+  var c=byId(id);
+  if(!c||c.del){ /* 已进回收站的不再打开详情 */ closePage(); renderTabs(); renderList(); return; }
   curId=id;
   var fus=(c.followups||[]).slice().sort(function(a,b){ return a.date<b.date?1:(a.date>b.date?-1:(b.id>a.id?1:-1)); });
   var ni=nextInfo(c);
@@ -1107,6 +1253,34 @@ document.addEventListener('click',function(e){
     return;
   }
   if(t.id==='qclr'){ q=''; renderList(); return; }
+  if(t.id==='goTrash'){ go({k:'trash'}); return; }
+  if(t.id==='goArch'){ go({k:'arch'}); return; }
+  var tzm=t.closest('[data-tzm]');
+  if(tzm){ SET.tzMode=tzm.getAttribute('data-tzm'); save(); renderList(); toast('日期基准：'+(SET.tzMode==='bj'?'固定北京时间':'跟随设备')); return; }
+  var rsEl=t.closest('[data-restore]');
+  if(rsEl){
+    var rr=byId(rsEl.getAttribute('data-restore'));
+    if(rr){ rr.del=false; rr.delAt=0; rr.updated=Date.now(); audit('restore','client',rr.id,rr.id,{del:true},{del:false}); save(); openTrash(); toast('已恢复'); }
+    return;
+  }
+  var pgEl=t.closest('[data-purge]');
+  if(pgEl){
+    var pp=byId(pgEl.getAttribute('data-purge'));
+    if(pp&&confirm('彻底删除「'+(pp.name||'未命名')+'」？客户资料和跟进记录都会消失，不可找回。')){
+      pp.purged=true; pp.updated=Date.now(); pp.name=''; pp.phone=''; pp.note=''; pp.followups=[]; pp.houses=[];
+      audit('purge','client',pp.id,pp.id,{purged:false},{purged:true});
+      save(); openTrash(); toast('已彻底删除');
+    }
+    return;
+  }
+  var uaEl=t.closest('[data-unarch]');
+  if(uaEl){
+    var ua=byId(uaEl.getAttribute('data-unarch'));
+    if(ua){ ua.archived=false; ua.updated=Date.now(); audit('unarchive','client',ua.id,ua.id,{archived:true},{archived:false}); save(); openArch(); toast('已取消归档'); }
+    return;
+  }
+  var op2=t.closest('[data-open2]');
+  if(op2){ go({k:'detail',id:op2.getAttribute('data-open2')}); return; }
   var fbtn=t.closest('[data-filter]');
   if(fbtn){ filter=fbtn.getAttribute('data-filter'); renderList(); return; }
 
@@ -1139,9 +1313,10 @@ document.addEventListener('click',function(e){
   if(t.id==='addFu'||t.id==='barFu'){ openFu(curId); return; }
   if(t.id==='barDel'){
     var cc=byId(curId); if(!cc) return;
-    if(confirm('删除「'+(cc.name||'未命名')+'」及其全部跟进记录？此操作不可恢复。')){
-      ST.clients=ST.clients.filter(function(x){ return x.id!==cc.id; });
-      save(); closePage(); renderTabs(); renderList(); toast('已删除');
+    if(confirm('把「'+(cc.name||'未命名')+'」移到回收站？资料不会立刻消失，可以在「我的 → 回收站」恢复。')){
+      cc.del=true; cc.delAt=Date.now(); cc.updated=Date.now();
+      audit('delete','client',cc.id,cc.id,{name:cc.name},{del:true});
+      save(); closePage(); renderTabs(); renderList(); toast('已移到回收站，可恢复');
     }
     return;
   }
@@ -1170,10 +1345,11 @@ document.addEventListener('click',function(e){
     var way=segVal('way')||'电话';
     var next=document.getElementById('fuNext').value;
     c5.followups=c5.followups||[];
-    c5.followups.push({id:uid(),date:date,way:way,text:text,result:result});
-    c5.next=next||'';
-    if(next) { var dd=diff(next,today()); if(result==='有意向'||result==='再跟进'){ if(c5.level==='C') c5.level='B'; } }
-    if(result==='有意向'&&c5.status==='新客') c5.status='带看中';
+    c5.followups.push({id:uid(),date:date,way:way,text:text,result:result,at:Date.now()});
+    if(next) c5.next=next;
+    /* 「有意向」只升等级，不动阶段（阶段由自己判断） */
+    if(result==='有意向'&&c5.level!=='A'){ c5.level=(c5.level==='C')?'B':'A'; }
+    audit('followup_add','followup',c5.id,c5.followups[c5.followups.length-1].id,null,{date:date,result:result,text:text});
     c5.updated=Date.now();
     save(); closeSheet(); showDone('跟进已保存',function(){ tab='clients'; filter='all'; closePage(); renderTabs(); renderList(); });
     return;
@@ -1252,8 +1428,8 @@ document.addEventListener('click',function(e){
   if(t.id==='impBtn'){ document.getElementById('impFile').click(); return; }
   if(t.id==='demo'){ addDemo(); return; }
   if(t.id==='clear'){
-    if(confirm('清空全部客户数据？建议先导出备份。')){
-      ST={clients:[],lastBackup:ST.lastBackup}; save(); renderList(); toast('已清空');
+    if(confirm('清空全部客户数据？建议先导出备份。设置和日期基准会保留。')){
+      ST.clients=[]; ST.audit=[]; save(); renderList(); toast('已清空');
     }
     return;
   }
@@ -1269,6 +1445,14 @@ document.addEventListener('input',function(e){
   }
 });
 document.addEventListener('change',function(e){
+  if(e.target.id==='tzNameIn'){
+    var v=e.target.value.trim();
+    if(!v){ SET.tzMode='auto'; SET.tzName=''; save(); renderList(); return; }
+    try{ new Intl.DateTimeFormat('en-CA',{timeZone:v}).format(new Date()); }
+    catch(err){ toast('时区名不认识，用 Asia/Tokyo 这种写法'); return; }
+    SET.tzMode='custom'; SET.tzName=v; save(); renderList(); toast('日期基准：'+v); return;
+  }
+  if(e.target.id==='cityIn'){ SET.city=e.target.value.trim(); save(); toast(SET.city?'我的城市：'+SET.city:'已清空城市'); return; }
   if(e.target.id==='impFile'){
     var file=e.target.files[0]; if(!file) return;
     var fr=new FileReader();
@@ -1276,8 +1460,17 @@ document.addEventListener('change',function(e){
       try{
         var o=JSON.parse(fr.result);
         if(!o||!o.clients) throw new Error('bad');
-        if(!confirm('导入将覆盖当前 '+ST.clients.length+' 位客户，确定？')) return;
-        ST.clients=o.clients.map(norm); save(); renderList(); toast('导入成功：'+ST.clients.length+' 位客户');
+        var merge=confirm('合并导入？（点「确定」把备份并到现有数据里，按更新时间取新的；点「取消」则覆盖当前全部数据）');
+        var inc=o.clients.map(norm);
+        if(merge){
+          ST.clients=mergeClients({clients:inc},ST).map(norm);
+          toast('已合并：本机现有 '+live().length+' 位客户');
+        }else{
+          ST.clients=inc;
+          toast('已覆盖：'+live().length+' 位客户');
+        }
+        audit(merge?'import_merge':'import_replace','backup','','',null,{n:inc.length});
+        save(); renderList();
       }catch(err){ toast('文件格式不正确'); }
     };
     fr.readAsText(file);
@@ -1287,12 +1480,9 @@ document.getElementById('fab').addEventListener('click',function(){ go({k:'edit'
 
 /* ---------- 功能 ---------- */
 function markDone(id){
+  /* 不再写空记录、也不偷偷清掉下次跟进日：直接打开记录页让你写一句 */
   var c=byId(id); if(!c) return;
-  c.followups=c.followups||[];
-  c.followups.push({id:uid(),date:today(),way:'电话',text:'已联系（快捷标记）',result:''});
-  c.next='';
-  c.updated=Date.now();
-  save(); renderList(); showDone('已标记已跟进');
+  openFu(id);
 }
 function copy(txt){
   if(navigator.clipboard&&navigator.clipboard.writeText){
