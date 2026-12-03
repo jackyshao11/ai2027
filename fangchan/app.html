@@ -408,25 +408,24 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 
       <div class="lk-err" id="lkErr"></div>
 
-      <div id="lkPick" style="display:none"></div>
+      <!-- 没登录第一屏：只有两颗蓝底白字按钮，上面登录、下面注册 -->
+      <div id="lkPick" style="display:none">
+        <button class="lk-btn" id="lkLogin">登录</button>
+        <button class="lk-btn" id="lkReg">注册</button>
+      </div>
 
       <!-- 登录页：手机号或邮箱 + 密码，回车直接进 -->
       <div id="lkLoginBox" style="display:none">
-        <div class="lk-lbl">账号</div>
-        <input class="lk-in" id="lkLUser" type="text" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="手机号或邮箱号">
-        <div class="lk-lbl">密码</div>
+        <input class="lk-in" id="lkLUser" type="text" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="账号">
         <input class="lk-in" id="lkLPass" type="password" autocomplete="current-password" enterkeyhint="go" placeholder="密码">
         <button class="lk-pri" id="lkLGo">进入</button>
-        <div class="lk-a-row"><button class="lk-a" id="lkToReg">注册新账号</button><button class="lk-a" id="lkForgot2">忘记密码</button></div>
+        <div class="lk-a-row"><button class="lk-a" id="lkBack1">返回</button><button class="lk-a" id="lkForgot2">忘记密码</button></div>
       </div>
 
       <!-- 注册页：手机号 / 邮箱 / 密码 三个空框 -->
       <div id="lkRegBox" style="display:none">
-        <div class="lk-lbl">手机号</div>
         <input class="lk-in" id="lkRPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="手机号">
-        <div class="lk-lbl">邮箱</div>
         <input class="lk-in" id="lkREmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="邮箱">
-        <div class="lk-lbl">密码</div>
         <input class="lk-in" id="lkRPass" type="password" autocomplete="new-password" enterkeyhint="go" placeholder="密码">
         <button class="lk-pri" id="lkRGo">注册</button>
         <button class="lk-sec" id="lkBack2">返回</button>
@@ -2613,13 +2612,13 @@ function lkOpen(){
 }
 function lkView(v){
   LK_VIEW=v; lkErr('');
-  if(v==='auth') v='login';
   LK_VIEW=v;
   var num=document.getElementById('lkNumWrap'), pat=document.getElementById('lkPatWrap'), full=document.getElementById('lkFull');
   var pin=document.getElementById('lkPin');
   var lbox=document.getElementById('lkLoginBox'), rbox=document.getElementById('lkRegBox'), foot=document.getElementById('lkFoot');
   var isLogin=(v==='login');
-  /* 门面不再有任何蓝色「登录」按钮：没登录时第一屏就是手机号或邮箱 + 密码 */
+  var pick=document.getElementById('lkPick');
+  if(pick) pick.style.display=(v==='auth')?'block':'none';
   if(lbox) lbox.style.display=isLogin?'block':'none';
   if(rbox) rbox.style.display=(v==='reg')?'block':'none';
   if(foot) foot.style.display=(isLogin||v==='reg')?'none':'flex';
@@ -2944,9 +2943,9 @@ function lockInit(){
   });
 }
 (function lkBind(){
-  var toReg=document.getElementById('lkToReg');
+  var toReg=null;
   if(toReg) toReg.addEventListener('click',function(){ lkView('reg'); });
-  document.getElementById('lkBack2').addEventListener('click',function(){ lkView('login'); });
+  document.getElementById('lkBack2').addEventListener('click',function(){ lkView('auth'); });
   document.getElementById('lkLGo').addEventListener('click',lkDoLogin);
   document.getElementById('lkRGo').addEventListener('click',lkDoReg);
   document.getElementById('lkForgot2').addEventListener('click',function(){ lkGoPortal('forgot'); });
@@ -2955,6 +2954,10 @@ function lockInit(){
     x.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); lkDoLogin(); } });
   });
   document.getElementById('lkRPass').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); lkDoReg(); } });
+  var lkBtnLogin=document.getElementById('lkLogin'), lkBtnReg=document.getElementById('lkReg');
+  if(lkBtnLogin) lkBtnLogin.addEventListener('click',function(){ lkView('login'); });
+  if(lkBtnReg) lkBtnReg.addEventListener('click',function(){ lkView('reg'); });
+  var b1=document.getElementById('lkBack1'); if(b1) b1.addEventListener('click',function(){ lkView('auth'); });
   document.getElementById('lkSwitch').addEventListener('click',function(){
     try{ localStorage.removeItem('crm_last_email'); localStorage.removeItem('crm_last_phone'); }catch(e){}
     lkView('auth'); lkErr('');
