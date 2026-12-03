@@ -326,10 +326,109 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
     }
     /* 统一蓝色按下反馈 */
 </style>
+<style>
+/* ---------- 锁屏 ---------- */
+.lock{position:fixed;inset:0;z-index:4000;background:var(--bg);padding:calc(var(--sat) + 16px) 18px calc(var(--sab) + 16px);display:none;flex-direction:column;overflow:auto}
+.lock.on{display:flex}
+.lk-wrap{flex:1;display:flex;flex-direction:column;max-width:520px;width:100%;margin:0 auto}
+.lk-brand{display:flex;align-items:center;gap:10px;margin-top:6px}
+.lk-logo{width:38px;height:38px;border-radius:11px;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700}
+.lk-bt{font-size:17px;font-weight:700;color:var(--ink);line-height:1.2}
+.lk-bt span{display:block;font-size:11px;font-weight:400;color:var(--ink3);margin-top:3px}
+.lk-card{margin:auto 0;text-align:center;padding:26px 0 34px}
+.lk-ava{width:78px;height:78px;border-radius:50%;margin:0 auto 14px;background:var(--brand-soft);color:var(--brand);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;border:1px solid var(--line)}
+.lk-name{font-size:20px;font-weight:700;color:var(--ink);word-break:break-all}
+.lk-sub{font-size:13px;color:var(--ink3);margin-top:6px}
+.lk-dots{display:flex;gap:18px;justify-content:center;margin:26px 0 4px}
+.lk-dots i{width:14px;height:14px;border-radius:50%;background:var(--line);display:block;transition:background .12s,transform .12s}
+.lk-dots i.f{background:var(--brand);transform:scale(1.14)}
+.lk-pinwrap{position:relative}
+.lk-pin{position:absolute;left:0;top:0;width:100%;height:70px;opacity:0;border:0;background:transparent;font-size:16px;color:transparent;caret-color:transparent}
+.lk-btn{width:100%;height:52px;border-radius:14px;border:0;background:var(--brand);color:#fff;font-size:17px;font-weight:650;margin-top:16px;font-family:inherit}
+.lk-ghost{width:100%;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;font-weight:600;margin-top:10px;font-family:inherit}
+.lk-face{margin-top:14px;background:none;border:0;color:var(--brand);font-size:15px;font-weight:600;padding:8px;font-family:inherit}
+.lk-a{background:none;border:0;color:var(--ink3);font-size:13px;padding:8px;font-family:inherit}
+.lk-foot{display:flex;gap:14px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.lk-err{font-size:13px;color:var(--red);min-height:18px;margin-top:10px}
+.lk-full{display:none}
+.lk-full.on{display:block}
+.lk-in{width:100%;height:50px;border-radius:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;padding:0 14px;margin-top:10px;box-sizing:border-box;font-family:inherit}
+.lk-pri{width:100%;height:50px;border-radius:13px;border:0;background:var(--brand);color:#fff;font-size:16px;font-weight:650;margin-top:14px;font-family:inherit}
+.lk-danger{width:100%;height:48px;border-radius:13px;border:1px solid var(--red);background:var(--red-soft);color:var(--red);font-size:15px;font-weight:600;margin-top:10px;font-family:inherit}
+.lk-sh-h{font-size:17px;font-weight:700;color:var(--ink);margin-bottom:6px}
+@keyframes lkshake{0%,100%{transform:translateX(0)}12%{transform:translateX(-10px)}28%{transform:translateX(10px)}44%{transform:translateX(-7px)}60%{transform:translateX(7px)}76%{transform:translateX(-3px)}}
+.patbox{position:relative;width:272px;height:272px;margin:14px auto 2px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.patbox svg{width:100%;height:100%;display:block;touch-action:none}
+.patbox .pdot{fill:#fff;stroke:#d5d9e0;stroke-width:6}
+@media (prefers-color-scheme:dark){.patbox .pdot{fill:#1f2328;stroke:#3a4048}}
+.patbox .pdot.on{fill:#e9f1fe;stroke:#1f6feb}
+@media (prefers-color-scheme:dark){.patbox .pdot.on{fill:#16233a;stroke:#4c8dff}}
+#lkPatLine,#lkSetLine{fill:none;stroke:#1f6feb;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-color-scheme:dark){#lkPatLine,#lkSetLine{stroke:#4c8dff}}
+.lk-a-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+#lkSet{z-index:5000}
+.lk-shake{animation:lkshake .44s ease}
+</style>
+</style>
 </head>
 <body>
 <div class="app" id="app"></div>
-<div class="tabs" id="tabs">
+
+<!-- 锁屏：冷启动先看这张卡，别人拿到手机看不到客户 -->
+<div class="lock" id="lock">
+  <div class="lk-wrap">
+    <div class="lk-brand"><div class="lk-logo">爱</div><div class="lk-bt">爱夸经纪人<span>经纪人的客户本</span></div></div>
+    <div class="lk-card" id="lkCard">
+      <div class="lk-ava" id="lkAva">客</div>
+      <div class="lk-name" id="lkName">本机使用</div>
+      <div class="lk-sub" id="lkSub">客户资料只在这台手机上</div>
+
+      <div id="lkNumWrap" style="display:none">
+        <div class="lk-dots" id="lkDots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="lk-pinwrap"><input class="lk-pin" id="lkPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+        <button class="lk-face" id="lkFace" style="display:none">用面容解锁</button>
+        <div class="lk-a-row" id="lkNumRow"><button class="lk-a" id="lkUsePat" style="display:none">改用手势</button></div>
+      </div>
+
+      <div id="lkPatWrap" style="display:none">
+        <div class="patbox" id="lkPatBox"><svg viewBox="0 0 300 300" aria-hidden="true"><polyline id="lkPatLine" points=""></polyline><g id="lkPatDots"></g></svg></div>
+        <div class="lk-a-row"><button class="lk-a" id="lkUsePin" style="display:none">用数字密码</button><button class="lk-a" id="lkForgetPat" style="display:none">忘记手势</button></div>
+      </div>
+
+      <div id="lkFull" class="lk-full">
+        <div class="hint" style="text-align:left" id="lkFullTip">输错次数太多，用账号完整密码进一次。</div>
+        <input class="lk-in" id="lkFullPass" type="password" placeholder="账号密码" autocomplete="off">
+        <button class="lk-pri" id="lkFullGo">用密码进入</button>
+      </div>
+
+      <div class="lk-err" id="lkErr"></div>
+      <button class="lk-btn" id="lkEnter">进入</button>
+      <div id="lkAuthBtns" style="display:none">
+        <button class="lk-btn" id="lkLogin">登录</button>
+        <button class="lk-ghost" id="lkReg">注册</button>
+      </div>
+      <div class="lk-foot" id="lkFoot">
+        <button class="lk-a" id="lkSwitch">切换账号</button>
+        <button class="lk-a" id="lkForgot">忘记密码？</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 设置手势密码（画两遍） -->
+<div class="lock" id="lkSet">
+  <div class="lk-wrap">
+    <div class="lk-brand"><div class="lk-logo">爱</div><div class="lk-bt">爱夸经纪人<span>设置手势密码</span></div></div>
+    <div class="lk-card">
+      <div class="lk-name" id="lkSetT">画一遍手势</div>
+      <div class="lk-sub" id="lkSetSub">至少连 4 个点，画两遍确认</div>
+      <div class="patbox" id="lkSetBox"><svg viewBox="0 0 300 300" aria-hidden="true"><polyline id="lkSetLine" points=""></polyline><g id="lkSetDots"></g></svg></div>
+      <div class="lk-err" id="lkSetErr"></div>
+      <button class="lk-ghost" id="lkSetCancel">取消</button>
+    </div>
+  </div>
+</div>
+    <div class="tabs" id="tabs">
   <div class="in">
     <button data-tab="clients" class="on">
       <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.3"/><path d="M3.4 19c0-3.1 2.5-4.8 5.6-4.8s5.6 1.7 5.6 4.8"/><path d="M16.2 6.4a3 3 0 010 5.4M18 19c0-1.7-.5-2.9-1.4-3.7 2.6.3 4.4 1.8 4.4 3.7"/></svg>客户</button>
@@ -349,7 +448,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.28'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.29'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false};
@@ -1286,8 +1385,15 @@ function viewMe(){ maybeAutoGeo();
       (SESSION
         ? '<button class="ghost" id="cloudOut" style="margin-top:0">退出登录</button>'
         : '<button class="ghost" id="cloudGo" style="margin-top:0">去登录 / 注册</button>')+
-      '<div class="hint">登录、注册、忘记密码都在门户页，用手机号、邮箱加密码。</div>'+
-    '</div>'+
+          '<div class="hint">登录、注册、忘记密码都在门户页，用手机号、邮箱加密码。</div>'+
+        '</div>'+
+        '<div class="sec">锁屏</div>'+
+        '<div class="card">'+
+          '<div class="kv" id="lkTogRow" style="cursor:pointer"><div class="k">锁屏</div><div class="v">'+(lockOff()?'关闭':'开启')+'</div></div>'+
+          '<div class="kv" id="lkModeRow" style="cursor:pointer"><div class="k">锁屏方式</div><div class="v">'+lockModeTxt()+' ›</div></div>'+
+          (lockMode()!=='off'?'<button class="ghost" id="lkNow">立即锁定</button>':'')+
+          '<div class="hint">打开 App 先出帐号卡：没设密码点一下就进；设了 6 位数字或手势要解对才进。连续错 5 次等 30 秒。只挡眼睛，不挡本机数据。</div>'+
+        '</div>'+
     '<div class="sec">数据备份</div>'+
     '<div class="card">'+
       '<button class="ghost" id="expJson" style="margin-top:0">导出 JSON 备份</button>'+
@@ -1975,6 +2081,13 @@ document.addEventListener('click',function(e){
   }
   if(t.id==='cloudGo'){ location.href='index.html?login=1'; return; }
   if(t.id==='cloudOut'){ if(sb) sb.auth.signOut(); SESSION=null; SYNC_STATE='off'; toast('已退出，数据仍在本机'); renderList(); return; }
+  if(t.id==='lkTogRow'){ var loff=!lockOff(); lkSet(LK_OFFK,loff?'1':'0'); renderList(); toast(loff?'锁屏已关闭':'锁屏已开启'); return; }
+  if(t.id==='lkModeRow'){ lkSheet(); return; }
+  if(t.id==='lkPickPin'){ lkPinSheet(); return; }
+  if(t.id==='lkPickPat'){ lkPatSetOpen(); return; }
+  if(t.id==='lkPickOff'){ closeSheet(); lkSet(LK_MODEK,'off'); lkDel(LK_PIN); lkDel(LK_PAT); lkDel(LK_UNTIL); LK_FAILN=0; renderList(); toast('锁屏密码已关闭'); return; }
+  if(t.id==='lkSavePin'){ lkSavePin(); return; }
+  if(t.id==='lkNow'){ closeSheet(); lockShow(); return; }
   if(t.id==='cloudNow'){ toast('同步中…'); pushDoc(); snapshotDaily(true); return; }
   if(t.id==='statBackfill'){
     toast('补数中…');
@@ -2353,7 +2466,7 @@ window.addEventListener('unhandledrejection',function(e){ try{ var r=e&&e.reason
       }
       setTimeout(function(){ try{ history.replaceState(null,'',location.pathname); }catch(e){} },1600);
     })();
-    cloudInit();
+        cloudInit();
 if(lsGet('fcr_upd_to')){ lsDel('fcr_upd_to'); setTimeout(function(){ toast('已更新到最新版 '+BUILD); },400); }
 
 /* 邮箱确认链接回跳时会带上 #access_token，读完立刻从地址栏抹掉，避免反复解析 */
@@ -2378,7 +2491,338 @@ document.addEventListener('visibilitychange',function(){
   else { saveDraftNow(); }
 });
 setInterval(function(){ if(!document.hidden) checkVersion(false); },12*60*1000);
-setInterval(idleTick,15000);
+/* ---------- 锁屏（账号卡 / 6位数字 / 手势） ---------- */
+var LK_MODEK='fcr_lock_mode', LK_PIN='fcr_lock_pin', LK_PAT='fcr_lock_pat', LK_CRED='fcr_lock_cred', LK_UNTIL='fcr_lock_until', LK_OFFK='fcr_lock_off';
+var LK_FAILN=0, LK_VIEW='', LK_FULL_FOR='enter', LK_PAD=null, SET_PAD=null, SET_SEQ=null;
+function lkGet(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } }
+function lkSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function lkDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+function lockOff(){ return lkGet(LK_OFFK)==='1'; }
+function lockMode(){
+  var m=lkGet(LK_MODEK);
+  if(m==='pin'&&lkGet(LK_PIN)) return 'pin';
+  if(m==='pattern'&&lkGet(LK_PAT)) return 'pattern';
+  return 'off';
+}
+function lockHasPin(){ return lockMode()==='pin'; }
+function lockModeTxt(){ var m=lockMode(); return m==='pin'?'6 位数字密码':(m==='pattern'?'手势密码':'关闭（点一下就进）'); }
+function lkHash(s){
+  var t='aq2027|'+s;
+  if(window.crypto&&crypto.subtle&&window.TextEncoder){
+    return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(function(b){
+      var a=new Uint8Array(b),h=''; for(var i=0;i<a.length;i++) h+=(a[i]<16?'0':'')+a[i].toString(16); return h;
+    }).catch(function(){ return 'raw:'+t; });
+  }
+  return Promise.resolve('raw:'+t);
+}
+function lkWho(){
+  var em='',ph='';
+  try{ em=localStorage.getItem('crm_last_email')||''; ph=localStorage.getItem('crm_last_phone')||''; }catch(e){}
+  var a=(em&&em.indexOf('@')>0)?em:'', b=(ph&&ph.indexOf('@')>0)?ph:'';
+  var n=(/[0-9]{6,}/.test(ph)&&ph.indexOf('@')<0)?String(ph).replace(/[^0-9]/g,''):'';
+  return {email:a||b, phone:n};
+}
+function lkLabel(){
+  var w=lkWho();
+  if(w.phone) return w.phone.length>=11? w.phone.slice(0,3)+'****'+w.phone.slice(-4) : w.phone;
+  if(w.email){ var q=w.email.split('@'); return q[0].slice(0,2)+'***@'+q[1]; }
+  return '本机使用';
+}
+function lkInitial(){
+  var w=lkWho();
+  if(w.email) return w.email.charAt(0).toUpperCase();
+  if(w.phone) return w.phone.slice(-2);
+  return '客';
+}
+function lkErr(msg){ var e=document.getElementById('lkErr'); if(e) e.textContent=msg||''; }
+function lkShake(){ var c=document.getElementById('lkCard'); if(!c) return; c.classList.remove('lk-shake'); void c.offsetWidth; c.classList.add('lk-shake'); }
+function lkDots(n){ var d=document.getElementById('lkDots'); if(!d) return; Array.prototype.forEach.call(d.children,function(el,i){ el.className=i<n?'f':''; }); }
+function lkUntil(){ var u=parseInt(lkGet(LK_UNTIL)||'0',10); return isNaN(u)?0:u; }
+function lkWait(){ var t=lkUntil()-Date.now(); return t>0?Math.ceil(t/1000):0; }
+function lkPause(){ lkSet(LK_UNTIL,String(Date.now()+30000)); }
+function lkFail(msg){
+  LK_FAILN++;
+  if(LK_FAILN>=5){ LK_FAILN=0; lkPause(); lkShake(); lkCountdown(); return; }
+  lkShake(); lkErr(msg+'，还能试 '+(5-LK_FAILN)+' 次');
+}
+function lkCountdown(){
+  clearInterval(lkCountdown._t);
+  var pin=document.getElementById('lkPin'); if(pin) pin.disabled=true;
+  function tick(){
+    var s=lkWait();
+    if(s<=0){
+      clearInterval(lkCountdown._t);
+      if(pin) pin.disabled=false;
+      lkErr(''); LK_FAILN=0;
+      if(LK_VIEW!=='auth') lkView(lockMode());
+      return;
+    }
+    lkErr('试太多次了，'+s+' 秒后再试');
+  }
+  tick(); lkCountdown._t=setInterval(tick,1000);
+}
+function lkOpen(){
+  LK_FAILN=0; clearInterval(lkCountdown._t);
+  var el=document.getElementById('lock'); if(el) el.classList.remove('on');
+  try{ if(document.activeElement) document.activeElement.blur(); }catch(e){}
+}
+function lkView(v){
+  LK_VIEW=v; lkErr('');
+  var num=document.getElementById('lkNumWrap'), pat=document.getElementById('lkPatWrap'), full=document.getElementById('lkFull'), ent=document.getElementById('lkEnter');
+  var pin=document.getElementById('lkPin');
+  num.style.display=(v==='pin')?'block':'none';
+  pat.style.display=(v==='pattern')?'block':'none';
+  full.className=(v==='full')?'lk-full on':'lk-full';
+  ent.style.display=(v==='off'||v==='auth')?'block':'none';
+  document.getElementById('lkFace').style.display=(v==='pin'&&lkHasCred())?'block':'none';
+  document.getElementById('lkUsePat').style.display=(v==='pin'&&lkGet(LK_PAT))?'inline-block':'none';
+  document.getElementById('lkUsePin').style.display=(v==='pattern'&&lkGet(LK_PIN))?'inline-block':'none';
+  document.getElementById('lkForgetPat').style.display=(v==='pattern')?'inline-block':'none';
+  if(pin) pin.disabled=(lkWait()>0);
+  if(v==='pin'){ lkDots(0); pin.value=''; setTimeout(function(){ try{ if(!pin.disabled) pin.focus(); }catch(e){} },220); }
+  if(v==='pattern'){ lkPatReset(); }
+  if(v==='full'){ var f=document.getElementById('lkFullPass'); f.value=''; setTimeout(function(){ try{ f.focus(); }catch(e){} },220); }
+  if(lkWait()>0 && (v==='pin'||v==='pattern')) lkCountdown();
+}
+function lockShow(){
+  var el=document.getElementById('lock'); if(!el) return;
+  var w=lkWho(), logged=!!(w.email||w.phone);
+  document.getElementById('lkAva').textContent=lkInitial();
+  document.getElementById('lkName').textContent=logged? lkLabel():'还没登录';
+  document.getElementById('lkSub').textContent=logged? '客户资料只在这台手机上':'登录后换手机也能同步';
+  document.getElementById('lkAuthBtns').style.display=logged?'none':'block';
+  document.getElementById('lkFoot').style.display=logged?'flex':'none';
+  el.classList.add('on');
+  lkView(logged? lockMode() : 'auth');
+}
+function lkTryPin(){
+  if(lkWait()>0) return;
+  var inp=document.getElementById('lkPin'), pin=String(inp.value||'').replace(/[^0-9]/g,'');
+  if(pin.length<6) return;
+  lkHash(pin).then(function(h){
+    if(h===lkGet(LK_PIN)){ lkOpen(); return; }
+    inp.value=''; lkDots(0); lkFail('密码不对');
+  });
+}
+function lkPad(cfg){
+  var box=document.getElementById(cfg.box), g=document.getElementById(cfg.dots), line=document.getElementById(cfg.line);
+  if(!box||!g||!line) return null;
+  if(!g.getAttribute('data-built')){
+    var s='';
+    for(var i=0;i<9;i++){ var cx=50+(i%3)*100, cy=50+Math.floor(i/3)*100;
+      s+='<circle class="pdot" data-i="'+i+'" cx="'+cx+'" cy="'+cy+'" r="17"></circle>'; }
+    g.innerHTML=s; g.setAttribute('data-built','1');
+  }
+  var seq=[], active=false;
+  function pt(e){
+    var r=box.getBoundingClientRect();
+    var t=(e.touches&&e.touches[0])||(e.changedTouches&&e.changedTouches[0])||e;
+    return {x:(t.clientX-r.left)/r.width*300, y:(t.clientY-r.top)/r.height*300};
+  }
+  function at(p){
+    for(var i=0;i<9;i++){ var cx=50+(i%3)*100, cy=50+Math.floor(i/3)*100;
+      var dx=p.x-cx, dy=p.y-cy; if(dx*dx+dy*dy<46*46) return i; }
+    return -1;
+  }
+  function draw(){
+    var pts=seq.map(function(i){ return (50+(i%3)*100)+','+(50+Math.floor(i/3)*100); }).join(' ');
+    line.setAttribute('points',pts);
+    Array.prototype.forEach.call(g.children,function(c){
+      var i=+c.getAttribute('data-i');
+      c.setAttribute('class', seq.indexOf(i)>=0?'pdot on':'pdot');
+    });
+  }
+  function start(e){ if(cfg.locked&&cfg.locked()) return; if(e.cancelable) e.preventDefault(); active=true; seq=[]; draw(); move(e); }
+  function move(e){ if(!active) return; if(e.cancelable) e.preventDefault(); var i=at(pt(e)); if(i>=0&&seq.indexOf(i)<0){ seq.push(i); draw(); } }
+  function end(e){
+    if(!active) return;
+    active=false;
+    if(e&&e.cancelable) e.preventDefault();
+    var out=seq.slice();
+    if(cfg.onDone) cfg.onDone(out);
+  }
+  box.addEventListener('touchstart',start,{passive:false});
+  box.addEventListener('touchmove',move,{passive:false});
+  box.addEventListener('touchend',end,{passive:false});
+  box.addEventListener('touchcancel',end,{passive:false});
+  box.addEventListener('mousedown',start);
+  box.addEventListener('mousemove',move);
+  box.addEventListener('mouseup',end);
+  box.addEventListener('mouseleave',function(e){ if(active) end(e); });
+  return {reset:function(){ seq=[]; draw(); }};
+}
+function lkPatReset(){ if(LK_PAD) LK_PAD.reset(); }
+function lkPatInit(){
+  if(LK_PAD) return;
+  LK_PAD=lkPad({box:'lkPatBox',dots:'lkPatDots',line:'lkPatLine',
+    locked:function(){ return lkWait()>0; },
+    onDone:function(seq){
+      if(seq.length<4){ lkErr('至少连 4 个点'); setTimeout(lkPatReset,420); return; }
+      lkHash(seq.join('-')).then(function(h){
+        if(h===lkGet(LK_PAT)){ lkOpen(); return; }
+        lkFail('手势不对'); setTimeout(lkPatReset,420);
+      });
+    }});
+}
+function lkForgetPat(){ LK_FULL_FOR='forget'; lkView('full'); document.getElementById('lkFullTip').textContent='输账号完整密码验证一下，验证过就能重设手势。'; lkErr(''); }
+function lkTryFull(){
+  var pw=String((document.getElementById('lkFullPass')||{}).value||'');
+  if(!pw){ lkErr('先输账号密码'); return; }
+  var w=lkWho();
+  if(!sb||!w.email){ lkErr('这台手机没记住邮箱，点下面「切换账号」重新登录一次'); return; }
+  lkErr('正在验证…');
+  sb.auth.signInWithPassword({email:w.email,password:pw}).then(function(r){
+    if(r&&r.error) throw r.error;
+    if(LK_FULL_FOR==='forget'){
+      lkDel(LK_PAT); lkSet(LK_MODEK,'off'); LK_FULL_FOR='enter'; LK_FAILN=0;
+      document.getElementById('lkFullTip').textContent='输错次数太多，用账号完整密码进一次。';
+      toast('手势已清掉，去「我的 → 账号」重新设'); lkOpen(); return;
+    }
+    lkOpen();
+  }).catch(function(){ lkFail('密码不对，或现在没网'); });
+}
+function lkHasCred(){ return !!lkGet(LK_CRED); }
+function lkFaceUnlock(){
+  if(!(window.PublicKeyCredential&&navigator.credentials)){ lkErr('这台手机不支持面容解锁，用数字密码吧'); return; }
+  var ch=new Uint8Array(32); crypto.getRandomValues(ch);
+  var pk={challenge:ch,timeout:60000,userVerification:'required'};
+  var id=lkGet(LK_CRED);
+  if(id){ try{ pk.allowCredentials=[{type:'public-key',id:Uint8Array.from(atob(id),function(c){ return c.charCodeAt(0); })}]; }catch(e){} }
+  navigator.credentials.get({publicKey:pk}).then(function(){ lkOpen(); }).catch(function(){ lkErr('面容没认出来，用数字密码吧'); lkView('pin'); });
+}
+function lkRegFace(){
+  if(!(window.PublicKeyCredential&&navigator.credentials&&window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable)) return Promise.resolve(false);
+  return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function(ok){
+    if(!ok) return false;
+    var u=new Uint8Array(16); crypto.getRandomValues(u);
+    return navigator.credentials.create({publicKey:{
+      challenge:u, rp:{name:'爱夸经纪人'},
+      user:{id:u,name:lkLabel(),displayName:lkLabel()},
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',requireResidentKey:false},
+      timeout:60000
+    }}).then(function(c){
+      var b=String.fromCharCode.apply(null,new Uint8Array(c.rawId));
+      lkSet(LK_CRED,btoa(b)); return true;
+    }).catch(function(){ return false; });
+  }).catch(function(){ return false; });
+}
+function lkGoPortal(kind){
+  try{ location.href='./index.html?'+(kind==='forgot'?'forgot=1':(kind==='reg'?'auth=new&gate=1':'gate=1&login=1')); }catch(e){}
+}
+/* ---- 我的 → 锁屏设置 ---- */
+function lkSheet(){
+  closeSheet();
+  var cur=lockMode();
+  openSheet('<div style="padding:4px 2px 8px">'+
+    '<div class="lk-sh-h">锁屏方式</div>'+
+    '<div class="hint" style="text-align:left">打开 App 先出帐号卡，按设的方式才能进。只是挡住别人看客户，本机数据照常读。</div>'+
+    '<button class="lk-pri" id="lkPickPin">6 位数字密码'+(cur==='pin'?' · 当前':'')+'</button>'+
+    '<button class="lk-ghost" id="lkPickPat">手势密码'+(cur==='pattern'?' · 当前':'')+'</button>'+
+    '<button class="lk-ghost" id="lkPickOff">关闭（帐号卡点一下就进）</button>'+
+    '<button class="lk-ghost" data-close="1">取消</button>'+
+    '</div>');
+}
+function lkPinSheet(){
+  closeSheet();
+  openSheet('<div style="padding:4px 2px 8px">'+
+    '<div class="lk-sh-h">'+(lockHasPin()?'修改 6 位数字密码':'设置 6 位数字密码')+'</div>'+
+    '<div class="hint" style="text-align:left">打开 App 要输这 6 位才能进。忘了就用账号完整密码进一次，再回来重设。</div>'+
+    '<input class="lk-in" id="lkP1" type="password" inputmode="numeric" maxlength="6" placeholder="新密码，6 位数字">'+
+    '<input class="lk-in" id="lkP2" type="password" inputmode="numeric" maxlength="6" placeholder="再输一遍">'+
+    '<button class="lk-pri" id="lkSavePin">保存</button>'+
+    '<button class="lk-ghost" data-close="1">取消</button>'+
+    '</div>');
+}
+function lkSavePin(){
+  var a=String((document.getElementById('lkP1')||{}).value||'').replace(/[^0-9]/g,'');
+  var b=String((document.getElementById('lkP2')||{}).value||'').replace(/[^0-9]/g,'');
+  if(a.length!==6){ toast('要 6 位数字'); return; }
+  if(a!==b){ toast('两次输的不一样'); return; }
+  lkHash(a).then(function(h){
+    lkSet(LK_PIN,h); lkSet(LK_MODEK,'pin'); lkDel(LK_PAT); lkDel(LK_UNTIL); lkSet(LK_OFFK,'0'); LK_FAILN=0;
+    lkRegFace().then(function(ok){
+      closeSheet(); renderList();
+      toast(ok?'已开启：6 位数字 + 面容解锁':'已开启：打开 App 输 6 位数字');
+    });
+  });
+}
+function lkPatSetOpen(){
+  closeSheet();
+  SET_SEQ=null;
+  document.getElementById('lkSetT').textContent='画一遍手势';
+  document.getElementById('lkSetSub').textContent='至少连 4 个点，画两遍确认';
+  document.getElementById('lkSetErr').textContent='';
+  document.getElementById('lkSet').classList.add('on');
+  if(!SET_PAD){
+    SET_PAD=lkPad({box:'lkSetBox',dots:'lkSetDots',line:'lkSetLine',
+      onDone:function(seq){
+        var err=document.getElementById('lkSetErr');
+        if(seq.length<4){ err.textContent='至少连 4 个点'; setTimeout(function(){ SET_PAD.reset(); },420); return; }
+        if(!SET_SEQ){
+          SET_SEQ=seq.join('-');
+          document.getElementById('lkSetT').textContent='再画一遍';
+          document.getElementById('lkSetSub').textContent='和刚才一样';
+          err.textContent='';
+          setTimeout(function(){ SET_PAD.reset(); },260);
+          return;
+        }
+        if(seq.join('-')!==SET_SEQ){
+          SET_SEQ=null;
+          err.textContent='两次不一致，请重画';
+          document.getElementById('lkSetT').textContent='画一遍手势';
+          setTimeout(function(){ SET_PAD.reset(); },420);
+          return;
+        }
+        lkHash(seq.join('-')).then(function(h){
+          lkSet(LK_PAT,h); lkSet(LK_MODEK,'pattern'); lkDel(LK_PIN); lkDel(LK_UNTIL); lkSet(LK_OFFK,'0'); LK_FAILN=0;
+          document.getElementById('lkSet').classList.remove('on');
+          renderList(); toast('手势密码已开启');
+        });
+      }});
+  } else { SET_PAD.reset(); }
+}
+function lockInit(){
+  lkPatInit();
+  var q=location.search||'';
+  if(/[?&](auth|guest|app)=/.test(q)) return;
+  if(lockOff()) return;
+  lockShow();
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='hidden'){ window.__lkHide=Date.now(); return; }
+    if(window.__lkHide && !lockOff() && lockMode()!=='off' && (Date.now()-window.__lkHide)>5*60*1000){ lockShow(); }
+    window.__lkHide=0;
+  });
+}
+(function lkBind(){
+  var ent=document.getElementById('lkEnter'); if(!ent) return;
+  ent.addEventListener('click',function(){ if(LK_VIEW==='auth') lkGoPortal('login'); else lkOpen(); });
+  document.getElementById('lkLogin').addEventListener('click',function(){ lkGoPortal('login'); });
+  document.getElementById('lkReg').addEventListener('click',function(){ lkGoPortal('reg'); });
+  document.getElementById('lkSwitch').addEventListener('click',function(){ lkGoPortal('switch'); });
+  document.getElementById('lkForgot').addEventListener('click',function(){ lkGoPortal('forgot'); });
+  document.getElementById('lkFace').addEventListener('click',lkFaceUnlock);
+  document.getElementById('lkFullGo').addEventListener('click',lkTryFull);
+  document.getElementById('lkUsePat').addEventListener('click',function(){ lkView('pattern'); });
+  document.getElementById('lkUsePin').addEventListener('click',function(){ lkView('pin'); });
+  document.getElementById('lkForgetPat').addEventListener('click',lkForgetPat);
+  var pin=document.getElementById('lkPin');
+  pin.addEventListener('input',function(){ var v=String(this.value||'').replace(/[^0-9]/g,''); this.value=v; lkDots(v.length); if(v.length===6) lkTryPin(); });
+  pin.addEventListener('keydown',function(e){ if(e.key==='Enter') lkTryPin(); });
+  var dots=document.getElementById('lkDots');
+  if(dots) dots.addEventListener('click',function(){ try{ document.getElementById('lkPin').focus(); }catch(e){} });
+  document.getElementById('lkSetCancel').addEventListener('click',function(){ document.getElementById('lkSet').classList.remove('on'); SET_SEQ=null; });
+  if(window.PublicKeyCredential&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable){
+    PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function(ok){
+      if(ok&&lkHasCred()&&LK_VIEW==='pin'){ var f=document.getElementById('lkFace'); if(f) f.style.display='block'; }
+    }).catch(function(){});
+  }
+})();
+
+/* 等所有锁屏变量初始化完再挂锁屏（放在文件末尾，别提前调用） */
+lockInit();
+
+    setInterval(idleTick,15000);
 
 })();
 </script>

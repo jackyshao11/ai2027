@@ -22,7 +22,8 @@
   try{
     var h=location.hash||'';
     var q=location.search||'';
-    var force=/[?&]login=1/.test(q);
+        var force=/[?&]login=1/.test(q);
+        if(/[?&](gate|forgot)=1/.test(q)){ return; }   /* 锁屏点了「切换账号/忘记密码」，别又跳回 App */
     if(h.indexOf('type=recovery')>=0){ return; }                 /* 重置密码：留在本页设新密码 */
     if(h.indexOf('access_token')>=0){ location.replace('app.html'+h); return; }
     if(force){ return; }
@@ -286,6 +287,9 @@ $('savePass').onclick=function(){
 };
 
 $('goGuest').onclick=function(){ location.href='app.html?guest=1'; };
+
+/* 锁屏点「忘记密码」进来，直接落在找回面板 */
+if(/[?&]forgot=1/.test(location.search)){ try{ $('forgot').click(); }catch(e){} }
 
 /* 初始化 */
 (function(){
