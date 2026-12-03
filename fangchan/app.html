@@ -482,7 +482,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.49'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.50'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:''};
@@ -937,7 +937,7 @@ function needLine(c){
   var extra=(c.tags||[]).filter(function(t){ return /学区|地铁|朝向|装修|精装|电梯|采光|南北/.test(t); }).slice(0,2);
   if(extra.length) b.push(extra.join('/'));
   if(c.size) b.push(c.size+(/^\d+$/.test(c.size)?'㎡':''));
-  if(!b.length) b.push('需求待补充');
+  if(!b.length){ var nt=String(c.note||'').replace(/\s+/g,' ').trim(); if(nt) b.push(nt.length>16?nt.slice(0,16)+'…':nt); else b.push('需求待补充'); }
   var ks=kindShort(c.kind);
   return (ks?ks+' · ':'')+b.join(' ');
 }
@@ -958,6 +958,7 @@ function parseBudget(v){
 function budgetOne(c){
   if((c.budgetTxt||'').trim()) return c.budgetTxt.trim();
   var a=Number(c.budgetMin)||0, b=Number(c.budgetMax)||0;
+  if(a&&b&&a===b) return String(a);
   if(a&&b&&a!==b) return a+'-'+b;
   return String(b||a||'');
 }
@@ -966,6 +967,7 @@ function budgetText(c){
   var u=kindUnit(c.kind);
   var a=c.budgetMin||0, b=c.budgetMax||0;
   if(!a&&!b) return '预算待定';
+  if(a&&b&&a===b) return money(a)+u;
   if(a&&b) return money(a)+'-'+money(b)+u;
   return a?money(a)+u+'以上':'≤'+money(b)+u;
 }
