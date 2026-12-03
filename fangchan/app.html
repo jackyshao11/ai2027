@@ -408,7 +408,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 
       <!-- 登录页：手机号或邮箱 + 密码，回车直接进 -->
       <div id="lkLoginBox" style="display:none">
-        <input class="lk-in" id="lkLUser" type="text" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="手机号或邮箱">
+        <input class="lk-in" id="lkLUser" type="text" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="手机号或邮箱号">
         <input class="lk-in" id="lkLPass" type="password" autocomplete="current-password" enterkeyhint="go" placeholder="密码">
         <button class="lk-pri" id="lkLGo">进入</button>
         <div class="lk-a-row"><button class="lk-a" id="lkBack1">返回</button><button class="lk-a" id="lkForgot2">忘记密码</button></div>
@@ -2609,9 +2609,10 @@ function lkView(v){
   var wv=lkWho(), loggedv=!!(wv.email||wv.phone);
   var pick=document.getElementById('lkPick'), lbox=document.getElementById('lkLoginBox'), rbox=document.getElementById('lkRegBox');
   var regb=document.getElementById('lkReg'), foot=document.getElementById('lkFoot');
-  if(pick) pick.style.display=(v==='off'||v==='auth')?'block':'none';
+  if(pick){ var keep=(v==='off'||v==='auth'); pick.style.display=keep?'block':'none'; if(!keep) pick.style.setProperty('display','none','important'); else pick.style.removeProperty('display'); }
   if(lbox) lbox.style.display=(v==='login')?'block':'none';
   if(rbox) rbox.style.display=(v==='reg')?'block':'none';
+  /* 登录/注册页：上面那颗 返回/忘记 行也不要和入口按钮同屏 */
   if(regb) regb.style.display=loggedv?'none':'block';
   if(ent) ent.textContent=loggedv?'进入':'登录';
   if(foot) foot.style.display=(v==='login'||v==='reg')?'none':(loggedv?'flex':'none');
