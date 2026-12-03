@@ -344,7 +344,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.18'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.19'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false};
@@ -779,6 +779,21 @@ var KINDS=[['买','买房'],['卖','卖房'],['租','租房'],['投','投资']];
 function kindName(k){ for(var i=0;i<KINDS.length;i++){ if(KINDS[i][0]===k) return KINDS[i][1]; } return '买房'; }
 function kindShort(k){ return k==='卖'?'卖':k==='租'?'租':k==='投'?'投':'买'; }
 function kindUnit(k){ return k==='租'?'元/月':'万'; }
+/* 预算：一个输入框，可写 300 或 300-500 或 300~500 */
+function parseBudget(v){
+  var s=String(v==null?'':v).replace(/[，,\s]/g,'').replace(/[至到\/]/,'-');
+  if(!s) return [0,0];
+  var m=s.match(/^(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?$/);
+  if(!m) return [0,0];
+  var a=Number(m[1])||0, b=m[2]!==undefined?Number(m[2])||0:a;
+  if(b<a){ var t=a; a=b; b=t; }
+  return [a,b];
+}
+function budgetOne(c){
+  var a=Number(c.budgetMin)||0, b=Number(c.budgetMax)||0;
+  if(a&&b&&a!==b) return a+'-'+b;
+  return String(b||a||'');
+}
 function budgetText(c){
   var u=kindUnit(c.kind);
   var a=c.budgetMin||0, b=c.budgetMax||0;
@@ -1374,19 +1389,11 @@ function openEdit(id){
         '<input id="f_wechat" type="text" value="'+esc(c.wechat||'')+'" placeholder="微信号">'+
       '</div><div class="err" id="err_contact"></div></div>'+
 
-      '<div class="f"><label>这是什么客户</label><div class="seg k4" data-seg="kind">'+
-        KINDS.map(function(k){ return '<button data-v="'+k[0]+'" class="'+((c.kind||'买')===k[0]?'on':'')+'">'+k[1]+'</button>'; }).join('')+'</div></div>'+
-
       '<div class="f"><label>客户需求</label><textarea id="f_note" placeholder="客户想要什么样的房？为什么要买、什么时候要、谁出钱">'+esc(c.note||'')+'</textarea></div>'+
 
       '<div class="f"><label>户型（可多选）</label><div class="tags" id="layoutTags">'+layoutBtns+'</div></div>'+
 
-      '<div class="f"><label>预算（<span id="bu">'+unit+'</span>）</label>'+
-        '<div class="bnum">'+
-          '<input id="bMin" type="number" inputmode="decimal" value="'+(c.budgetMin||'')+'" placeholder="最低">'+
-          '<span class="u">—</span>'+
-          '<input id="bMax" type="number" inputmode="decimal" value="'+(c.budgetMax||'')+'" placeholder="最高">'+
-        '</div></div>'+
+      '<div class="f"><label>预算</label><input id="bOne" type="text" inputmode="decimal" value="'+esc(budgetOne(c))+'"></div>'+
 
       (isNew?'<div class="f"><label>第一次沟通（选填）</label><div class="seg" data-seg="way">'+
         ['电话','微信','带看','面谈'].map(function(w,i){ return '<button data-v="'+w+'" class="'+(i===0?'on':'')+'">'+w+'</button>'; }).join('')+'</div>'+
@@ -1394,6 +1401,8 @@ function openEdit(id){
         '<div class="hint" style="margin-top:6px">填了就存成第一条跟进，不填也行</div></div>':'')+
       '<button class="morebtn" id="moreBtn">更多（选填）▾</button>'+
       '<div id="moreWrap">'+
+        '<div class="f"><label>这是什么客户</label><div class="seg k4" data-seg="kind">'+
+          KINDS.map(function(k){ return '<button data-v="'+k[0]+'" class="'+((c.kind||'买')===k[0]?'on':'')+'">'+k[1]+'</button>'; }).join('')+'</div></div>'+
         '<div class="f"><label>区域（可多选）</label><div class="tags" id="areaTags">'+areaBtns+'</div>'+
           '<div class="addtag"><input id="areaAdd" placeholder="输入小区 / 商圈名，如 万科城"><button id="areaAddBtn">添加</button></div></div>'+
         '<div class="f"><label>面积（㎡，可留空）</label><input id="n_size" type="text" inputmode="numeric" value="'+esc(c.size||'')+'" placeholder="如 90-120"></div>'+
@@ -1471,9 +1480,10 @@ function openEdit(id){
     });
   });
   /* 购房/租房切换，改预算单位 */
-  document.querySelector('[data-seg="kind"]').addEventListener('click',function(e){
+  var kseg=document.querySelector('[data-seg="kind"]');
+  if(kseg) kseg.addEventListener('click',function(e){
     var b=e.target.closest('button[data-v]'); if(!b) return;
-    document.getElementById('bu').textContent=kindUnit(b.getAttribute('data-v'));
+    var u=document.getElementById('bu'); if(u) u.textContent=kindUnit(b.getAttribute('data-v'));
   });
 
   applyDraft('edit:'+(id||''));
@@ -1829,8 +1839,8 @@ document.addEventListener('click',function(e){
       areas:tagsOf('area'),
       layouts:tagsOf('layout'),
       tags:tagsOf('tag'),
-      budgetMin:Number((document.getElementById('bMin')||{}).value)||0,
-      budgetMax:Number((document.getElementById('bMax')||{}).value)||0,
+      budgetMin:parseBudget((document.getElementById('bOne')||{}).value)[0],
+      budgetMax:parseBudget((document.getElementById('bOne')||{}).value)[1],
       size:((document.getElementById('n_size')||{}).value||'').trim(),
       floor:segVal('floor')||(rec?rec.floor:''),
       next:nextEl?nextEl.value:(rec?rec.next:''),
