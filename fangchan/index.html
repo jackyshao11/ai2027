@@ -344,7 +344,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.19'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.20'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false};
@@ -781,20 +781,22 @@ function kindShort(k){ return k==='卖'?'卖':k==='租'?'租':k==='投'?'投':'�
 function kindUnit(k){ return k==='租'?'元/月':'万'; }
 /* 预算：一个输入框，可写 300 或 300-500 或 300~500 */
 function parseBudget(v){
-  var s=String(v==null?'':v).replace(/[，,\s]/g,'').replace(/[至到\/]/,'-');
-  if(!s) return [0,0];
-  var m=s.match(/^(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?$/);
+  /* 只在整串就是个干净数字/区间时才取数（300、300-500、300万、8000元/月）；写成一句话就只按文字显示，不参与排序统计 */
+  var s=String(v==null?'':v).trim().replace(/[，,\s]/g,'').replace(/[至到~—－]/g,'-');
+  var m=s.match(/^(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?(?:万|w|W|元\/?月?|元每月|块钱|\/月)?$/);
   if(!m) return [0,0];
   var a=Number(m[1])||0, b=m[2]!==undefined?Number(m[2])||0:a;
   if(b<a){ var t=a; a=b; b=t; }
   return [a,b];
 }
 function budgetOne(c){
+  if((c.budgetTxt||'').trim()) return c.budgetTxt.trim();
   var a=Number(c.budgetMin)||0, b=Number(c.budgetMax)||0;
   if(a&&b&&a!==b) return a+'-'+b;
   return String(b||a||'');
 }
 function budgetText(c){
+  if((c.budgetTxt||'').trim()) return c.budgetTxt.trim();
   var u=kindUnit(c.kind);
   var a=c.budgetMin||0, b=c.budgetMax||0;
   if(!a&&!b) return '预算待定';
@@ -1268,7 +1270,7 @@ function openDetail(id){
   if(!c||c.del){ /* 已进回收站的不再打开详情 */ closePage(); renderTabs(); renderList(); return; }
   curId=id;
   var simple=formMode()==='simple';
-  var hasB=!!(Number(c.budgetMin)||Number(c.budgetMax));
+  var hasB=!!((c.budgetTxt||'').trim()||Number(c.budgetMin)||Number(c.budgetMax));
   function KV(k,v){
     if(simple&&!v) return '';
     return '<div class="kv"><div class="k">'+k+'</div><div class="v">'+(v||'<span style="color:var(--ink3)">未填</span>')+'</div></div>';
@@ -1364,7 +1366,7 @@ function openEdit(id){
   var mode=formMode();
   var isRent=c.kind==='租';
   var unit=isRent?'元/月':'万';
-  var hasB=!!(Number(c.budgetMin)||Number(c.budgetMax));
+  var hasB=!!((c.budgetTxt||'').trim()||Number(c.budgetMin)||Number(c.budgetMax));
   document.getElementById('tabs').style.display='none';
   document.getElementById('fab').style.display='none';
 
@@ -1393,7 +1395,7 @@ function openEdit(id){
 
       '<div class="f"><label>户型（可多选）</label><div class="tags" id="layoutTags">'+layoutBtns+'</div></div>'+
 
-      '<div class="f"><label>预算</label><input id="bOne" type="text" inputmode="decimal" value="'+esc(budgetOne(c))+'"></div>'+
+      '<div class="f"><label>预算</label><textarea id="bOne" rows="2" placeholder="随便写，如 300-500万 / 首付100万，月供8000">'+esc(budgetOne(c))+'</textarea></div>'+
 
       (isNew?'<div class="f"><label>第一次沟通（选填）</label><div class="seg" data-seg="way">'+
         ['电话','微信','带看','面谈'].map(function(w,i){ return '<button data-v="'+w+'" class="'+(i===0?'on':'')+'">'+w+'</button>'; }).join('')+'</div>'+
@@ -1839,6 +1841,7 @@ document.addEventListener('click',function(e){
       areas:tagsOf('area'),
       layouts:tagsOf('layout'),
       tags:tagsOf('tag'),
+      budgetTxt:((document.getElementById('bOne')||{}).value||'').trim(),
       budgetMin:parseBudget((document.getElementById('bOne')||{}).value)[0],
       budgetMax:parseBudget((document.getElementById('bOne')||{}).value)[1],
       size:((document.getElementById('n_size')||{}).value||'').trim(),
@@ -1856,7 +1859,7 @@ document.addEventListener('click',function(e){
     }
     else{
       var nc=norm({id:uid(),created:today(),followups:[],areas:[],layouts:[],tags:[],houses:[],
-        budgetMin:0,budgetMax:0,size:'',floor:''});
+        budgetMin:0,budgetMax:0,budgetTxt:'',size:'',floor:''});
       Object.keys(data).forEach(function(k){ nc[k]=data[k]; });
       var fuEl=document.getElementById('f_fu'), fuTxt=fuEl?fuEl.value.trim():'';
       if(fuTxt){ nc.followups=[{id:uid(),date:today(),way:segVal('way')||'电话',text:fuTxt,result:'',at:Date.now()}]; }
@@ -1877,6 +1880,7 @@ document.addEventListener('click',function(e){
     c6.tags=Array.prototype.map.call(document.querySelectorAll('#tagTags button.on'),function(b){ return b.getAttribute('data-tag'); });
     c6.budgetMin=Number(document.getElementById('bMin').value)||0;
     c6.budgetMax=Number(document.getElementById('bMax').value)||0;
+    c6.budgetTxt='';
     c6.size=document.getElementById('n_size').value.trim();
     c6.floor=segVal('floor')||'';
     c6.note=document.getElementById('n_note').value.trim();
