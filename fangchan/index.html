@@ -105,7 +105,7 @@ a{color:var(--brand);text-decoration:none}
 .cli .star{color:var(--warm);font-size:14px}
 /* 左滑/右滑 */
 .sw{position:relative;border-radius:16px;overflow:hidden;margin-bottom:10px;background:var(--card2);isolation:isolate}
-.sw .act{position:absolute;top:0;bottom:0;display:flex;z-index:3;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.sw .act{position:absolute;top:0;bottom:0;display:flex;z-index:1;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
 .sw .act.l{left:0;transform:translateX(-100%)}
 .sw .act.r{right:0;transform:translateX(100%)}
 .sw .act .b{width:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;font-weight:600;font-size:12px;line-height:1.1}
@@ -329,7 +329,7 @@ a{color:var(--brand);text-decoration:none}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.12'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.13'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false};
@@ -869,8 +869,8 @@ function setSX(wrap,x,anim){
   var cd=wrap.querySelector('.card');
   if(cd){
     cd.style.transition=tr+',opacity .18s linear';
-    if(x>0){ cd.style.transform='translateX('+x+'px)'; cd.style.opacity=''; }
-    else { cd.style.transform='translateX(0)'; cd.style.opacity=(x===0)?'':'0.16'; }
+    cd.style.transform='translateX('+x+'px)';
+    cd.style.opacity='';
   }
 }
 function swClose(wrap){ if(!wrap) return; setSX(wrap,0,true); if(swOpen===wrap) swOpen=null; }
@@ -915,6 +915,13 @@ function swBind(){
   }
   list.addEventListener('touchend',end,{passive:true});
   list.addEventListener('touchcancel',end,{passive:true});
+  /* iOS 上滑动露出的按钮有时收不到 click，这里直接接住手指抬起 */
+  list.addEventListener('touchend',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('.b[data-act]'):null;
+    if(!b) return;
+    e.preventDefault();
+    doCardAct(b.getAttribute('data-act'),b.getAttribute('data-id'));
+  },{passive:false});
 }
 function doCardAct(act,id){
   var c=byId(id); if(!c) return;
@@ -949,11 +956,11 @@ function doCardAct(act,id){
     return;
   }
   if(act==='del'){
-    if(confirm('把「'+(c.name||'未命名')+'」移到回收站？可以恢复。')){
+    askConfirm('把「'+(c.name||'未命名')+'」移到回收站？可以恢复。','移到回收站',function(){
       c.del=true; c.delAt=Date.now(); c.updated=Date.now();
       audit('delete','client',c.id,c.id,{name:c.name},{del:true});
       save(); renderTabs(); renderList(); toast('已移到回收站，可恢复');
-    }
+    });
   }
 }
 function cardHTML(c){
@@ -1474,7 +1481,15 @@ function openHouse(id){
 var mask=document.getElementById('mask'), sheet=document.getElementById('sheet');
 function openSheet(h){ sheet.innerHTML=h; sheet.classList.add('on'); mask.classList.add('on'); sheet.scrollTop=0; applySheetDraft(); }
 function closeSheet(){ sheet.classList.remove('on'); mask.classList.remove('on'); }
-mask.addEventListener('click',closeSheet);
+    mask.addEventListener('click',closeSheet);
+    /* 应用内确认框（iOS 装到主屏后 window.confirm 会被吞掉，删不掉的坑） */
+    function askConfirm(msg,yesText,onYes,noText){
+      openSheet('<div class="hint" style="margin:0 0 16px;white-space:pre-wrap;line-height:1.6">'+esc(msg)+'</div>'+
+        '<button class="primary" id="cfYes" style="margin-bottom:10px">'+esc(yesText||'确定')+'</button>'+
+        '<button class="ghost" id="cfNo">'+esc(noText||'取消')+'</button>');
+      document.getElementById('cfYes').addEventListener('click',function(){ closeSheet(); if(onYes) setTimeout(onYes,60); });
+      document.getElementById('cfNo').addEventListener('click',closeSheet);
+    }
 
 function bindSegs(){
   Array.prototype.forEach.call(document.querySelectorAll('[data-seg]'),function(s){
@@ -1532,11 +1547,11 @@ document.addEventListener('click',function(e){
   var pgEl=t.closest('[data-purge]');
   if(pgEl){
     var pp=byId(pgEl.getAttribute('data-purge'));
-    if(pp&&confirm('彻底删除「'+(pp.name||'未命名')+'」？客户资料和跟进记录都会消失，不可找回。')){
+    if(pp) askConfirm('彻底删除「'+(pp.name||'未命名')+'」？客户资料和跟进记录都会消失，不可找回。','彻底删除',function(){
       pp.purged=true; pp.updated=Date.now(); pp.name=''; pp.phone=''; pp.note=''; pp.followups=[]; pp.houses=[];
       audit('purge','client',pp.id,pp.id,{purged:false},{purged:true});
       save(); openTrash(); toast('已彻底删除');
-    }
+    });
     return;
   }
   var uaEl=t.closest('[data-unarch]');
@@ -1579,11 +1594,11 @@ document.addEventListener('click',function(e){
   if(t.id==='addFu'||t.id==='barFu'){ openFu(curId); return; }
   if(t.id==='barDel'){
     var cc=byId(curId); if(!cc) return;
-    if(confirm('把「'+(cc.name||'未命名')+'」移到回收站？资料不会立刻消失，可以在「我的 → 回收站」恢复。')){
+    askConfirm('把「'+(cc.name||'未命名')+'」移到回收站？资料不会立刻消失，可以在「我的 → 回收站」恢复。','移到回收站',function(){
       cc.del=true; cc.delAt=Date.now(); cc.updated=Date.now();
       audit('delete','client',cc.id,cc.id,{name:cc.name},{del:true});
       save(); closePage(); renderTabs(); renderList(); toast('已移到回收站，可恢复');
-    }
+    });
     return;
   }
   if(t.id==='addHouse'){ openHouse(curId); return; }
@@ -1703,9 +1718,9 @@ document.addEventListener('click',function(e){
   if(t.id==='impBtn'){ document.getElementById('impFile').click(); return; }
   if(t.id==='demo'){ addDemo(); return; }
   if(t.id==='clear'){
-    if(confirm('清空全部客户数据？建议先导出备份。设置和日期基准会保留。')){
+    askConfirm('清空全部客户数据？建议先导出备份。设置和日期基准会保留。','清空',function(){
       ST.clients=[]; ST.audit=[]; save(); renderList(); toast('已清空');
-    }
+    });
     return;
   }
 });
@@ -1772,17 +1787,25 @@ document.addEventListener('change',function(e){
       try{
         var o=JSON.parse(fr.result);
         if(!o||!o.clients) throw new Error('bad');
-        var merge=confirm('合并导入？（点「确定」把备份并到现有数据里，按更新时间取新的；点「取消」则覆盖当前全部数据）');
         var inc=o.clients.map(norm);
-        if(merge){
-          ST.clients=mergeClients({clients:inc},ST).map(norm);
-          toast('已合并：本机现有 '+live().length+' 位客户');
-        }else{
-          ST.clients=inc;
-          toast('已覆盖：'+live().length+' 位客户');
+        function doImport(merge){
+          if(merge){
+            ST.clients=mergeClients({clients:inc},ST).map(norm);
+            toast('已合并：本机现有 '+live().length+' 位客户');
+          }else{
+            ST.clients=inc;
+            toast('已覆盖：'+live().length+' 位客户');
+          }
+          audit(merge?'import_merge':'import_replace','backup','','',null,{n:inc.length});
+          save(); renderList();
         }
-        audit(merge?'import_merge':'import_replace','backup','','',null,{n:inc.length});
-        save(); renderList();
+        openSheet('<div class="hint" style="margin:0 0 16px;line-height:1.6">备份里有 '+inc.length+' 位客户，本机现有 '+live().length+' 位。要合并还是覆盖？</div>'+
+          '<button class="primary" id="impMerge" style="margin-bottom:10px">合并导入</button>'+
+          '<button class="primary" id="impReplace" style="margin-bottom:10px">覆盖全部</button>'+
+          '<button class="ghost" id="impCancel">取消</button>');
+        document.getElementById('impMerge').addEventListener('click',function(){ closeSheet(); doImport(true); });
+        document.getElementById('impReplace').addEventListener('click',function(){ closeSheet(); doImport(false); });
+        document.getElementById('impCancel').addEventListener('click',closeSheet);
       }catch(err){ toast('文件格式不正确'); }
     };
     fr.readAsText(file);
