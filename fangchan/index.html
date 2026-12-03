@@ -344,7 +344,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.21'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.22'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false};
@@ -877,6 +877,13 @@ window.addEventListener('popstate',function(){
 
 var app=document.getElementById('app'), page=document.getElementById('page');
 function closePage(){ page.classList.remove('on'); page.innerHTML=''; page.scrollTop=0; }
+/* 重置返回栈时，让内部栈深度跟浏览器历史深度对齐，否则点返回会跑到别的历史条目上 */
+function resetStack(t){
+  var n=(history.state&&history.state.n)||1;
+  histStack=[];
+  for(var i=0;i<n;i++) histStack.push({k:'list',tab:t||'clients'});
+  try{ history.replaceState({n:n},''); }catch(e){}
+}
 /* ---------- 回收站 / 归档 ---------- */
 function openTrash(){
   curId=null;
@@ -1902,7 +1909,7 @@ document.addEventListener('click',function(e){
       Object.keys(data).forEach(function(k){ rec[k]=data[k]; });
       save(); closePage(); renderTabs(); renderList();
       /* 返回栈重置：从列表 → 详情，不会退回到一张空表单 */
-      histStack=[{k:'list',tab:tab}];
+      resetStack(tab);
       go({k:'detail',id:rec.id}); toast('已保存');
     }
     else{
@@ -1914,9 +1921,10 @@ document.addEventListener('click',function(e){
       ST.clients.unshift(nc); save(); logEvent('client_new');
       curId=nc.id; closePage(); tab='clients'; filter='all'; renderTabs(); renderList();
       /* 先把背后的列表刷成最新的，再进详情/需求页；返回栈只有 列表 → 当前页 */
-      histStack=[{k:'list',tab:'clients'}];
+      resetStack('clients');
       if(toNeeds){ go({k:'needs',id:nc.id}); toast('客户已创建，接着填需求'); }
       else { go({k:'detail',id:nc.id}); toast('客户已创建'); }
+      setTimeout(function(){ try{ kickLayers(); }catch(e){} },320);
     }
     return;
   }
@@ -1934,7 +1942,7 @@ document.addEventListener('click',function(e){
     c6.note=document.getElementById('n_note').value.trim();
     c6.updated=Date.now();
     save(); closePage(); renderTabs(); renderList();
-    histStack=[{k:'list',tab:'clients'}];
+    resetStack('clients');
     go({k:'detail',id:nid}); toast('需求已保存');
     return;
   }
