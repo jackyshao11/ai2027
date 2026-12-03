@@ -329,7 +329,7 @@ a{color:var(--brand);text-decoration:none}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.9'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.10'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false};
@@ -402,9 +402,23 @@ function bindPhone(ph,em){
   try{ localStorage.setItem('crm_last_phone',ph); }catch(e){}
   sb.rpc('alias_bind',{p_phone:ph,p_email:em}).then(function(){}).catch(function(){});
 }
+var PENDING_VERIFY='';
+function siteUrl(){ return 'https://fangchan.aigroup2027.com'; }
+function resendVerify(em){
+  if(!sb){ toast('云端组件没加载，检查网络后刷新'); return; }
+  if(!em){ toast('先填邮箱'); return; }
+  var last=+(localStorage.getItem('crm_verify_at')||0), now=Date.now();
+  if(now-last<60000){ toast('刚发过，'+Math.ceil((60000-(now-last))/1000)+' 秒后可以再发'); return; }
+  toast('正在发送…');
+  sb.auth.resend({type:'signup',email:em,options:{emailRedirectTo:siteUrl()}}).then(function(r){
+    if(r.error){ toast('发不出去：'+(r.error.message||'稍后再试')); return; }
+    try{ localStorage.setItem('crm_verify_at',String(now)); }catch(e){}
+    toast('验证邮件已发到 '+em+'，几分钟内到，记得看垃圾箱');
+  }).catch(function(){ toast('网络出错，稍后再试'); });
+}
 function doAuth(em,pw,isNew,phone){
   cloudMsg(isNew?'正在创建账号…':'正在登录…',0);
-  var p=isNew? sb.auth.signUp({email:em,password:pw}) : sb.auth.signInWithPassword({email:em,password:pw});
+  var p=isNew? sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:siteUrl()}}) : sb.auth.signInWithPassword({email:em,password:pw});
   p.then(function(r){
     if(r.error){
       var m=r.error.message||'';
@@ -418,11 +432,20 @@ function doAuth(em,pw,isNew,phone){
         });
       }
       if(/Invalid login/i.test(m)){ cloudMsg('密码不对。勾上「显示密码」对一下大小写、结尾有没有空格；这个账号还没注册过的话，点「注册新账号」。',1); return; }
-      if(/not confirmed/i.test(m)){ cloudMsg('这个邮箱还没验证。点「注册新账号」再试，会用同一组密码直接登录。',1); return; }
+      if(/not confirmed|email not confirmed/i.test(m)){ PENDING_VERIFY=em; cloudMsg('这个邮箱还没验证。请先去邮箱点确认链接，再回来点「登录」。收不到就看垃圾箱，或点下面的「重发验证邮件」。',1); if(tab==='me') renderList(); return; }
       if(/rate limit|too many/i.test(m)){ cloudMsg('试的次数太多了，等一分钟再试。',1); return; }
       cloudMsg(m,1); return;
     }
-    if(!r.data||!r.data.session){ cloudMsg('账号已创建，点「登录」就能进。',0); return; }
+    if(r.data&&r.data.user&&r.data.user.identities&&r.data.user.identities.length===0){
+      cloudMsg('这个邮箱已经有账号了，直接点「登录」就行。',0);
+      return;
+    }
+    if(!r.data||!r.data.session){
+      PENDING_VERIFY=em; LAST_EMAIL=em; try{ localStorage.setItem('crm_last_email',em); }catch(e){}
+      cloudMsg('账号已创建，还差一步：去 '+em+' 收确认邮件，点里面的链接激活，再回来点「登录」。没收到就看垃圾箱，或点下面的「重发验证邮件」。',0);
+      if(tab==='me') renderList();
+      return;
+    }
     SESSION=r.data.session;
     LAST_EMAIL=em; try{ localStorage.setItem('crm_last_email',em); }catch(e){}
     if(phone) bindPhone(phone,em);
@@ -979,6 +1002,10 @@ function viewMe(){ maybeAutoGeo();
     '<div class="card">'+
       '<div class="kv"><div class="k">账户</div><div class="v">'+(SESSION?esc(SESSION.user.email||'已登录'):'未登录')+'</div></div>'+
       '<div class="kv"><div class="k">状态</div><div class="v">'+esc(cloudTxt())+'</div></div>'+
+      '<div class="kv"><div class="k">邮箱验证</div><div class="v">'+(SESSION? (SESSION.user&&SESSION.user.email_confirmed_at? '已验证':'<b style="color:#c0392b">未验证</b>') : (PENDING_VERIFY? '<b style="color:#c0392b">待验证</b>':'—'))+'</div></div>'+
+      ((SESSION&&SESSION.user&&!SESSION.user.email_confirmed_at)||(!SESSION&&PENDING_VERIFY)
+        ? '<button class="ghost" id="verifyNow">重发验证邮件</button>'
+        : '')+
       (SESSION
         ? '<button class="ghost" id="cloudOut" style="margin-top:0">退出登录</button>'+
           '<button class="ghost" id="cloudNow">立即同步</button>'
@@ -1530,6 +1557,7 @@ document.addEventListener('click',function(e){
   }
   if(t.id==='cloudOut'){ if(sb) sb.auth.signOut(); SESSION=null; SYNC_STATE='off'; toast('已退出，数据仍在本机'); renderList(); return; }
   if(t.id==='cloudNow'){ toast('同步中…'); pushDoc(); return; }
+  if(t.id==='verifyNow'){ resendVerify(SESSION&&SESSION.user? SESSION.user.email : PENDING_VERIFY); return; }
   if(t.id==='expJson'){ exportJson(); return; }
   if(t.id==='expCsv'){ exportCsv(); return; }
   if(t.id==='impBtn'){ document.getElementById('impFile').click(); return; }
