@@ -306,7 +306,7 @@ a{color:var(--brand);text-decoration:none}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.2'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.3'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',lang:'zh',noAutoGrade:false};
@@ -881,8 +881,8 @@ function viewMe(){
       (SESSION
         ? '<button class="ghost" id="cloudOut" style="margin-top:0">退出登录</button>'+
           '<button class="ghost" id="cloudNow">立即同步</button>'
-        : '<input id="clEmail" type="text" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="手机号 或 邮箱" autocomplete="username" value="'+esc(LAST_EMAIL)+'" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:8px;font-size:15px">'+
-          '<input id="clPass" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="密码（至少 6 位）" autocomplete="current-password" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:8px;font-size:15px">'+
+        : '<input id="clEmail" type="text" name="crmacct" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="手机号 或 邮箱" autocomplete="off" value="'+esc(LAST_EMAIL)+'" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:8px;font-size:16px">'+
+          '<input id="clPass" type="password" name="crmpass" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="密码（至少 6 位）" autocomplete="off" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:8px;font-size:16px">'+
           '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:10px"><input type="checkbox" id="clShow" style="width:16px;height:16px;margin:0">显示密码（对一下有没有输错）</label>'+
           '<button class="ghost" id="cloudLogin" style="margin-top:0">登录</button>'+
           '<button class="ghost" id="cloudSignup">注册新账号</button>'+
@@ -1401,6 +1401,8 @@ document.addEventListener('click',function(e){
     return;
   }
   if(t.id==='cloudLogin'||t.id==='cloudSignup'){
+    /* 点按钮时不抢焦点：先把键盘收起来，别让光标跳进输入框 */
+    try{ if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }catch(x){}
     if(!sb){ cloudMsg('云端组件没加载，检查一下网络再刷新页面',1); return; }
     var raw=((document.getElementById('clEmail')||{}).value||'').trim();
     var pw=((document.getElementById('clPass')||{}).value||'').replace(/^\s+|\s+$/g,'');
@@ -1434,6 +1436,27 @@ document.addEventListener('click',function(e){
     return;
   }
 });
+
+/* 登录区防抢焦点：按钮点击后 700ms 内任何输入框被系统自动聚焦，立刻收回去 */
+var AUTH_TAP=0;
+document.addEventListener('touchstart',function(e){
+  var t=e.target;
+  if(!t||!t.closest) return;
+  if(t.closest('#clEmail,#clPass')){ AUTH_TAP=0; return; }
+  if(t.closest('#cloudLogin,#cloudSignup,#clShow')) AUTH_TAP=Date.now();
+},true);
+document.addEventListener('mousedown',function(e){
+  var t=e.target;
+  if(!t||!t.closest) return;
+  if(t.closest('#clEmail,#clPass')){ AUTH_TAP=0; return; }
+  if(t.closest('#cloudLogin,#cloudSignup,#clShow')) AUTH_TAP=Date.now();
+},true);
+document.addEventListener('focusin',function(e){
+  if(!AUTH_TAP) return;
+  if(Date.now()-AUTH_TAP>700){ AUTH_TAP=0; return; }
+  var id=e.target&&e.target.id;
+  if(id==='clEmail'||id==='clPass'){ try{ e.target.blur(); }catch(x){} AUTH_TAP=0; }
+},true);
 
 document.addEventListener('input',function(e){
   if(e.target.id==='q'){
