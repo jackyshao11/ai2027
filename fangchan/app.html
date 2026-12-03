@@ -367,7 +367,6 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 #lkSet{z-index:5000}
 .lk-shake{animation:lkshake .44s ease}
 </style>
-</style>
 </head>
 <body>
 <div class="app" id="app"></div>
@@ -2616,6 +2615,10 @@ function lkView(v){
   if(regb) regb.style.display=loggedv?'none':'block';
   if(ent) ent.textContent=loggedv?'进入':'登录';
   if(foot) foot.style.display=(v==='login'||v==='reg')?'none':(loggedv?'flex':'none');
+  /* 登录/注册页：头像、名字、说明都收起来，只留输入框 */
+  ['lkAva','lkName','lkSub'].forEach(function(id){
+    var x=document.getElementById(id); if(x) x.style.display=(v==='login'||v==='reg')?'none':'';
+  });
   num.style.display=(v==='pin')?'block':'none';
   pat.style.display=(v==='pattern')?'block':'none';
   full.className=(v==='full')?'lk-full on':'lk-full';
