@@ -20,8 +20,8 @@ def gradient(size):
 
 grad = gradient(S)
 
-# find font size so that "AI" width ~= 62% of canvas
-target_w = 0.62 * S
+# find font size so that "AI" width ~= 84% of canvas (标签页里要够大)
+target_w = 0.84 * S
 def measure(sz, tracking=0):
     f = ImageFont.truetype(FONT, sz)
     w = 0
