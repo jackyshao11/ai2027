@@ -406,6 +406,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
       <div id="lkAuthBtns" style="display:none">
         <button class="lk-btn" id="lkLogin">登录</button>
         <button class="lk-ghost" id="lkReg">注册</button>
+        <button class="lk-a" id="lkGuest" style="display:none;width:100%;margin-top:10px">先本地用（数据只存这台手机）</button>
       </div>
       <div class="lk-foot" id="lkFoot">
         <button class="lk-a" id="lkSwitch">切换账号</button>
@@ -448,7 +449,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.29'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.30'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false};
@@ -2592,6 +2593,7 @@ function lockShow(){
   document.getElementById('lkSub').textContent=logged? '客户资料只在这台手机上':'登录后换手机也能同步';
   document.getElementById('lkAuthBtns').style.display=logged?'none':'block';
   document.getElementById('lkFoot').style.display=logged?'flex':'none';
+  document.getElementById('lkGuest').style.display=(!logged&&lkGet('fcr_v2'))?'block':'none';
   el.classList.add('on');
   lkView(logged? lockMode() : 'auth');
 }
@@ -2799,6 +2801,7 @@ function lockInit(){
   ent.addEventListener('click',function(){ if(LK_VIEW==='auth') lkGoPortal('login'); else lkOpen(); });
   document.getElementById('lkLogin').addEventListener('click',function(){ lkGoPortal('login'); });
   document.getElementById('lkReg').addEventListener('click',function(){ lkGoPortal('reg'); });
+  document.getElementById('lkGuest').addEventListener('click',function(){ lkOpen(); });
   document.getElementById('lkSwitch').addEventListener('click',function(){ lkGoPortal('switch'); });
   document.getElementById('lkForgot').addEventListener('click',function(){ lkGoPortal('forgot'); });
   document.getElementById('lkFace').addEventListener('click',lkFaceUnlock);
