@@ -2,7 +2,7 @@
    原则：页面导航 / sw.js / version.json 一律走网络，绝不给缓存
         其它同源静态资源缓存优先后台更新
         收到 SKIP_WAITING 才接管，不做无声抢占 */
-    var SHELL_VER = 'fcr-shell-2';
+    var SHELL_VER = 'fcr-shell-3';
 var SHELL = ['./manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png'];
 
 self.addEventListener('install', function (e) {
