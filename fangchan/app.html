@@ -348,7 +348,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.26'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.27'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false};
@@ -415,6 +415,14 @@ function cloudTxt(){
   if(SYNC_STATE==='ok') return '已同步'+(SYNC_AT?' · '+new Date(SYNC_AT).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}):'');
   if(SYNC_STATE==='err') return '同步失败，稍后重试';
   return '已登录';
+}
+/* 只给「我的」看的两行状态：登录没登录、同步没同步，不摆按钮和明细 */
+function syncStateTxt(){
+  if(!SESSION) return '不参与同步，只存本机';
+  if(SYNC_STATE==='ok') return '已同步';
+  if(SYNC_STATE==='syncing') return '同步中…';
+  if(SYNC_STATE==='err') return '这次没同步上，稍后自动重试';
+  return '还没同步';
 }
 function bindPhone(ph,em){
   if(!sb||!ph) return;
@@ -1269,23 +1277,15 @@ function viewMe(){ maybeAutoGeo();
     '</div>'+
     '<div class="sec">云端同步</div>'+
     '<div class="card">'+
-      '<div class="kv"><div class="k">账户</div><div class="v">'+(SESSION?esc(SESSION.user.email||'已登录'):'未登录')+'</div></div>'+
-      '<div class="kv"><div class="k">状态</div><div class="v">'+esc(cloudTxt())+'</div></div>'+
-      '<div class="kv"><div class="k">登录保持</div><div class="v">'+(SESSION?esc('已记住，不用再登录'):esc('未登录，可一直本机用'))+'</div></div>'+
-      '<div class="kv"><div class="k">邮箱验证</div><div class="v">'+(SESSION? (SESSION.user&&SESSION.user.email_confirmed_at? '已验证':'<b style="color:#c0392b">未验证</b>') : (PENDING_VERIFY? '<b style="color:#c0392b">待验证</b>':'—'))+'</div></div>'+
-      ((SESSION&&SESSION.user&&!SESSION.user.email_confirmed_at)||(!SESSION&&PENDING_VERIFY)
-        ? '<button class="ghost" id="verifyNow">重发验证邮件</button>'
-        : '')+
+      '<div class="kv"><div class="k">登录</div><div class="v">'+(SESSION?'已登录':'未登录')+'</div></div>'+
+      '<div class="kv"><div class="k">同步</div><div class="v">'+esc(syncStateTxt())+'</div></div>'+
+    '</div>'+
+    '<div class="sec">账号</div>'+
+    '<div class="card">'+
       (SESSION
-        ? '<button class="ghost" id="cloudOut" style="margin-top:0">退出登录</button>'+
-          '<button class="ghost" id="cloudNow">立即同步</button>'
-        : '<input id="clEmail" type="text" name="crmacct" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="手机号 或 邮箱" autocomplete="off" value="'+esc(LAST_EMAIL)+'" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:8px;font-size:16px">'+
-          '<input id="clPass" type="password" name="crmpass" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="密码（至少 6 位）" autocomplete="off" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:8px;font-size:16px">'+
-          '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:10px"><input type="checkbox" id="clShow" style="width:16px;height:16px;margin:0">显示密码（对一下有没有输错）</label>'+
-          '<button class="ghost" id="cloudLogin" style="margin-top:0">登录</button>'+
-          '<button class="ghost" id="cloudSignup">注册新账号</button>'+
-          '<div id="cloudMsg" style="font-size:13px;line-height:1.5;margin-top:8px;color:var(--muted)"></div>')+
-      '<div class="hint">第一格填你注册时用的邮箱（绑过手机号的也能填手机号）。登录后数据自动存到云端，换手机登录同一个账号就能拿回数据，只有你自己能读。</div>'+
+        ? '<button class="ghost" id="cloudOut" style="margin-top:0">退出登录</button>'
+        : '<button class="ghost" id="cloudGo" style="margin-top:0">去登录 / 注册</button>')+
+      '<div class="hint">登录、注册、忘记密码都在门户页，用手机号、邮箱加密码。</div>'+
     '</div>'+
     '<div class="sec">数据备份</div>'+
     '<div class="card">'+
@@ -1972,6 +1972,7 @@ document.addEventListener('click',function(e){
     doAuth(raw,pw,isNew);
     return;
   }
+  if(t.id==='cloudGo'){ location.href='index.html?login=1'; return; }
   if(t.id==='cloudOut'){ if(sb) sb.auth.signOut(); SESSION=null; SYNC_STATE='off'; toast('已退出，数据仍在本机'); renderList(); return; }
   if(t.id==='cloudNow'){ toast('同步中…'); pushDoc(); snapshotDaily(true); return; }
   if(t.id==='statBackfill'){
@@ -2344,7 +2345,7 @@ window.addEventListener('unhandledrejection',function(e){ try{ var r=e&&e.reason
         var mb=document.querySelector('.tabs button[data-tab="me"]');
         if(mb){ mb.click(); }
         setTimeout(function(){
-          var box=document.getElementById('clEmail')||document.getElementById('cloudOut');
+          var box=document.getElementById('cloudGo')||document.getElementById('cloudOut');
           if(box&&box.scrollIntoView) box.scrollIntoView({block:'center',behavior:'smooth'});
 
         },260);
