@@ -329,7 +329,7 @@ a{color:var(--brand);text-decoration:none}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.8'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.9'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false};
@@ -967,10 +967,9 @@ function viewMe(){ maybeAutoGeo();
     '</div>'+
     '<div class="sec">我的数据</div>'+
     '<div class="card">'+
-      '<div class="kv"><div class="k">本周新增客户</div><div class="v"><b>'+MS.addW+'</b> 位 · 本月 '+MS.addM+' 位</div></div>'+
+      '<div class="kv"><div class="k">本周新增</div><div class="v"><b>'+MS.addW+'</b> 位 · 本月 '+MS.addM+' 位</div></div>'+
       '<div class="kv"><div class="k">本周跟进</div><div class="v"><b>'+MS.fuW+'</b> 条 · 累计 '+MS.fuTotal+' 条</div></div>'+
-      '<div class="kv"><div class="k">今天该跟进</div><div class="v"><b>'+MS.fuDue+'</b> 位</div></div>'+
-      '<div class="kv"><div class="k">客户总数</div><div class="v"><b>'+MS.total+'</b> 位</div></div>'+
+      '<div class="kv"><div class="k">待跟进</div><div class="v"><b>'+MS.fuDue+'</b> 位 · 共 '+MS.total+' 位客户</div></div>'+
       (SESSION&&String(SESSION.user.email||'').toLowerCase()==='382183282@qq.com'
         ? '<a class="ghost" href="stats.html" style="display:block;text-align:center;text-decoration:none;line-height:1.4;margin-top:0">查看统计后台</a>'
         : '')+
