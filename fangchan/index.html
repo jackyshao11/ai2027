@@ -329,7 +329,7 @@ a{color:var(--brand);text-decoration:none}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.7'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.8'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false};
@@ -462,6 +462,7 @@ function runPush(){
         if(r.error) throw r.error;
         try{ ST.settings=SET; localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){}
         SYNC_STATE='ok'; SYNC_AT=Date.now(); Q.fails=0;
+        var nowEv=Date.now(); if(nowEv-lastSyncEv>600000){ lastSyncEv=nowEv; logEvent('sync'); }
         if(tab==='me') renderList();
         var now=Date.now();
         if(now-lastSnap>600000){ lastSnap=now; sb.from('crm_history').insert({owner_id:SESSION.user.id,data:doc}); }
@@ -494,15 +495,26 @@ function afterLogin(){
         .sort(function(x,y){ return (y.at||0)-(x.at||0); }).slice(0,2000);
     }
     try{ ST.settings=SET; localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){}
-    if(rc>0) toast('已合并云端 '+rc+' 条，本机 '+live().length+' 位客户');
-    SYNC_STATE='ok'; SYNC_AT=Date.now();
+        if(rc>0) toast('已合并云端 '+rc+' 条，本机 '+live().length+' 位客户');
+        SYNC_STATE='ok'; SYNC_AT=Date.now();
+        if(!loginLogged){ loginLogged=true; logEvent('login'); }
     pushDoc();
     if(tab==='clients'||tab==='follow') renderList();
     cloudMsg('云端已连上，本机 '+live().length+' 位客户已同步',0);
   }).catch(function(){ SYNC_STATE='err'; if(tab==='me') renderList(); cloudMsg('连上账号了，但读取云端数据失败，点「立即同步」重试',1); });
 }
-function cloudInit(){
-  if(!sb) return;
+    /* ---------- 使用统计事件（只记动作，不传客户资料） ---------- */
+    var loginLogged=false, lastSyncEv=0;
+    function logEvent(name){
+      if(!sb||!SESSION) return;
+      try{
+        sb.from('crm_events').insert({user_id:SESSION.user.id,event:name}).then(function(r){
+          if(r&&r.error) console.warn('event '+name+' 记录失败：'+(r.error.message||''));
+        });
+      }catch(e){}
+    }
+    function cloudInit(){
+      if(!sb) return;
   sb.auth.getSession().then(function(res){
     SESSION=res&&res.data?res.data.session:null;
     if(SESSION) afterLogin();
@@ -928,7 +940,21 @@ function viewFollow(){
 }
 
 /* ---------- 我的 ---------- */
+function weekStartOf(s){ var d=new Date(s+'T00:00:00'); var w=(d.getDay()+6)%7; d.setDate(d.getDate()-w); return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
+function myStats(){
+  var cl=live(), t=today(), ws=weekStartOf(t), ms=t.slice(0,8)+'01';
+  var o={total:cl.length,addW:0,addM:0,fuW:0,fuTotal:0,fuDue:0,wkStart:ws};
+  cl.forEach(function(c){
+    var cd=String(c.created||'').slice(0,10);
+    if(cd&&cd>=ws) o.addW++;
+    if(cd&&cd>=ms) o.addM++;
+    (c.followups||[]).forEach(function(f){ o.fuTotal++; var d=String(f.date||'').slice(0,10); if(d&&d>=ws) o.fuW++; });
+    if(c.next&&c.next<=t&&c.status!=='已成交'&&c.status!=='已放弃') o.fuDue++;
+  });
+  return o;
+}
 function viewMe(){ maybeAutoGeo();
+  var MS=myStats();
   var n=live().length;
   var tr=inTrash().length, ar=archived().length;
   var fus=live().reduce(function(s,c){ return s+(c.followups||[]).length; },0);
@@ -938,6 +964,17 @@ function viewMe(){ maybeAutoGeo();
       '<div class="kv"><div class="k">客户</div><div class="v"><b>'+n+'</b> 位 · 跟进记录 <b>'+fus+'</b> 条</div></div>'+
       '<div class="kv"><div class="k">最近备份</div><div class="v">'+esc(lb)+'</div></div>'+
       '<div class="kv"><div class="k">存储</div><div class="v">本机浏览器 + 登录后自动同步云端</div></div>'+
+    '</div>'+
+    '<div class="sec">我的数据</div>'+
+    '<div class="card">'+
+      '<div class="kv"><div class="k">本周新增客户</div><div class="v"><b>'+MS.addW+'</b> 位 · 本月 '+MS.addM+' 位</div></div>'+
+      '<div class="kv"><div class="k">本周跟进</div><div class="v"><b>'+MS.fuW+'</b> 条 · 累计 '+MS.fuTotal+' 条</div></div>'+
+      '<div class="kv"><div class="k">今天该跟进</div><div class="v"><b>'+MS.fuDue+'</b> 位</div></div>'+
+      '<div class="kv"><div class="k">客户总数</div><div class="v"><b>'+MS.total+'</b> 位</div></div>'+
+      (SESSION&&String(SESSION.user.email||'').toLowerCase()==='382183282@qq.com'
+        ? '<a class="ghost" href="stats.html" style="display:block;text-align:center;text-decoration:none;line-height:1.4;margin-top:0">查看统计后台</a>'
+        : '')+
+      '<div class="hint">本周从周一 '+esc(MS.wkStart)+' 算起。这些数字只从本机+云端的客户本里算，不上传客户资料。</div>'+
     '</div>'+
     '<div class="sec">云端同步</div>'+
     '<div class="card">'+
@@ -1420,7 +1457,7 @@ document.addEventListener('click',function(e){
     if(result==='有意向'&&c5.level!=='A'){ c5.level=(c5.level==='C')?'B':'A'; }
     audit('followup_add','followup',c5.id,c5.followups[c5.followups.length-1].id,null,{date:date,result:result,text:text});
     c5.updated=Date.now();
-    save(); closeSheet(); showDone('跟进已保存',function(){ tab='clients'; filter='all'; closePage(); renderTabs(); renderList(); });
+    logEvent('follow_add'); save(); closeSheet(); showDone('跟进已保存',function(){ tab='clients'; filter='all'; closePage(); renderTabs(); renderList(); });
     return;
   }
   if(t.id==='saveEdit'){
@@ -1444,7 +1481,7 @@ document.addEventListener('click',function(e){
       var nc=norm({id:uid(),created:today(),followups:[],areas:[],layouts:[],tags:[],houses:[],
         budgetMin:0,budgetMax:0,size:'',floor:''});
       Object.keys(data).forEach(function(k){ nc[k]=data[k]; });
-      ST.clients.unshift(nc); save();
+      ST.clients.unshift(nc); save(); logEvent('client_add');
       curId=nc.id; go({k:'needs',id:nc.id}); toast('已创建，接着填需求');
     }
     return;

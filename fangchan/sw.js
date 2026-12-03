@@ -36,7 +36,7 @@ self.addEventListener('fetch', function (e) {
       var cp = r.clone();
       caches.open(SHELL_VER).then(function (c) { c.put('./index.html', cp); });
       return r;
-    }).catch(function () { return caches.match('./index.html'); }));
+    }).catch(function () { return caches.match(e.request).then(function (r) { return r || caches.match('./index.html'); }); }));
     return;
   }
 
