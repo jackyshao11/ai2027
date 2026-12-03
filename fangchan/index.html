@@ -245,6 +245,17 @@ a{color:var(--brand);text-decoration:none}
 .dual input[type=range]::-moz-range-thumb{
   pointer-events:auto;width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid var(--brand)
 }
+.fmode{display:flex;justify-content:flex-end;gap:0;margin:-2px 0 14px}
+.fmode button{padding:6px 14px;font-size:13px;background:var(--card);border:1px solid var(--line);color:var(--ink3);font-weight:600}
+.fmode button:first-child{border-radius:9px 0 0 9px}
+.fmode button:last-child{border-radius:0 9px 9px 0;border-left:0}
+.fmode button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.rq{font-style:normal;font-size:11px;color:var(--red);margin-left:6px;font-weight:500}
+.err{color:var(--red);font-size:12.5px;margin-top:6px;min-height:0}
+.err:empty{display:none}
+input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
+.morebtn{width:100%;padding:12px;margin:2px 0 14px;border-radius:12px;background:var(--card);border:1px dashed var(--line);color:var(--ink2);font-size:14px;font-weight:600}
+.hidden{display:none!important}
 .bnum{display:flex;gap:10px;align-items:center}
 .bnum input{flex:1;text-align:center;font-weight:650;font-size:17px}
 .bnum .u{color:var(--ink3);font-size:13px;flex:0 0 auto}
@@ -329,7 +340,7 @@ a{color:var(--brand);text-decoration:none}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.14'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.15'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false};
@@ -529,8 +540,10 @@ function afterLogin(){
         SYNC_STATE='ok'; SYNC_AT=Date.now();
         openDay(); logEvent('app_open'); evFlush(); snapshotDaily();
         if(!loginLogged){ loginLogged=true; logEvent('login'); }
-    pushDoc();
-    if(tab==='clients'||tab==='follow') renderList();
+        pushDoc();
+        /* 登录/注册完成后不该停在「我的」：直接回到客户列表 */
+        if(tab==='me'){ tab='clients'; renderTabs(); }
+        if(tab==='clients'||tab==='follow') renderList();
     cloudMsg('云端已连上，本机 '+live().length+' 位客户已同步',0);
     loginBusy=false;
   }).catch(function(){ loginBusy=false; SYNC_STATE='err'; if(tab==='me') renderList(); cloudMsg('连上账号了，但读取云端数据失败，点「立即同步」重试',1); });
@@ -774,6 +787,24 @@ function nextInfo(c){
   return {t:c.next.slice(5)+' 跟进',cls:'',d:d};
 }
 
+/* ---------- 最后跟进（取代「下次跟进」） ---------- */
+function lastFu(c){
+  var f=(c.followups||[]).slice().sort(function(a,b){ return a.date<b.date?1:(a.date>b.date?-1:0); });
+  return f[0]||null;
+}
+function lastDate(c){
+  var f=lastFu(c);
+  return (f&&String(f.date||'').slice(0,10))||String(c.next||'').slice(0,10)||String(c.created||'').slice(0,10)||'';
+}
+/* 时间不手填也能知道多久没联系：从没跟过就用建档日兜底 */
+function lastInfo(c){
+  var d=lastDate(c);
+  if(!d) return {t:'还没跟过',cls:'late',d:'',days:null};
+  var n=diff(today(),d);
+  var t=(n<=0?'今天跟过':n===1?'昨天跟过':n+' 天前跟进');
+  return {t:t,cls:(n>=7?'late':(n>=3?'today':'')),d:d,days:n};
+}
+
 /* ---------- 主导航 ---------- */
 var tab='clients', filter='all', q='', curId=null;
 var histStack=[];
@@ -964,9 +995,9 @@ function doCardAct(act,id){
   }
 }
 function cardHTML(c){
-  var ni=nextInfo(c);
-  var dcls=ni.cls;
-  var last=(c.followups||[]).slice().sort(function(a,b){ return a.date<b.date?1:-1; })[0];
+  var li=lastInfo(c);
+  var dcls=li.cls;
+  var last=lastFu(c);
   var card='<button class="card cli'+(c.hold?' hold':'')+'" data-open="'+c.id+'">'+
     '<div class="h"><span class="dot '+c.level+'"></span>'+
       '<span class="nm">'+esc(c.name||'未命名')+'</span>'+
@@ -975,8 +1006,8 @@ function cardHTML(c){
       '<span class="badge '+statusCls(c.status)+'">'+esc(c.status)+'</span></div>'+
     '<div class="need">'+esc(needLine(c))+'</div>'+
     '<div class="bud">预算 <b>'+esc(budgetText(c))+'</b></div>'+
-    '<div class="nx '+dcls+'">'+(ni.d!==null?'<span>●</span>':'')+esc(ni.t)+
-      (last?'　·　上次 '+esc(last.date.slice(5))+' '+(last.way?'('+esc(last.way)+')':''):'')+'</div>'+
+    '<div class="nx '+dcls+'">'+(li.days!==null?'<span>●</span>':'')+esc(li.t)+
+      (last&&last.way?'　·　'+esc(last.way):'')+'</div>'+
   '</button>';
   return '<div class="sw" data-sw="'+c.id+'">'+
     '<div class="act l">'+
@@ -1019,17 +1050,17 @@ function viewClients(){
   }
   if(filter!=='all') list=list.filter(function(c){
     if(filter==='A'||filter==='B'||filter==='C') return c.level===filter;
-    if(filter==='late'){ return c.next && diff(c.next,today())<0; }
-    if(filter==='today'){ return c.next===today(); }
+      if(filter==='late'){ var lfd=lastDate(c); return !lfd||diff(today(),lfd)>=7; }
+      if(filter==='today'){ return lastDate(c)===today(); }
     if(filter==='fav'){ return !!c.fav; }
     return c.status===filter;
   });
   list=sortClients(list);
-  var chips=[['all','全部'],['late','逾期'],['today','今日'],['fav','★ 收藏'],['A','A 热'],['B','B 温'],['C','C 冷'],
+  var chips=[['all','全部'],['late','该联系'],['today','今天跟过'],['fav','★ 收藏'],['A','A 热'],['B','B 温'],['C','C 冷'],
     ['新客','新客'],['带看中','带看中'],['已成交','已成交'],['已放弃','已放弃']];
   var body;
   if(!all.length){
-    body='<div class="empty"><div class="big">🗂</div>还没有客户。<br>点右下角 ＋ 新建第一位客户，<br>填好需求、预算和下次跟进日。</div>';
+        body='<div class="empty"><div class="big">🗂</div>还没有客户。<br>点右下角 ＋ 新建第一位客户，<br>姓名 + 一个联系方式就能存。</div>';
   }else if(!list.length){
     body='<div class="empty"><div class="big">🔍</div>没有符合条件的客户。<br>换个筛选或清空搜索试试。</div>';
   }else{
@@ -1049,42 +1080,45 @@ function viewClients(){
 
 /* ---------- 待跟进页 ---------- */
 function viewFollow(){
-  var t=today(), tmr=addDays(t,1), wk=addDays(t,7);
-  var g={late:[],today:[],tmr:[],week:[],later:[]};
-  live().filter(function(c){ return !c.archived; }).forEach(function(c){
-    if(!c.next) return;
-    var d=diff(c.next,t);
-    if(d<0) g.late.push(c); else if(d===0) g.today.push(c);
-    else if(d===1) g.tmr.push(c); else if(d<=7) g.week.push(c); else g.later.push(c);
+  var t=today();
+  var all=live().filter(function(c){ return !c.archived; });
+  /* 不用手填日期：按「最后跟进」多久没联系自动分组，超 7 天的冒到最上面 */
+  var active=all.filter(function(c){ return c.status!=='已成交'&&c.status!=='已放弃'; });
+  var g={cold:[],due:[],soon:[],fresh:[]};
+  active.forEach(function(c){
+    var li=lastInfo(c);
+    if(li.days===null) g.cold.push(c);
+    else if(li.days>=7) g.due.push(c);
+    else if(li.days>=3) g.soon.push(c);
+    else g.fresh.push(c);
   });
-  var active=live().filter(function(c){ return !c.archived; });
-  var late=active.filter(function(c){ return c.next && c.next<t; }).length;
+  var late=g.cold.length+g.due.length;
   var aCnt=active.filter(function(c){ return c.level==='A'; }).length;
-  var dealAny=active.filter(function(c){ return c.status==='已成交'; }).length;
+  var dealAny=all.filter(function(c){ return c.status==='已成交'; }).length;
   function item(c){
-    var ni=nextInfo(c);
+    var li=lastInfo(c);
     return '<div class="card fubox"><div class="fu">'+
       '<button class="ck" data-done="'+c.id+'" aria-label="标记已跟进">✓</button>'+
       '<button class="b" data-open="'+c.id+'" style="text-align:left">'+
         '<div class="nm">'+esc(c.name||'未命名')+' <span class="pill" style="font-size:11px;padding:2px 6px">'+c.level+'</span></div>'+
         '<div class="s">'+esc(needLine(c))+' · '+esc(budgetText(c))+'</div>'+
       '</button>'+
-      '<span class="d '+ni.cls+'">'+esc(ni.d===0?'今天':ni.d<0?(-ni.d)+'天前':c.next.slice(5))+'</span>'+
+      '<span class="d '+li.cls+'">'+esc(li.days===null?'没跟过':li.days<=0?'今天':li.days+'天前')+'</span>'+
     '</div></div>';
   }
   function grp(list,label,red){
     if(!list.length) return '';
-    list.sort(function(a,b){ return a.next<b.next?-1:1; });
+    list.sort(function(a,b){ return lastDate(a)<lastDate(b)?-1:(lastDate(a)>lastDate(b)?1:0); });
     return '<div class="sec">'+label+' <span class="c '+(red?'red':'')+'">'+list.length+'</span></div>'+list.map(item).join('');
   }
-  var body=grp(g.late,'已逾期',true)+grp(g.today,'今天')+grp(g.tmr,'明天')+grp(g.week,'本周')+grp(g.later,'更晚');
-  if(!body) body='<div class="empty"><div class="big">✅</div>暂时没有待跟进。<br>在客户详情里设一个「下次跟进」日期，<br>就会出现在这里。</div>';
+  var body=grp(g.cold,'从没跟过',true)+grp(g.due,'7 天以上没联系',true)+grp(g.soon,'3-6 天没联系')+grp(g.fresh,'刚跟过');
+  if(!body) body='<div class="empty"><div class="big">✅</div>暂时没有要联系的客户。<br>这里按「最后跟进」自动排，<br>谁久没联系就自动冒到最上面。</div>';
   return '<div class="top"><div class="r1"><h1>待跟进</h1><span class="cnt">'+esc(t)+'</span></div></div>'+
     '<div class="list">'+
     '<div class="stats">'+
-      '<div class="s"><div class="n">'+active.length+'</div><div class="l">在册客户</div></div>'+
+      '<div class="s"><div class="n">'+all.length+'</div><div class="l">在册客户</div></div>'+
       '<div class="s"><div class="n" style="color:var(--hot)">'+aCnt+'</div><div class="l">A 类</div></div>'+
-      '<div class="s"><div class="n" style="color:var(--red)">'+late+'</div><div class="l">逾期</div></div>'+
+      '<div class="s"><div class="n" style="color:var(--red)">'+late+'</div><div class="l">该联系</div></div>'+
       '<div class="s"><div class="n" style="color:var(--ok)">'+dealAny+'</div><div class="l">已成交</div></div>'+
     '</div>'+body+'</div>';
 }
@@ -1106,7 +1140,7 @@ function myStats(){
     if(cd&&cd>=ws) o.addW++;
     if(cd&&cd>=ms) o.addM++;
     (c.followups||[]).forEach(function(f){ o.fuTotal++; var d=String(f.date||'').slice(0,10); if(d&&d>=ws) o.fuW++; });
-    if(c.next&&c.next<=t&&c.status!=='已成交'&&c.status!=='已放弃') o.fuDue++;
+    if(c.status!=='已成交'&&c.status!=='已放弃'){ var lfd=lastDate(c); if(!lfd||diff(t,lfd)>=7) o.fuDue++; }
   });
   return o;
 }
@@ -1209,8 +1243,14 @@ function openDetail(id){
   var c=byId(id);
   if(!c||c.del){ /* 已进回收站的不再打开详情 */ closePage(); renderTabs(); renderList(); return; }
   curId=id;
+  var simple=formMode()==='simple';
+  var hasB=!!(Number(c.budgetMin)||Number(c.budgetMax));
+  function KV(k,v){
+    if(simple&&!v) return '';
+    return '<div class="kv"><div class="k">'+k+'</div><div class="v">'+(v||'<span style="color:var(--ink3)">未填</span>')+'</div></div>';
+  }
   var fus=(c.followups||[]).slice().sort(function(a,b){ return a.date<b.date?1:(a.date>b.date?-1:(b.id>a.id?1:-1)); });
-  var ni=nextInfo(c);
+  var li=lastInfo(c);
   var h=pageTop(c.name||'未命名', c.status)+
     '<div class="body">'+
     '<div class="pcard">'+
@@ -1222,8 +1262,8 @@ function openDetail(id){
       '</div>'+
       (c.phone?'<div class="kv"><div class="k">电话</div><div class="v"><a href="tel:'+esc(c.phone)+'">'+esc(c.phone)+'</a></div></div>':'')+
       (c.wechat?'<div class="kv"><div class="k">微信</div><div class="v">'+esc(c.wechat)+'</div></div>':'')+
-      '<div class="kv"><div class="k">预算</div><div class="v"><b>'+esc(budgetText(c))+'</b></div></div>'+
-      '<div class="kv"><div class="k">下次跟进</div><div class="v '+(ni.cls==='late'?'':'' )+'" style="'+(ni.cls==='late'?'color:var(--red);font-weight:600':ni.cls==='today'?'color:var(--hot);font-weight:600':'')+'">'+esc(ni.t)+'</div></div>'+
+      ((hasB||!simple)?'<div class="kv"><div class="k">预算</div><div class="v"><b>'+esc(budgetText(c))+'</b></div></div>':'')+
+      '<div class="kv"><div class="k">最后跟进</div><div class="v" style="'+(li.cls==='late'?'color:var(--red);font-weight:600':li.cls==='today'?'color:var(--hot);font-weight:600':'')+'">'+esc(li.t+(li.d&&li.days!==null?'（'+li.d.slice(5)+'）':''))+'</div></div>'+
       '<div class="acts">'+
         '<a class="b p" href="tel:'+esc(c.phone||'')+'">打电话</a>'+
         '<button class="b" id="copyPh">复制手机号</button>'+
@@ -1233,13 +1273,13 @@ function openDetail(id){
 
     '<div class="pcard">'+
       '<div class="ttl">需求信息<span class="sp"></span><button id="editNeeds">修改</button></div>'+
-      '<div class="kv"><div class="k">意向</div><div class="v">'+esc(c.kind==='租'?'租房':'购房')+'</div></div>'+
-      '<div class="kv"><div class="k">区域</div><div class="v">'+((c.areas||[]).length?c.areas.map(function(a){return '<span class="pill b">'+esc(a)+'</span>';}).join(''):'<span style="color:var(--ink3)">未填</span>')+'</div></div>'+
-      '<div class="kv"><div class="k">预算</div><div class="v">'+esc(budgetText(c))+'</div></div>'+
-      '<div class="kv"><div class="k">户型</div><div class="v">'+((c.layouts||[]).length?esc(c.layouts.join(' / ')):'<span style="color:var(--ink3)">未填</span>')+'</div></div>'+
-      '<div class="kv"><div class="k">面积</div><div class="v">'+esc(c.size||'未填')+'</div></div>'+
-      '<div class="kv"><div class="k">楼层</div><div class="v">'+esc(c.floor||'未填')+'</div></div>'+
-      '<div class="kv"><div class="k">偏好</div><div class="v">'+((c.tags||[]).length?c.tags.map(function(t){return '<span class="pill">'+esc(t)+'</span>';}).join(''):'<span style="color:var(--ink3)">未填</span>')+'</div></div>'+
+      KV('意向', esc(c.kind==='租'?'租房':'购房'))+
+      KV('区域', (c.areas||[]).length?c.areas.map(function(a){return '<span class="pill b">'+esc(a)+'</span>';}).join(''):'')+
+      (hasB||!simple?'<div class="kv"><div class="k">预算</div><div class="v">'+esc(budgetText(c))+'</div></div>':'')+
+      KV('户型', (c.layouts||[]).length?esc(c.layouts.join(' / ')):'')+
+      KV('面积', esc(c.size||''))+
+      KV('楼层', esc(c.floor||''))+
+      KV('偏好', (c.tags||[]).length?c.tags.map(function(t){return '<span class="pill">'+esc(t)+'</span>';}).join(''):'')+
       (c.note?'<div class="kv"><div class="k">备注</div><div class="v" style="white-space:pre-wrap">'+esc(c.note)+'</div></div>':'')+
     '</div>'+
 
@@ -1275,32 +1315,154 @@ function openDetail(id){
   document.getElementById('fab').style.display='none';
 }
 
-/* ---------- 编辑客户（基本信息） ---------- */
+/* ---------- 新建 / 编辑客户（简单 / 完整 双模式） ---------- */
+var AREA_SUG=['城南','城北','城东','城西','学区房','地铁沿线'];
+var LAYOUTS=['一室','两室','三房','四房+'];
+var TAGS=['学区','地铁','采光好','南北通透','精装','毛坯','电梯','朝南','近公园','低总价'];
+function formMode(){ try{ return localStorage.getItem('crm_form_mode')==='full'?'full':'simple'; }catch(e){ return 'simple'; } }
+function setFormMode(m){ try{ localStorage.setItem('crm_form_mode',m==='full'?'full':'simple'); }catch(e){} return formMode(); }
+function customLevels(){ try{ var a=JSON.parse(localStorage.getItem('crm_levels')||'[]'); return Object.prototype.toString.call(a)==='[object Array]'?a:[]; }catch(e){ return []; } }
+function levelList(){
+  var ls=['A','B','C'], ex=customLevels();
+  for(var i=0;i<ex.length;i++) if(ls.indexOf(ex[i])<0) ls.push(ex[i]);
+  return ls;
+}
+function levelLabel(l){ return l==='A'?'A 热':l==='B'?'B 温':l==='C'?'C 冷':l; }
+function tagsOf(attr){
+  return Array.prototype.map.call(page.querySelectorAll('[data-'+attr+'].on'),function(b){ return b.getAttribute('data-'+attr); });
+}
 function openEdit(id){
   var c=id?byId(id):{};
   if(!c) return;
   var isNew=!id;
+  c.areas=c.areas||[]; c.layouts=c.layouts||[]; c.tags=c.tags||[];
+  var mode=formMode();
+  var isRent=c.kind==='租';
+  var unit=isRent?'元/月':'万';
+  var hasB=!!(Number(c.budgetMin)||Number(c.budgetMax));
   document.getElementById('tabs').style.display='none';
   document.getElementById('fab').style.display='none';
+
+  var areaBtns=AREA_SUG.map(function(a){ return '<button data-area="'+a+'" class="'+(c.areas.indexOf(a)>=0?'on':'')+'">'+a+'</button>'; }).join('')+
+    c.areas.filter(function(a){ return AREA_SUG.indexOf(a)<0; }).map(function(a){ return '<button data-area="'+esc(a)+'" class="on">'+esc(a)+'</button>'; }).join('');
+  var layoutBtns=LAYOUTS.map(function(l){ return '<button data-layout="'+l+'" class="'+(c.layouts.indexOf(l)>=0?'on':'')+'">'+l+'</button>'; }).join('')+
+    c.layouts.filter(function(l){ return LAYOUTS.indexOf(l)<0; }).map(function(l){ return '<button data-layout="'+esc(l)+'" class="on">'+esc(l)+'</button>'; }).join('');
+  var tagBtns=TAGS.map(function(t){ return '<button data-tag="'+t+'" class="'+(c.tags.indexOf(t)>=0?'on':'')+'">'+t+'</button>'; }).join('')+
+    c.tags.filter(function(t){ return TAGS.indexOf(t)<0; }).map(function(t){ return '<button data-tag="'+esc(t)+'" class="on">'+esc(t)+'</button>'; }).join('');
+  var levelBtns=levelList().map(function(l){ return '<button data-v="'+esc(l)+'" class="'+(c.level===l?'on':'')+'">'+esc(levelLabel(l))+'</button>'; }).join('');
+
   page.innerHTML=pageTop(isNew?'新建客户':'编辑客户','')+
     '<div class="body" style="padding-bottom:calc(30px + var(--sab))">'+
-      '<div class="f"><label>姓名 / 称呼</label><input id="f_name" type="text" value="'+esc(c.name||'')+'" placeholder="如 王先生 / 李姐"></div>'+
+      '<div class="fmode" id="fmode">'+
+        '<button data-mode="simple" class="'+(mode==='simple'?'on':'')+'">简单</button>'+
+        '<button data-mode="full" class="'+(mode==='full'?'on':'')+'">完整</button>'+
+      '</div>'+
+
+      '<div class="f"><label>姓名 / 称呼<i class="rq">必填</i></label><input id="f_name" type="text" value="'+esc(c.name||'')+'" placeholder="如 王先生 / 李姐"><div class="err" id="err_name"></div></div>'+
       '<div class="f"><label>手机号</label><input id="f_phone" type="tel" inputmode="tel" value="'+esc(c.phone||'')+'" placeholder="点详情页可直接拨号"></div>'+
-      '<div class="f"><label>微信号（选填）</label><input id="f_wechat" type="text" value="'+esc(c.wechat||'')+'" placeholder="方便复制加微信"></div>'+
-      '<div class="f"><label>意向</label><div class="seg" data-seg="kind">'+
-        ['买','租'].map(function(k){ return '<button data-v="'+k+'" class="'+(c.kind===k?'on':'')+'">'+(k==='买'?'购房':'租房')+'</button>'; }).join('')+'</div></div>'+
-      '<div class="f"><label>意向等级</label><div class="seg" data-seg="level">'+
-        [['A','A 热'],['B','B 温'],['C','C 冷']].map(function(l){ return '<button data-v="'+l[0]+'" class="'+(c.level===l[0]?'on':'')+'">'+l[1]+'</button>'; }).join('')+'</div></div>'+
-      '<div class="f"><label>状态</label><div class="seg" data-seg="status">'+
-        STATUS.map(function(s){ return '<button data-v="'+s+'" class="'+(c.status===s?'on':'')+'">'+s+'</button>'; }).join('')+'</div></div>'+
-      '<div class="f"><label>下次跟进日（可留空）</label><input id="f_next" type="date" value="'+esc(c.next||'')+'"></div>'+
-      '<div class="f"><label>备注</label><textarea id="f_note" placeholder="家庭情况、忌讳、看房时间、资金情况…">'+esc(c.note||'')+'</textarea></div>'+
-      '<button class="primary" id="saveEdit" data-id="'+(id||'')+'">'+ (isNew?'保存并填需求':'保存') +'</button>'+
-      (isNew?'':'<button class="ghost" id="toNeeds" data-id="'+id+'">继续填需求 / 预算</button>')+
+      '<div class="f"><label>微信号</label><input id="f_wechat" type="text" value="'+esc(c.wechat||'')+'" placeholder="方便复制加微信"><div class="err" id="err_contact"></div></div>'+
+      '<div class="hint" style="margin:-8px 0 14px">手机号和微信号填一个就行</div>'+
+
+      '<div class="f"><label>购房还是租房</label><div class="seg" data-seg="kind">'+
+        [['买','购房'],['租','租房']].map(function(k){ return '<button data-v="'+k[0]+'" class="'+(c.kind===k[0]?'on':'')+'">'+k[1]+'</button>'; }).join('')+'</div></div>'+
+
+      '<div class="f"><label>区域（可多选）</label><div class="tags" id="areaTags">'+areaBtns+'</div>'+
+        '<div class="addtag"><input id="areaAdd" placeholder="输入小区 / 商圈名，如 万科城"><button id="areaAddBtn">添加</button></div></div>'+
+
+      '<div class="f"><label>户型（可多选）</label><div class="tags" id="layoutTags">'+layoutBtns+'</div></div>'+
+
+      '<div class="f"><label>预算（<span id="bu">'+unit+'</span>）</label>'+
+        '<div class="bnum">'+
+          '<input id="bMin" type="number" inputmode="decimal" value="'+(c.budgetMin||'')+'" placeholder="最低">'+
+          '<span class="u">—</span>'+
+          '<input id="bMax" type="number" inputmode="decimal" value="'+(c.budgetMax||'')+'" placeholder="最高">'+
+        '</div></div>'+
+
+      '<button class="morebtn" id="moreBtn">更多（选填）▾</button>'+
+      '<div id="moreWrap">'+
+        '<div class="f"><label>面积（㎡，可留空）</label><input id="n_size" type="text" inputmode="numeric" value="'+esc(c.size||'')+'" placeholder="如 90-120"></div>'+
+        '<div class="f"><label>楼层偏好</label><div class="seg" data-seg="floor">'+
+          ['低层','中层','高层','电梯房','不限'].map(function(f){ return '<button data-v="'+f+'" class="'+(c.floor===f?'on':'')+'">'+f+'</button>'; }).join('')+'</div></div>'+
+        '<div class="f"><label>关注点（可多选）</label><div class="tags" id="tagTags">'+tagBtns+'</div>'+
+          '<div class="addtag"><input id="tagAdd" placeholder="其它关注点"><button id="tagAddBtn">添加</button></div></div>'+
+        '<div class="f"><label>客户意向</label><div class="seg" data-seg="level" id="levelSeg">'+levelBtns+'</div>'+
+          '<div class="addtag"><input id="levelAdd" placeholder="自己加一个，如 老客户介绍"><button id="levelAddBtn">＋ 新增</button></div></div>'+
+        '<div class="f"><label>状态</label><div class="seg" data-seg="status">'+
+          STATUS.map(function(s){ return '<button data-v="'+s+'" class="'+(c.status===s?'on':'')+'">'+s+'</button>'; }).join('')+'</div></div>'+
+        '<div class="f"><label>需求备注</label><textarea id="f_note" placeholder="为什么要买、什么时候要、谁出钱">'+esc(c.note||'')+'</textarea></div>'+
+      '</div>'+
+
+      '<button class="primary" id="saveEdit" data-id="'+(id||'')+'">'+(isNew?'保存':'保存修改')+'</button>'+
+      (isNew?'<button class="ghost" id="saveEditNeeds" data-id="">保存并填需求（区域、户型、预算）</button>'
+        :'<button class="ghost" id="toNeeds" data-id="'+id+'">继续填需求 / 预算（详细）</button>')+
     '</div>';
   page.classList.add('on');
   page.scrollTop=0;
   bindSegs();
+
+  var mw=document.getElementById('moreWrap'), mb=document.getElementById('moreBtn');
+  function syncMore(){
+    var full=formMode()==='full';
+    if(full){ mw.classList.remove('hidden'); mb.style.display='none'; }
+    else { mb.style.display=''; }
+  }
+  if(mode==='full') mw.classList.remove('hidden'); else mw.classList.add('hidden');
+  syncMore();
+  mb.addEventListener('click',function(){
+    var hid=mw.classList.toggle('hidden');
+    mb.textContent=hid?'更多（选填）▾':'收起 ▴';
+  });
+  document.getElementById('fmode').addEventListener('click',function(e){
+    var b=e.target.closest('button[data-mode]'); if(!b) return;
+    var m=setFormMode(b.getAttribute('data-mode'));
+    Array.prototype.forEach.call(document.querySelectorAll('#fmode button'),function(x){ x.classList.toggle('on',x.getAttribute('data-mode')===m); });
+    if(m==='full'){ mw.classList.remove('hidden'); mb.style.display='none'; }
+    else { mw.classList.add('hidden'); mb.style.display=''; mb.textContent='更多（选填）▾'; }
+  });
+
+  /* 区域 / 户型 / 关注点 多选 */
+  [['areaTags','area'],['layoutTags','layout'],['tagTags','tag']].forEach(function(pair){
+    var box=document.getElementById(pair[0]); if(!box) return;
+    box.addEventListener('click',function(e){
+      var b=e.target.closest('button[data-'+pair[1]+']'); if(!b) return;
+      b.classList.toggle('on');
+    });
+  });
+  document.getElementById('areaAddBtn').addEventListener('click',function(){
+    var v=document.getElementById('areaAdd').value.trim(); if(!v) return;
+    var b=document.createElement('button'); b.setAttribute('data-area',v); b.className='on'; b.textContent=v;
+    document.getElementById('areaTags').appendChild(b); document.getElementById('areaAdd').value='';
+  });
+  document.getElementById('tagAddBtn').addEventListener('click',function(){
+    var v=document.getElementById('tagAdd').value.trim(); if(!v) return;
+    var b=document.createElement('button'); b.setAttribute('data-tag',v); b.className='on'; b.textContent=v;
+    document.getElementById('tagTags').appendChild(b); document.getElementById('tagAdd').value='';
+  });
+  /* 客户意向：＋ 新增自定义选项，存本机，下次还在 */
+  document.getElementById('levelAddBtn').addEventListener('click',function(){
+    var el=document.getElementById('levelAdd'), v=el.value.trim(); if(!v) return;
+    var ls=customLevels(); if(ls.indexOf(v)<0){ ls.push(v); try{ localStorage.setItem('crm_levels',JSON.stringify(ls)); }catch(e){} }
+    var b=document.createElement('button'); b.setAttribute('data-v',v); b.textContent=v;
+    Array.prototype.forEach.call(document.querySelectorAll('#levelSeg button'),function(x){ x.classList.remove('on'); });
+    b.className='on';
+    document.getElementById('levelSeg').appendChild(b);
+    el.value='';
+  });
+  /* 打字就清掉红框和错误提示 */
+  [['f_name','err_name'],['f_phone','err_contact'],['f_wechat','err_contact']].forEach(function(pair){
+    var el=document.getElementById(pair[0]); if(!el) return;
+    el.addEventListener('input',function(){
+      el.classList.remove('bad');
+      var e=document.getElementById(pair[1]); if(e) e.textContent='';
+    });
+  });
+  /* 购房/租房切换，改预算单位 */
+  document.querySelector('[data-seg="kind"]').addEventListener('click',function(e){
+    var b=e.target.closest('button[data-v]'); if(!b) return;
+    var r=b.getAttribute('data-v')==='租';
+    document.getElementById('bu').textContent=r?'元/月':'万';
+  });
+
   applyDraft('edit:'+(id||''));
 }
 
@@ -1517,7 +1679,7 @@ document.addEventListener('click',function(e){
     else { hideUpdBar(); lsSet('fcr_upd_prompt_build',pendingBuild||''); lsSet('fcr_upd_prompt_ts',String(Date.now())); }
     return;
   }
-  if(t.id==='saveEdit'||t.id==='saveNeeds'||t.id==='fuSave'||t.id==='hSave'){ clearDraft(); }
+  if(t.id==='saveEdit'||t.id==='saveEditNeeds'||t.id==='saveNeeds'||t.id==='fuSave'||t.id==='hSave'){ clearDraft(); }
   if(t.closest('[data-close]')){ closeSheet(); return; }
 
   var tb=t.closest('.tabs button[data-tab]');
@@ -1631,29 +1793,54 @@ document.addEventListener('click',function(e){
     logEvent('follow_add'); save(); closeSheet(); showDone('跟进已保存',function(){ tab='clients'; filter='all'; closePage(); renderTabs(); renderList(); });
     return;
   }
-  if(t.id==='saveEdit'){
-    var did=t.getAttribute('data-id');
-    var nmv=document.getElementById('f_name').value.trim();
-    if(!nmv){ toast('请填客户姓名'); return; }
+  if(t.id==='saveEdit'||t.id==='saveEditNeeds'){
+    var did=t.getAttribute('data-id'), toNeeds=(t.id==='saveEditNeeds');
+    var nmEl=document.getElementById('f_name'), phEl=document.getElementById('f_phone'), wxEl=document.getElementById('f_wechat');
+    var nmv=nmEl.value.trim(), phv=phEl.value.trim(), wxv=wxEl.value.trim();
+    var e1=document.getElementById('err_name'), e2=document.getElementById('err_contact');
+    e1.textContent=''; e2.textContent='';
+    [nmEl,phEl,wxEl].forEach(function(el){ el.classList.remove('bad'); });
+    var bad=false;
+    if(!nmv){ e1.textContent='请填姓名或称呼'; nmEl.classList.add('bad'); bad=true; }
+    if(!phv&&!wxv){ e2.textContent='手机号和微信号至少填一个'; phEl.classList.add('bad'); wxEl.classList.add('bad'); bad=true; }
+    if(bad){ nmEl.scrollIntoView({block:'center'}); return; }
     var rec=did?byId(did):null;
+    var nextEl=document.getElementById('f_next'), noteEl=document.getElementById('f_note');
     var data={
       name:nmv,
-      phone:document.getElementById('f_phone').value.trim(),
-      wechat:document.getElementById('f_wechat').value.trim(),
-      kind:segVal('kind')||'买',
-      level:segVal('level')||'B',
-      status:segVal('status')||'新客',
-      next:document.getElementById('f_next').value,
-      note:document.getElementById('f_note').value.trim(),
+      phone:phv,
+      wechat:wxv,
+      kind:segVal('kind')||(rec?rec.kind:'买'),
+      level:segVal('level')||(rec?rec.level:'B'),
+      status:segVal('status')||(rec?rec.status:'新客'),
+      areas:tagsOf('area'),
+      layouts:tagsOf('layout'),
+      tags:tagsOf('tag'),
+      budgetMin:Number((document.getElementById('bMin')||{}).value)||0,
+      budgetMax:Number((document.getElementById('bMax')||{}).value)||0,
+      size:((document.getElementById('n_size')||{}).value||'').trim(),
+      floor:segVal('floor')||(rec?rec.floor:''),
+      next:nextEl?nextEl.value:(rec?rec.next:''),
+      note:noteEl?noteEl.value.trim():(rec?rec.note:''),
       updated:Date.now()
     };
-    if(rec){ Object.keys(data).forEach(function(k){ rec[k]=data[k]; }); save(); closePage(); openDetail(rec.id); toast('已保存'); }
+    if(rec){
+      Object.keys(data).forEach(function(k){ rec[k]=data[k]; });
+      save(); closePage(); renderTabs(); renderList();
+      /* 返回栈重置：从列表 → 详情，不会退回到一张空表单 */
+      histStack=[{k:'list',tab:tab}];
+      go({k:'detail',id:rec.id}); toast('已保存');
+    }
     else{
       var nc=norm({id:uid(),created:today(),followups:[],areas:[],layouts:[],tags:[],houses:[],
         budgetMin:0,budgetMax:0,size:'',floor:''});
       Object.keys(data).forEach(function(k){ nc[k]=data[k]; });
       ST.clients.unshift(nc); save(); logEvent('client_new');
-      curId=nc.id; go({k:'needs',id:nc.id}); toast('已创建，接着填需求');
+      curId=nc.id; closePage(); tab='clients'; filter='all'; renderTabs(); renderList();
+      /* 先把背后的列表刷成最新的，再进详情/需求页；返回栈只有 列表 → 当前页 */
+      histStack=[{k:'list',tab:'clients'}];
+      if(toNeeds){ go({k:'needs',id:nc.id}); toast('客户已创建，接着填需求'); }
+      else { go({k:'detail',id:nc.id}); toast('客户已创建'); }
     }
     return;
   }
@@ -1669,7 +1856,9 @@ document.addEventListener('click',function(e){
     c6.floor=segVal('floor')||'';
     c6.note=document.getElementById('n_note').value.trim();
     c6.updated=Date.now();
-    save(); go({k:'detail',id:nid}); toast('需求已保存');
+    save(); closePage(); renderTabs(); renderList();
+    histStack=[{k:'list',tab:'clients'}];
+    go({k:'detail',id:nid}); toast('需求已保存');
     return;
   }
   if(t.id==='clShow'){
