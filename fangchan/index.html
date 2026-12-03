@@ -329,10 +329,10 @@ a{color:var(--brand);text-decoration:none}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.5'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.6'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
-var SET={tzMode:'auto',tzName:'',city:'',lang:'zh',noAutoGrade:false};
+var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false};
 try{ var raw=localStorage.getItem(KEY)||localStorage.getItem('fcr_v1');
   if(raw){ var o=JSON.parse(raw);
     if(o&&o.clients){ ST.clients=o.clients.map(norm); ST.lastBackup=o.lastBackup||null; }
@@ -535,6 +535,48 @@ function tzLabel(){
     for(var i=0;i<parts.length;i++) if(parts[i].type==='timeZoneName') return parts[i].value.replace('GMT','GMT');
   }catch(e){}
   return 'GMT+8';
+}
+/* ---------- 时区 / 城市：自动识别 + GPS 定位 ---------- */
+function devTz(){ try{ return Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Shanghai'; }catch(e){ return 'Asia/Shanghai'; } }
+function tzShown(){
+  if(SET.tzMode==='bj') return 'Asia/Shanghai（北京时间）';
+  if(SET.tzMode==='custom'&&SET.tzName) return SET.tzName+'（手动）';
+  return devTz()+'（自动识别）';
+}
+var _geoTried=false;
+function revGeo(lat,lon){
+  function bdc(){
+    return fetch('https://api-bdc.io/data/reverse-geocode-client?latitude='+lat+'&longitude='+lon+'&localityLanguage=zh')
+      .then(function(r){ return r.json(); })
+      .then(function(j){ return (j&&(j.city||j.locality||j.principalSubdivision))||''; });
+  }
+  function osm(){
+    return fetch('https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&accept-language=zh&lat='+lat+'&lon='+lon)
+      .then(function(r){ return r.json(); })
+      .then(function(j){ var a=(j&&j.address)||{}; return a.city||a.town||a.county||a.state_district||a.state||''; });
+  }
+  return bdc().then(function(c){ return c||osm(); }).catch(osm);
+}
+function locate(manual){
+  if(!navigator.geolocation){ if(manual) toast('这台设备不支持定位'); return; }
+  if(manual) toast('正在定位…');
+  navigator.geolocation.getCurrentPosition(function(p){
+    revGeo(p.coords.latitude,p.coords.longitude).then(function(city){
+      if(city){
+        SET.city=city;
+        SET.geo={lat:Math.round(p.coords.latitude*1000)/1000,lon:Math.round(p.coords.longitude*1000)/1000,at:Date.now()};
+        save(); renderList(); toast('已定位：'+city);
+      }else if(manual){ toast('定位到了，但没认出城市，手填一下吧'); }
+    }).catch(function(){ if(manual) toast('定位到了，但网络没查到城市名'); });
+  },function(err){
+    if(manual) toast(err&&err.code===1?'定位权限被拒绝了，去 设置→Safari 打开定位':'定位失败，稍后再试');
+  },{enableHighAccuracy:false,timeout:10000,maximumAge:600000});
+}
+function maybeAutoGeo(){
+  if(_geoTried||SET.city||!navigator.geolocation) return;
+  _geoTried=true;
+  if(!navigator.permissions||!navigator.permissions.query){ locate(false); return; }
+  navigator.permissions.query({name:'geolocation'}).then(function(p){ if(p.state!=='denied') locate(false); }).catch(function(){ locate(false); });
 }
 function nowLabel(){ try{ return new Date().toLocaleTimeString(SET.lang==='en'?'en-US':'zh-CN',{hour:'2-digit',minute:'2-digit',timeZone:tzEff()||undefined}); }catch(e){ return ''; } }
 function addDays(s,n){ var d=new Date(s+'T00:00:00'); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
@@ -886,7 +928,7 @@ function viewFollow(){
 }
 
 /* ---------- 我的 ---------- */
-function viewMe(){
+function viewMe(){ maybeAutoGeo();
   var n=live().length;
   var tr=inTrash().length, ar=archived().length;
   var fus=live().reduce(function(s,c){ return s+(c.followups||[]).length; },0);
@@ -929,10 +971,12 @@ function viewMe(){
         '<button class="ghost" data-tzm="auto" style="margin:0;flex:1;font-size:13px">'+(SET.tzMode==='auto'?'✓ 跟随设备':'跟随设备')+'</button>'+
         '<button class="ghost" data-tzm="bj" style="margin:0;flex:1;font-size:13px">'+(SET.tzMode==='bj'?'✓ 北京时间':'北京时间')+'</button>'+
       '</div>'+
-      '<input id="tzNameIn" placeholder="自选时区，如 Asia/Tokyo" value="'+esc(SET.tzMode==='custom'?(SET.tzName||''):'')+'" autocapitalize="none" autocorrect="off" spellcheck="false" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-top:8px;font-size:15px">'+
+      '<div class="kv"><div class="k">时区</div><div class="v">'+esc(tzShown())+' · <a href="#" id="tzManual" style="color:var(--pri);text-decoration:none">手动指定</a></div></div>'+
+      '<input id="tzNameIn" placeholder="如 Asia/Tokyo" value="'+esc(SET.tzMode==='custom'?(SET.tzName||''):'')+'" autocapitalize="none" autocorrect="off" spellcheck="false" style="display:none;width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-top:8px;font-size:15px">'+
       '<div class="kv"><div class="k">我的城市</div><div class="v">'+
-        '<input id="cityIn" placeholder="如 东莞" value="'+esc(SET.city||'')+'" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px"></div></div>'+
-      '<div class="hint">全 App 的今天/逾期/本周都按这里算。默认跟随手机时区，改成北京时间就固定 UTC+8（自动处理夏令时）。</div>'+
+        '<input id="cityIn" placeholder="自动定位或手填" value="'+esc(SET.city||'')+'" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px"></div></div>'+
+      '<button class="ghost" id="geoBtn" style="margin-top:10px;font-size:14px">📍 用 GPS 自动定位（时区+城市）</button>'+
+      '<div class="hint">打开这一页会自动定位一次，不想用就手填；定位只取城市名，坐标留在本机。全 App 的今天/逾期/本周都按这里算。默认跟随手机时区，改成北京时间就固定 UTC+8（自动处理夏令时）。</div>'+
     '</div>'+
     '<div class="sec">回收站与归档</div>'+
     '<div class="card">'+
@@ -1278,7 +1322,9 @@ document.addEventListener('click',function(e){
   if(t.id==='qclr'){ q=''; renderList(); return; }
   if(t.id==='goTrash'){ go({k:'trash'}); return; }
   if(t.id==='goArch'){ go({k:'arch'}); return; }
-  var tzm=t.closest('[data-tzm]');
+      if(t.id==='geoBtn'){ e.preventDefault(); locate(true); return; }
+      if(t.id==='tzManual'){ e.preventDefault(); var ti=document.getElementById('tzNameIn'); if(ti){ ti.style.display='block'; ti.focus(); } return; }
+      var tzm=t.closest('[data-tzm]');
   if(tzm){ SET.tzMode=tzm.getAttribute('data-tzm'); save(); renderList(); toast('日期基准：'+(SET.tzMode==='bj'?'固定北京时间':'跟随设备')); return; }
   var rsEl=t.closest('[data-restore]');
   if(rsEl){
