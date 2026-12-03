@@ -348,7 +348,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.24'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.25'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false};
@@ -1261,6 +1261,7 @@ function viewMe(){ maybeAutoGeo();
     '<div class="card">'+
       '<div class="kv"><div class="k">账户</div><div class="v">'+(SESSION?esc(SESSION.user.email||'已登录'):'未登录')+'</div></div>'+
       '<div class="kv"><div class="k">状态</div><div class="v">'+esc(cloudTxt())+'</div></div>'+
+      '<div class="kv"><div class="k">登录保持</div><div class="v">'+(SESSION?esc('已记住，不用再登录'):esc('未登录，可一直本机用'))+'</div></div>'+
       '<div class="kv"><div class="k">邮箱验证</div><div class="v">'+(SESSION? (SESSION.user&&SESSION.user.email_confirmed_at? '已验证':'<b style="color:#c0392b">未验证</b>') : (PENDING_VERIFY? '<b style="color:#c0392b">待验证</b>':'—'))+'</div></div>'+
       ((SESSION&&SESSION.user&&!SESSION.user.email_confirmed_at)||(!SESSION&&PENDING_VERIFY)
         ? '<button class="ghost" id="verifyNow">重发验证邮件</button>'
