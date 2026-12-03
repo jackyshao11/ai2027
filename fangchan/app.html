@@ -2830,6 +2830,7 @@ function lkDoReg(){
     }
     if(!r.data||!r.data.session){
       try{ localStorage.setItem('crm_last_email',em); localStorage.setItem('crm_last_phone',ph); }catch(e){}
+      bindPhone(ph,em);
       if(btn) btn.disabled=false;
       lkErr('账号已建好，去 '+em+' 点确认邮件里的链接，回来这里登录');
       return;
