@@ -2,7 +2,7 @@
   "name": "爱夸经纪人 · 经纪人的客户本",
   "short_name": "爱夸经纪人",
   "description": "每天夸一句，客户跟你走。房产经纪人的客户、需求、预算与跟进记录本",
-  "start_url": "./",
+      "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

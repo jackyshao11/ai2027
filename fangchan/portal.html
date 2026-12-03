@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f2f3f5" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0e1013" media="(prefers-color-scheme:dark)">
+<title>爱夸经纪人 · 每天夸一句，客户跟你走</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="爱夸经纪人">
+<script>
+/* 老用户（已登录或本机有数据）从主屏图标进来时，不让他们停在门面上，直接进 App */
+(function(){
+  try{
+    var go=function(){ location.replace('app.html'+(location.search||'')); };
+    var hasDoc=false;
+    try{ hasDoc=!!localStorage.getItem('fcr_v2')||!!localStorage.getItem('fcr_v1'); }catch(e){}
+    var hasTok=false;
+    try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&/^sb-.*-auth-token$/.test(k)){ hasTok=true; break; } } }catch(e){}
+    /* 邮箱确认链接会带着 #access_token 回到根地址，直接交给 App 处理 */
+    if((location.hash||'').indexOf('access_token')>=0||(location.hash||'').indexOf('type=')>=0){ location.replace('app.html'+location.hash); return; }
+    var seen=false;
+    try{ seen=!!localStorage.getItem('fcr_seen'); }catch(e){}
+    if(/[?&]app=1/.test(location.search)||hasDoc||hasTok||seen){ go(); }
+  }catch(e){}
+})();
+</script>
+<style>
+:root{
+  --bg:#f2f3f5; --card:#fff; --ink:#111315; --ink2:#5c6470; --ink3:#98a0ad;
+  --line:#e6e8ec; --brand:#1f6feb; --brand-soft:#e9f1fe; --ok:#0e9f6e;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root{ --bg:#0e1013; --card:#181b1f; --ink:#f2f4f7; --ink2:#a8b0bc; --ink3:#727b88;
+    --line:#2a2f36; --brand:#4c8dff; --brand-soft:#16233a; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+html{background:var(--bg)}
+body{
+  background:var(--bg);color:var(--ink);min-height:100vh;
+  font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--brand);text-decoration:none}
+.wrap{max-width:560px;margin:0 auto;padding:calc(var(--sat) + 34px) 22px calc(var(--sab) + 30px)}
+.hero{text-align:center}
+.logo{width:76px;height:76px;border-radius:20px;display:block;margin:0 auto 16px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+h1{font-size:29px;letter-spacing:.5px;margin:0 0 8px;font-weight:700}
+.slogan{font-size:17px;color:var(--ink);margin:0 0 6px;font-weight:600;letter-spacing:.6px}
+.sub{font-size:14px;color:var(--ink3);margin:0}
+.btns{margin:30px 0 0}
+.btn{
+  display:block;width:100%;text-align:center;border:0;border-radius:14px;
+  padding:15px 16px;font-size:17px;font-weight:600;font-family:inherit;cursor:pointer;
+  transition:transform .06s ease,background .15s ease;
+}
+.btn:active{transform:scale(.988)}
+.pri{background:var(--brand);color:#fff;box-shadow:0 8px 22px rgba(31,111,235,.24)}
+.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btns .btn + .btn{margin-top:11px}
+.tiny{text-align:center;margin:16px 0 0;font-size:14px;color:var(--ink3)}
+.tiny button{font:inherit;color:var(--brand);background:none;border:0;padding:0;cursor:pointer}
+.feats{margin:38px 0 0;display:grid;gap:10px}
+.feat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 15px;display:flex;gap:12px}
+.feat .dot{flex:0 0 auto;width:26px;height:26px;border-radius:8px;background:var(--brand-soft);color:var(--brand);
+  font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.feat .t{font-size:15px;font-weight:600;margin:0 0 3px}
+.feat .d{font-size:13px;color:var(--ink2);margin:0;line-height:1.5}
+.foot{margin:34px 0 0;text-align:center;font-size:12px;color:var(--ink3);line-height:1.7}
+.foot .sep{margin:0 6px;opacity:.5}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <img class="logo" src="./icons/icon-192.png" alt="爱夸经纪人">
+    <h1>爱夸经纪人</h1>
+    <p class="slogan">每天夸一句，客户跟你走</p>
+    <p class="sub">经纪人的客户本 · 客户、需求、预算、跟进，一页记完</p>
+  </div>
+
+  <div class="btns">
+    <button class="btn pri" id="goStart">开始用 · 免费</button>
+    <button class="btn sec" id="goLogin">已经有账号，直接登录</button>
+    <p class="tiny"><button id="goGuest">先在本机试用，不用注册</button></p>
+  </div>
+
+  <div class="feats">
+    <div class="feat"><div class="dot">1</div><div><p class="t">一条客户，六项就够</p><p class="d">简单模式只填姓名、电话、意向，更多信息折叠起来，想补再补。</p></div></div>
+    <div class="feat"><div class="dot">2</div><div><p class="t">待跟进自己排队</p><p class="d">按最后跟进时间自动排序，谁久没联系谁在最上面，不会漏人。</p></div></div>
+    <div class="feat"><div class="dot">3</div><div><p class="t">每人一个账号，数据各归各的</p><p class="d">登录后数据只存你自己的账号里，别人看不到，换手机登录同一个号就能拿回来。</p></div></div>
+  </div>
+
+  <p class="foot">
+    不用下载，加在主屏幕就能用<span class="sep">·</span>iPhone / 安卓都行<br>
+    客户资料属于你自己，我们不碰、不卖、不外传
+  </p>
+</div>
+
+<script>
+function go(q){ location.href='app.html'+(q||''); }
+document.getElementById('goStart').onclick=function(){ go('?auth=new'); };
+document.getElementById('goLogin').onclick=function(){ go('?auth=1'); };
+document.getElementById('goGuest').onclick=function(){ go('?guest=1'); };
+</script>
+</body>
+</html>
