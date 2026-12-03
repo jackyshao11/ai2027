@@ -282,6 +282,8 @@ a{color:var(--brand);text-decoration:none}
 .updbar span{flex:1;line-height:1.4}
 .updbar button{border:0;border-radius:9px;padding:7px 11px;font-size:13px;background:rgba(255,255,255,.16);color:#fff}
 .updbar button[data-upd="now"]{background:#2f6fed;font-weight:600}
+@keyframes authhitk{0%{box-shadow:0 0 0 0 rgba(79,70,229,.5)}70%{box-shadow:0 0 0 7px rgba(79,70,229,0)}100%{box-shadow:0 0 0 0 rgba(79,70,229,0)}}
+.authhit{border-color:#4f46e5 !important;animation:authhitk 1.2s ease-out}
 </style>
 </head>
 <body>
@@ -306,7 +308,7 @@ a{color:var(--brand);text-decoration:none}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.3'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.4'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',lang:'zh',noAutoGrade:false};
@@ -1401,8 +1403,8 @@ document.addEventListener('click',function(e){
     return;
   }
   if(t.id==='cloudLogin'||t.id==='cloudSignup'){
-    /* 点按钮时不抢焦点：先把键盘收起来，别让光标跳进输入框 */
-    try{ if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }catch(x){}
+    /* 点按钮主动把光标送到该填的那一格（在用户手势内聚焦，iOS 才会弹键盘） */
+    focusAuthField(t.id==='cloudSignup');
     if(!sb){ cloudMsg('云端组件没加载，检查一下网络再刷新页面',1); return; }
     var raw=((document.getElementById('clEmail')||{}).value||'').trim();
     var pw=((document.getElementById('clPass')||{}).value||'').replace(/^\s+|\s+$/g,'');
@@ -1437,8 +1439,24 @@ document.addEventListener('click',function(e){
   }
 });
 
-/* 登录区防抢焦点：按钮点击后 700ms 内任何输入框被系统自动聚焦，立刻收回去 */
+/* 登录区：点按钮把光标送到第一格并高亮；系统乱抢焦点时仍会收回去 */
 var AUTH_TAP=0;
+function focusAuthField(isNew){
+  AUTH_TAP=0;
+  var email=document.getElementById('clEmail'), pass=document.getElementById('clPass');
+  if(!email) return;
+  var target=null;
+  if(!String(email.value||'').trim()) target=email;
+  else if(pass && String(pass.value||'').length<6) target=pass;
+  else target=isNew?email:pass;
+  if(!target) return;
+  try{ target.scrollIntoView({block:'center',behavior:'smooth'}); }catch(x){ try{ target.scrollIntoView(); }catch(y){} }
+  try{ target.focus({preventScroll:true}); }catch(x){ try{ target.focus(); }catch(y){} }
+  target.classList.remove('authhit'); void target.offsetWidth; target.classList.add('authhit');
+  setTimeout(function(){ try{ target.classList.remove('authhit'); }catch(x){} },1700);
+  var msg=document.getElementById('cloudMsg');
+  if(msg && target===email && !String(email.value||'').trim()) msg.textContent='先填手机号或邮箱，再填密码';
+}
 document.addEventListener('touchstart',function(e){
   var t=e.target;
   if(!t||!t.closest) return;
