@@ -340,7 +340,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.15'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.16'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false};
@@ -644,7 +644,7 @@ function clearMasks(){
           if(cd===d) add++;
           var fs=c.followups||[];
           for(var k=0;k<fs.length;k++){ var fd=String(fs[k].date||'').slice(0,10); if(fd&&fd<=d) fu++; }
-          if(d===dshift(now,0)&&c.next&&c.next<=d&&c.status!=='已成交'&&c.status!=='已放弃') due++;
+              if(d===dshift(now,0)&&c.status!=='已成交'&&c.status!=='已放弃'&&!c.hold){ var ld0=lastDate(c); if(!ld0||diff(d,ld0)>=7) due++; }
         }
         rows.push({user_id:uid,day:d,clients_total:tot,clients_new:add,follow_total:fu,follow_due:due});
       }
@@ -956,11 +956,10 @@ function swBind(){
 }
 function doCardAct(act,id){
   var c=byId(id); if(!c) return;
-  if(act==='today'){
-    c.next=today(); c.hold=false; c.updated=Date.now(); save(); renderList();
-    toast('已设为今天跟进');
-    return;
-  }
+      if(act==='today'){
+        openFu(id);
+        return;
+      }
   if(act==='visit'){
     c.followups=c.followups||[];
     c.followups.push({id:uid(),date:today(),way:'带看',text:'已带看',result:'再跟进'});
@@ -970,11 +969,13 @@ function doCardAct(act,id){
     toast('已记带看，意向提到 '+c.level+' 类');
     return;
   }
-  if(act==='hold'){
-    c.next=addDays(today(),30); c.hold=true; c.updated=Date.now(); save(); renderList();
-    toast('已暂缓，30 天后再联系');
-    return;
-  }
+    if(act==='hold'){
+      if(c.hold){ c.hold=false; toast('已恢复跟进'); }
+      else { c.hold=true; toast('已暂缓，先不进待跟进列表'); }
+      c.next=''; c.updated=Date.now(); save();
+      if(curId===id) openDetail(id); else renderList();
+      return;
+    }
   if(act==='fav'){
     c.fav=!c.fav; c.updated=Date.now(); save(); renderList();
     toast(c.fav?'已收藏，置顶显示':'已取消收藏');
@@ -1011,7 +1012,7 @@ function cardHTML(c){
   '</button>';
   return '<div class="sw" data-sw="'+c.id+'">'+
     '<div class="act l">'+
-      '<button class="b hold" data-act="hold" data-id="'+c.id+'"><i>⏸</i>暂缓</button>'+
+      '<button class="b hold" data-act="hold" data-id="'+c.id+'"><i>⏸</i>'+(c.hold?'恢复':'暂缓')+'</button>'+
       '<button class="b visit" data-act="visit" data-id="'+c.id+'"><i>◉</i>已带看</button>'+
       '<button class="b today" data-act="today" data-id="'+c.id+'"><i>◎</i>今日跟进</button>'+
     '</div>'+
@@ -1083,7 +1084,7 @@ function viewFollow(){
   var t=today();
   var all=live().filter(function(c){ return !c.archived; });
   /* 不用手填日期：按「最后跟进」多久没联系自动分组，超 7 天的冒到最上面 */
-  var active=all.filter(function(c){ return c.status!=='已成交'&&c.status!=='已放弃'; });
+      var active=all.filter(function(c){ return c.status!=='已成交'&&c.status!=='已放弃'&&!c.hold; });
   var g={cold:[],due:[],soon:[],fresh:[]};
   active.forEach(function(c){
     var li=lastInfo(c);
@@ -1140,7 +1141,7 @@ function myStats(){
     if(cd&&cd>=ws) o.addW++;
     if(cd&&cd>=ms) o.addM++;
     (c.followups||[]).forEach(function(f){ o.fuTotal++; var d=String(f.date||'').slice(0,10); if(d&&d>=ws) o.fuW++; });
-    if(c.status!=='已成交'&&c.status!=='已放弃'){ var lfd=lastDate(c); if(!lfd||diff(t,lfd)>=7) o.fuDue++; }
+        if(c.status!=='已成交'&&c.status!=='已放弃'&&!c.hold){ var lfd=lastDate(c); if(!lfd||diff(t,lfd)>=7) o.fuDue++; }
   });
   return o;
 }
@@ -1256,8 +1257,9 @@ function openDetail(id){
     '<div class="pcard">'+
       '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">'+
         '<span class="dot '+c.level+'"></span><span style="font-weight:650">'+c.level+' 类客户</span>'+
-        '<span class="badge '+statusCls(c.status)+'">'+esc(c.status)+'</span>'+
-        '<span class="sp" style="flex:1"></span>'+
+            '<span class="badge '+statusCls(c.status)+'">'+esc(c.status)+'</span>'+
+            (c.hold?'<button class="pill b" data-act="hold" data-id="'+c.id+'" style="border:0;font-size:12px">⏸ 暂缓中 · 恢复</button>':'')+
+            '<span class="sp" style="flex:1"></span>'+
         '<span style="font-size:13px;color:var(--ink3)">'+esc(c.kind==='租'?'租房客户':'购房客户')+'</span>'+
       '</div>'+
       (c.phone?'<div class="kv"><div class="k">电话</div><div class="v"><a href="tel:'+esc(c.phone)+'">'+esc(c.phone)+'</a></div></div>':'')+
@@ -1602,13 +1604,13 @@ function openFu(id){
     '<div class="f"><label>聊了什么 / 客户反馈</label><textarea id="fuText" placeholder="如：带看万科城 2 套，觉得 12 栋朝南的不错，但嫌总价高"></textarea></div>'+
     '<div class="f"><label>结果（选填）</label><div class="seg" data-seg="result">'+
       ['有意向','考虑中','再跟进','已拒绝'].map(function(r){ return '<button data-v="'+r+'">'+r+'</button>'; }).join('')+'</div></div>'+
-    '<div class="f"><label>下次跟进</label>'+
-      '<div class="pushes" id="pushes">'+
-        [1,3,7,14].map(function(d){ return '<button data-push="'+d+'">'+d+' 天后</button>'; }).join('')+
-      '</div>'+
-      '<input id="fuNext" type="date" value="'+esc(c.next||addDays(today(),3))+'" style="margin-top:10px">'+
-      '<div class="hint">点上面的天数会自动算好日期；也可直接选日期，或清空表示暂不跟进。</div>'+
-    '</div>'+
+        '<div class="f"><label>下次联系（选填）</label>'+
+          '<div class="pushes" id="pushes">'+
+            [1,3,7,14].map(function(d){ return '<button data-push="'+d+'">'+d+' 天后</button>'; }).join('')+
+          '</div>'+
+          '<input id="fuNext" type="date" value="'+esc(c.next||'')+'" style="margin-top:10px">'+
+          '<div class="hint">不想定就不填。「待跟进」按最后跟进日期自动排，谁久没联系谁自动冒到最上面。</div>'+
+        '</div>'+
     '<button class="primary" id="fuSave" data-id="'+id+'">保存跟进</button>'+
   '</div>';
   openSheet(html);
@@ -1785,7 +1787,7 @@ document.addEventListener('click',function(e){
     var next=document.getElementById('fuNext').value;
     c5.followups=c5.followups||[];
     c5.followups.push({id:uid(),date:date,way:way,text:text,result:result,at:Date.now()});
-    if(next) c5.next=next;
+        c5.next=next||'';
     /* 「有意向」只升等级，不动阶段（阶段由自己判断） */
     if(result==='有意向'&&c5.level!=='A'){ c5.level=(c5.level==='C')?'B':'A'; }
     audit('followup_add','followup',c5.id,c5.followups[c5.followups.length-1].id,null,{date:date,result:result,text:text});
@@ -2027,14 +2029,14 @@ function exportJson(){
   renderList(); toast('备份已导出');
 }
 function exportCsv(){
-  var head=['姓名','手机号','微信','意向','等级','状态','预算','区域','户型','面积','楼层','关注点','下次跟进','跟进次数','最近跟进','备注'];
+      var head=['姓名','手机号','微信','意向','等级','状态','预算','区域','户型','面积','楼层','关注点','最后跟进','跟进次数','最近跟进','备注'];
   function q2(v){ v=String(v==null?'':v).replace(/"/g,'""'); return '"'+v+'"'; }
   var rows=[head.map(q2).join(',')];
   ST.clients.forEach(function(c){
     var fs=(c.followups||[]).slice().sort(function(a,b){ return a.date<b.date?1:-1; });
     rows.push([c.name,c.phone,c.wechat,c.kind==='租'?'租房':'购房',c.level,c.status,budgetText(c),
       (c.areas||[]).join(' '),(c.layouts||[]).join('/'),c.size,c.floor,(c.tags||[]).join(' '),
-      c.next||'',(c.followups||[]).length,fs[0]?(fs[0].date+' '+(fs[0].way||'')+' '+(fs[0].text||'')):'',
+      lastDate(c),(c.followups||[]).length,fs[0]?(fs[0].date+' '+(fs[0].way||'')+' '+(fs[0].text||'')):'',
       c.note].map(q2).join(','));
   });
   ST.lastBackup=new Date().toISOString(); save();
