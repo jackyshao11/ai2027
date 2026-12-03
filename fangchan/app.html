@@ -2663,6 +2663,14 @@ function lockShow(){
   if(mode==='off'){ lkOpen(); return; }
   el.classList.add('on');
   lkView(mode);
+  /* 兜底：万一一个输入区都没显示出来，直接回登录/注册首屏，别把人卡在空卡上 */
+  setTimeout(function(){
+    var el2=document.getElementById('lock'); if(!el2||!el2.classList.contains('on')) return;
+    var any=['lkPick','lkLoginBox','lkRegBox','lkNumWrap','lkPatWrap','lkFull'].some(function(id){
+      var x=document.getElementById(id); return x && getComputedStyle(x).display!=='none';
+    });
+    if(!any) lkView('auth');
+  },500);
 }
 function lkTryPin(){
   if(lkWait()>0) return;
