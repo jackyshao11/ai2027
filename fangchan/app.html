@@ -481,7 +481,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261204.56'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261204.57'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:''};
@@ -1535,7 +1535,6 @@ function openDetail(id){
     '<div class="body">'+
     '<div class="pcard">'+
       '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">'+
-            '<span class="badge '+statusCls(c.status)+'">'+esc(c.status)+'</span>'+
             (c.hold?'<button class="pill b" data-act="hold" data-id="'+c.id+'" style="border:0;font-size:12px">⏸ 暂缓中 · 恢复</button>':'')+
             '<span class="sp" style="flex:1"></span>'+
         '<span style="font-size:13px;color:var(--ink3)">'+esc(kindName(c.kind)?kindName(c.kind)+'客户':'客户')+'</span>'+
@@ -1751,6 +1750,8 @@ function openNeeds(id){
   document.getElementById('fab').style.display='none';
   page.innerHTML=pageTop('需求与预算',c.name||'')+
     '<div class="body" style="padding-bottom:calc(30px + var(--sab))">'+
+      '<div class="f"><label>需求</label><textarea id="n_note" placeholder="为什么要买、什么时候要、谁出钱、忌讳…">'+esc(c.note||'')+'</textarea></div>'+
+
       '<div class="f"><label>这是什么客户</label><div class="seg k4" data-seg="kind">'+
         KINDS.map(function(k){ return '<button data-v="'+k[0]+'" class="'+((c.kind||'')===k[0]?'on':'')+'">'+k[1]+'</button>'; }).join('')+'</div></div>'+
 
@@ -1790,7 +1791,6 @@ function openNeeds(id){
         c.tags.filter(function(t){ return TAGS.indexOf(t)<0; }).map(function(t){ return '<button data-tag="'+esc(t)+'" class="on">'+esc(t)+'</button>'; }).join('')+
       '</div><div class="addtag"><input id="tagAdd" placeholder="其它关注点"><button id="tagAddBtn">添加</button></div></div>'+
 
-      '<div class="f"><label>需求备注</label><textarea id="n_note" placeholder="为什么要买、什么时候要、谁出钱、忌讳…">'+esc(c.note||'')+'</textarea></div>'+
       '<button class="primary" id="saveNeeds" data-id="'+id+'">保存需求</button>'+
     '</div>';
   page.classList.add('on'); page.scrollTop=0;
