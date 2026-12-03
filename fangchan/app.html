@@ -481,7 +481,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261204.57'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261204.58'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:''};
@@ -983,13 +983,11 @@ function needLine(c){
   var nt0=String(c.note||'').replace(/\s+/g,' ').trim();
   if(nt0) b.push(nt0.length>18?nt0.slice(0,18)+'…':nt0);
   if(c.layouts&&c.layouts.length) b.push(c.layouts.join('/'));
-  if(c.areas&&c.areas.length) b.push(c.areas.join('、'));
   var extra=(c.tags||[]).filter(function(t){ return /学区|地铁|朝向|装修|精装|电梯|采光|南北/.test(t); }).slice(0,2);
   if(extra.length) b.push(extra.join('/'));
   if(c.size) b.push(c.size+(/^\d+$/.test(c.size)?'㎡':''));
+  return b.join(' ');
       if(!b.length) b.push('需求待补充');
-  var ks=kindShort(c.kind);
-  return (ks?ks+' · ':'')+b.join(' ');
 }
 var KINDS=[['买','买房'],['卖','卖房'],['租','租房'],['投','投资']];
 function kindName(k){ for(var i=0;i<KINDS.length;i++){ if(KINDS[i][0]===k) return KINDS[i][1]; } return ''; }
@@ -1537,7 +1535,6 @@ function openDetail(id){
       '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">'+
             (c.hold?'<button class="pill b" data-act="hold" data-id="'+c.id+'" style="border:0;font-size:12px">⏸ 暂缓中 · 恢复</button>':'')+
             '<span class="sp" style="flex:1"></span>'+
-        '<span style="font-size:13px;color:var(--ink3)">'+esc(kindName(c.kind)?kindName(c.kind)+'客户':'客户')+'</span>'+
       '</div>'+
       (c.phone?'<div class="kv"><div class="k">电话</div><div class="v"><a href="tel:'+esc(c.phone)+'">'+esc(c.phone)+'</a></div></div>':'')+
       (c.wechat?'<div class="kv"><div class="k">微信</div><div class="v">'+esc(c.wechat)+'</div></div>':'')+
@@ -1552,8 +1549,6 @@ function openDetail(id){
 
     '<div class="pcard">'+
       '<div class="ttl">需求信息<span class="sp"></span><button id="editNeeds">修改</button></div>'+
-      (kindName(c.kind)?KV('客户类型', esc(kindName(c.kind))):'')+
-      KV('区域', (c.areas||[]).length?c.areas.map(function(a){return '<span class="pill b">'+esc(a)+'</span>';}).join(''):'')+
       (hasB||!simple?'<div class="kv"><div class="k">预算</div><div class="v">'+esc(budgetText(c))+'</div></div>':'')+
       KV('户型', (c.layouts||[]).length?esc(c.layouts.join(' / ')):'')+
       KV('面积', esc(c.size||''))+
@@ -1623,8 +1618,6 @@ function openEdit(id){
   document.getElementById('tabs').style.display='none';
   document.getElementById('fab').style.display='none';
 
-  var areaBtns=AREA_SUG.map(function(a){ return '<button data-area="'+a+'" class="'+(c.areas.indexOf(a)>=0?'on':'')+'">'+a+'</button>'; }).join('')+
-    c.areas.filter(function(a){ return AREA_SUG.indexOf(a)<0; }).map(function(a){ return '<button data-area="'+esc(a)+'" class="on">'+esc(a)+'</button>'; }).join('');
   var layoutBtns=LAYOUTS.map(function(l){ return '<button data-layout="'+l+'" class="'+(c.layouts.indexOf(l)>=0?'on':'')+'">'+l+'</button>'; }).join('')+
     c.layouts.filter(function(l){ return LAYOUTS.indexOf(l)<0; }).map(function(l){ return '<button data-layout="'+esc(l)+'" class="on">'+esc(l)+'</button>'; }).join('');
   var tagBtns=TAGS.map(function(t){ return '<button data-tag="'+t+'" class="'+(c.tags.indexOf(t)>=0?'on':'')+'">'+t+'</button>'; }).join('')+
@@ -1654,11 +1647,7 @@ function openEdit(id){
         '<div class="hint" style="margin-top:6px">填了就存成第一条跟进，不填也行</div></div>':'')+
       '<button class="morebtn" id="moreBtn">更多（选填）▾</button>'+
       '<div id="moreWrap">'+
-        '<div class="f"><label>这是什么客户</label><div class="seg k4" data-seg="kind">'+
-          KINDS.map(function(k){ return '<button data-v="'+k[0]+'" class="'+((c.kind||'')===k[0]?'on':'')+'">'+k[1]+'</button>'; }).join('')+'</div></div>'+
         '<div class="f"><label>户型（可多选）</label><div class="tags" id="layoutTags">'+layoutBtns+'</div></div>'+
-        '<div class="f"><label>区域（可多选）</label><div class="tags" id="areaTags">'+areaBtns+'</div>'+
-          '<div class="addtag"><input id="areaAdd" placeholder="输入小区 / 商圈名，如 万科城"><button id="areaAddBtn">添加</button></div></div>'+
         '<div class="f"><label>面积（㎡，可留空）</label><input id="n_size" type="text" inputmode="numeric" value="'+esc(c.size||'')+'" placeholder="如 90-120"></div>'+
         '<div class="f"><label>楼层偏好</label><div class="seg" data-seg="floor">'+
           ['低层','中层','高层','电梯房','不限'].map(function(f){ return '<button data-v="'+f+'" class="'+(c.floor===f?'on':'')+'">'+f+'</button>'; }).join('')+'</div></div>'+
@@ -1704,11 +1693,6 @@ function openEdit(id){
     });
   });
   bindLayoutFold();
-  document.getElementById('areaAddBtn').addEventListener('click',function(){
-    var v=document.getElementById('areaAdd').value.trim(); if(!v) return;
-    var b=document.createElement('button'); b.setAttribute('data-area',v); b.className='on'; b.textContent=v;
-    document.getElementById('areaTags').appendChild(b); document.getElementById('areaAdd').value='';
-  });
   document.getElementById('tagAddBtn').addEventListener('click',function(){
     var v=document.getElementById('tagAdd').value.trim(); if(!v) return;
     var b=document.createElement('button'); b.setAttribute('data-tag',v); b.className='on'; b.textContent=v;
@@ -1736,13 +1720,6 @@ function openEdit(id){
 function openNeeds(id){
   var c=byId(id); if(!c) return;
   var isRent=c.kind==='租';
-  var lo=Number(c.budgetMin)||0, hi=Number(c.budgetMax)||0;
-  var base=Math.max(lo,hi,isRent?4000:250);
-  var step=isRent?100:5, unit=isRent?'元/月':'万';
-  var g2=isRent?500:25;
-  var max=Math.ceil(base*1.12/g2)*g2;
-  if(max<base) max=base;
-  if(hi>max) hi=max; if(lo>hi) lo=hi;
   var AREA_SUG=['城南','城北','城东','城西','学区房','地铁沿线'];
   var LAYOUTS=['一室','两室','三房','四房+'];
   var TAGS=['学区','地铁','采光好','南北通透','精装','毛坯','电梯','朝南','近公园','低总价'];
@@ -1751,31 +1728,6 @@ function openNeeds(id){
   page.innerHTML=pageTop('需求与预算',c.name||'')+
     '<div class="body" style="padding-bottom:calc(30px + var(--sab))">'+
       '<div class="f"><label>需求</label><textarea id="n_note" placeholder="为什么要买、什么时候要、谁出钱、忌讳…">'+esc(c.note||'')+'</textarea></div>'+
-
-      '<div class="f"><label>这是什么客户</label><div class="seg k4" data-seg="kind">'+
-        KINDS.map(function(k){ return '<button data-v="'+k[0]+'" class="'+((c.kind||'')===k[0]?'on':'')+'">'+k[1]+'</button>'; }).join('')+'</div></div>'+
-
-      '<div class="f"><label>区域（可多选）</label>'+
-        '<div class="tags" id="areaTags">'+
-          AREA_SUG.map(function(a){ return '<button data-area="'+a+'" class="'+(c.areas.indexOf(a)>=0?'on':'')+'">'+a+'</button>'; }).join('')+
-          c.areas.filter(function(a){ return AREA_SUG.indexOf(a)<0; }).map(function(a){ return '<button data-area="'+esc(a)+'" class="on">'+esc(a)+'</button>'; }).join('')+
-        '</div>'+
-        '<div class="addtag"><input id="areaAdd" placeholder="输入小区/商圈名，如 万科城"><button id="areaAddBtn">添加</button></div>'+
-      '</div>'+
-
-      '<div class="f"><label>预算区间（<span id="bu">'+unit+'</span>）</label>'+
-        '<div class="bnum" style="margin-bottom:6px">'+
-          '<input id="bMin" type="number" inputmode="decimal" value="'+(c.budgetMin||'')+'" placeholder="最低">'+
-          '<span class="u">—</span>'+
-          '<input id="bMax" type="number" inputmode="decimal" value="'+(c.budgetMax||'')+'" placeholder="最高">'+
-        '</div>'+
-        '<div class="dual">'+
-          '<div class="track"></div><div class="fill" id="fill"></div>'+
-          '<input type="range" id="rMin" min="0" max="'+max+'" step="'+step+'" value="'+lo+'">'+
-          '<input type="range" id="rMax" min="0" max="'+max+'" step="'+step+'" value="'+(hi||max)+'">'+
-        '</div>'+
-        '<div class="hint">拖动两个圆点即可快速设定区间；右侧输入框可精确填数字。</div>'+
-      '</div>'+
 
       '<div class="f"><label>户型（可多选）</label><div class="tags" id="layoutTags">'+
         LAYOUTS.map(function(l){ return '<button data-layout="'+l+'" class="'+(c.layouts.indexOf(l)>=0?'on':'')+'">'+l+'</button>'; }).join('')+
@@ -1795,49 +1747,8 @@ function openNeeds(id){
     '</div>';
   page.classList.add('on'); page.scrollTop=0;
   bindSegs();
-  syncDual();
   applyDraft('needs:'+id);
-  ['rMin','rMax'].forEach(function(k){
-    document.getElementById(k).addEventListener('input',function(){ syncDual(); });
-  });
-  ['bMin','bMax'].forEach(function(k){
-    document.getElementById(k).addEventListener('input',function(){
-      var a=document.getElementById('bMin').value, b=document.getElementById('bMax').value;
-      document.getElementById('rMin').value=Math.min(Number(a)||0,max);
-      document.getElementById('rMax').value=Math.min(Number(b)||max,max);
-      syncDual(true);
-    });
-  });
-  document.querySelector('[data-seg="kind"]').addEventListener('click',function(e){
-    var b=e.target.closest('button[data-v]'); if(!b) return;
-    var nk=b.getAttribute('data-v'), rent=(nk==='租');
-    if(rent===isRent) return;
-    isRent=rent; step=isRent?100:5; unit=kindUnit(nk);
-    max=isRent?8000:500;
-    var r1=document.getElementById('rMin'), r2=document.getElementById('rMax');
-    r1.max=max; r2.max=max; r1.step=step; r2.step=step;
-    document.getElementById('bu').textContent=unit;
-    document.getElementById('bMin').value=''; document.getElementById('bMax').value='';
-    r1.value=0; r2.value=max;
-    document.getElementById('fill').style.left='0%';
-    document.getElementById('fill').style.width='100%';
-    document.getElementById('bMin').value=''; document.getElementById('bMax').value='';
-    toast('已切成'+kindName(nk)+'（'+unit+'），请重填预算');
-  });
-  function syncDual(noWrite){
-    var a=+document.getElementById('rMin').value, b=+document.getElementById('rMax').value;
-    if(a>b){ var t=a; a=b; b=t; }
-    var f=document.getElementById('fill');
-    document.getElementById('rMin').style.zIndex=(a>max*0.45)?'5':'3';
-    f.style.left=(a/max*100)+'%';
-    f.style.width=Math.max(0,((b-a)/max*100))+'%';
-    if(!noWrite){
-      document.getElementById('bMin').value=a||'';
-      document.getElementById('bMax').value=b||'';
-    }
-  }
-  // 区域 / 户型 / 标签 切换
-  tagToggle('areaTags','area');
+  // 户型 / 标签 切换
   tagToggle('layoutTags','layout');
   tagToggle('tagTags','tag');
   bindLayoutFold();
@@ -1847,11 +1758,6 @@ function openNeeds(id){
       b.classList.toggle('on');
     });
   }
-  document.getElementById('areaAddBtn').addEventListener('click',function(){
-    var v=document.getElementById('areaAdd').value.trim(); if(!v) return;
-    var b=document.createElement('button'); b.setAttribute('data-area',v); b.className='on'; b.textContent=v;
-    document.getElementById('areaTags').appendChild(b); document.getElementById('areaAdd').value='';
-  });
   document.getElementById('tagAddBtn').addEventListener('click',function(){
     var v=document.getElementById('tagAdd').value.trim(); if(!v) return;
     var b=document.createElement('button'); b.setAttribute('data-tag',v); b.className='on'; b.textContent=v;
@@ -2083,9 +1989,7 @@ document.addEventListener('click',function(e){
       name:nmv,
       phone:phv,
       wechat:wxv,
-          kind:segVal('kind')||'',
       status:segVal('status')||(rec?rec.status:'新客'),
-      areas:tagsOf('area'),
       layouts:tagsOf('layout'),
       tags:tagsOf('tag'),
       budgetTxt:((document.getElementById('bOne')||{}).value||'').trim(),
@@ -2122,13 +2026,8 @@ document.addEventListener('click',function(e){
   }
   if(t.id==='saveNeeds'){
     var nid=t.getAttribute('data-id'), c6=byId(nid); if(!c6) return;
-    c6.kind=segVal('kind')||c6.kind;
-    c6.areas=Array.prototype.map.call(document.querySelectorAll('#areaTags button.on'),function(b){ return b.getAttribute('data-area'); });
     c6.layouts=Array.prototype.map.call(document.querySelectorAll('#layoutTags button.on'),function(b){ return b.getAttribute('data-layout'); });
     c6.tags=Array.prototype.map.call(document.querySelectorAll('#tagTags button.on'),function(b){ return b.getAttribute('data-tag'); });
-    c6.budgetMin=Number(document.getElementById('bMin').value)||0;
-    c6.budgetMax=Number(document.getElementById('bMax').value)||0;
-    c6.budgetTxt='';
     c6.size=document.getElementById('n_size').value.trim();
     c6.floor=segVal('floor')||'';
     c6.note=document.getElementById('n_note').value.trim();
@@ -2317,13 +2216,13 @@ function exportJson(){
   renderList(); toast('备份已导出');
 }
 function exportCsv(){
-      var head=['姓名','手机号','微信','意向','状态','预算','区域','户型','面积','楼层','关注点','最后跟进','跟进次数','最近跟进','备注'];
+      var head=['姓名','手机号','微信','状态','预算','户型','面积','楼层','关注点','最后跟进','跟进次数','最近跟进','备注'];
   function q2(v){ v=String(v==null?'':v).replace(/"/g,'""'); return '"'+v+'"'; }
   var rows=[head.map(q2).join(',')];
   ST.clients.forEach(function(c){
     var fs=(c.followups||[]).slice().sort(function(a,b){ return a.date<b.date?1:-1; });
-    rows.push([c.name,c.phone,c.wechat,kindName(c.kind),c.status,budgetText(c),
-      (c.areas||[]).join(' '),(c.layouts||[]).join('/'),c.size,c.floor,(c.tags||[]).join(' '),
+    rows.push([c.name,c.phone,c.wechat,c.status,budgetText(c),
+          (c.layouts||[]).join('/'),c.size,c.floor,(c.tags||[]).join(' '),
       lastDate(c),(c.followups||[]).length,fs[0]?(fs[0].date+' '+(fs[0].way||'')+' '+(fs[0].text||'')):'',
       c.note].map(q2).join(','));
   });
