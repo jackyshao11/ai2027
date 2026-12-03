@@ -63,6 +63,7 @@ a{color:var(--brand);text-decoration:none}
 .top .back{font-size:16px;color:var(--brand);padding:4px 6px 4px 0;font-weight:500}
 .top .brandline{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:13px;color:var(--ink2)}
 .top .brandline .cnb{font-size:11px;color:var(--ink3);border:1px solid var(--line);border-radius:6px;padding:1px 5px;letter-spacing:.3px}
+.top .brandline .sl{cursor:pointer;-webkit-tap-highlight-color:transparent;border-bottom:1px dashed var(--line);padding-bottom:1px}
 
 /* 列表 */
 .list{padding:6px 14px calc(var(--nav) + 34px + var(--sab))}
@@ -452,7 +453,7 @@ var KEY='fcr_v2';
 var BUILD='20261203.30'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
-var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false};
+var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:''};
 try{ var raw=localStorage.getItem(KEY)||localStorage.getItem('fcr_v1');
   if(raw){ var o=JSON.parse(raw);
     if(o&&o.clients){ ST.clients=o.clients.map(norm); ST.lastBackup=o.lastBackup||null; }
@@ -1272,7 +1273,7 @@ function viewClients(){
   var cntTxt=(filter==='all'&&!q)?(all.length+' 位 · A 类 '+all.filter(function(c){return c.level==='A';}).length+' 位')
     :('共 '+all.length+' 位 · 当前 '+list.length+' 位');
   return '<div class="top"><div class="r1"><h1>爱夸经纪人</h1><span class="cnt">'+cntTxt+'</span></div>'+
-    '<div class="brandline">每天夸一句，客户跟你走<span class="cnb">经纪人的客户本</span></div>'+
+    '<div class="brandline"><span class="sl" id="slEdit">'+esc(sloganText())+'</span><span class="cnb">经纪人的客户本</span></div>'+
     '<div class="search"><input id="q" placeholder="搜姓名 / 电话 / 区域 / 需求" value="'+esc(q)+'">'+
     (q?'<button class="clr" id="qclr">清空</button>':'')+'</div>'+
     '<div class="chips">'+chips.map(function(ch){
@@ -1836,6 +1837,27 @@ function closeSheet(){ sheet.classList.remove('on'); mask.classList.remove('on')
       document.getElementById('cfNo').addEventListener('click',closeSheet);
     }
 
+/* ---------- 门头副标题：用户自己编辑 ---------- */
+var SLOGAN_DEF='每天夸一句，客户跟你走';
+function sloganText(){ var s=(SET&&SET.slogan)||''; s=String(s).trim(); return s||SLOGAN_DEF; }
+function editSlogan(){
+  openSheet('<div class="hint" style="margin:0 0 10px">门头副标题</div>'+
+    '<input id="slIn" maxlength="16" value="'+esc(SET.slogan||'')+'" placeholder="'+esc(SLOGAN_DEF)+'" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;box-sizing:border-box">'+
+    '<div class="hint" style="margin:8px 0 14px">最多 16 字，留空就用默认那句。改完跟着云端同步，换手机也在。</div>'+
+    '<button class="primary" id="slSave" style="margin-bottom:10px">保存</button>'+
+    '<button class="ghost" id="slReset" style="margin-bottom:10px">恢复默认</button>'+
+    '<button class="ghost" data-close="1">取消</button>');
+  var inp=document.getElementById('slIn');
+  if(inp){ setTimeout(function(){ try{ inp.focus(); inp.setSelectionRange(inp.value.length,inp.value.length); }catch(e){} },80); }
+  document.getElementById('slSave').addEventListener('click',function(){
+    var v=(document.getElementById('slIn').value||'').trim().slice(0,16);
+    SET.slogan=v; save(); closeSheet(); renderList(); toast(v?'副标题改好了':'已恢复默认');
+  });
+  document.getElementById('slReset').addEventListener('click',function(){
+    SET.slogan=''; save(); closeSheet(); renderList(); toast('已恢复默认');
+  });
+}
+
 function bindSegs(){
   Array.prototype.forEach.call(document.querySelectorAll('[data-seg]'),function(s){
     s.addEventListener('click',function(e){
@@ -1877,6 +1899,7 @@ document.addEventListener('click',function(e){
     return;
   }
   if(t.id==='qclr'){ q=''; renderList(); return; }
+  if(t.closest('#slEdit')){ editSlogan(); return; }
   if(t.id==='goTrash'){ go({k:'trash'}); return; }
   if(t.id==='goArch'){ go({k:'arch'}); return; }
       if(t.id==='geoBtn'){ e.preventDefault(); locate(true); return; }
