@@ -482,7 +482,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.48'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.49'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:''};
@@ -696,7 +696,6 @@ function afterLogin(){
     }
     try{ ST.settings=SET; localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){}
         if(movedN>0) toast('这台手机原来存着另一个账号的 '+movedN+' 位客户，已单独存档；现在看到的是你账号里的数据');
-        else if(rc>0) toast('已合并云端 '+rc+' 条，本机 '+live().length+' 位客户');
         SYNC_STATE='ok'; SYNC_AT=Date.now();
         openDay(); logEvent('app_open'); evFlush(); snapshotDaily();
         if(!loginLogged){ loginLogged=true; logEvent('login'); }
@@ -2064,7 +2063,7 @@ document.addEventListener('click',function(e){
       name:nmv,
       phone:phv,
       wechat:wxv,
-          kind:segVal('kind')||(rec?rec.kind:''),
+          kind:segVal('kind')||'',
       level:segVal('level')||(rec?rec.level:'B'),
       status:segVal('status')||(rec?rec.status:'新客'),
       areas:tagsOf('area'),
