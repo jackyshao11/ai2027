@@ -344,7 +344,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.17'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.18'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false};
@@ -1290,7 +1290,7 @@ function openDetail(id){
       KV('面积', esc(c.size||''))+
       KV('楼层', esc(c.floor||''))+
       KV('偏好', (c.tags||[]).length?c.tags.map(function(t){return '<span class="pill">'+esc(t)+'</span>';}).join(''):'')+
-      (c.note?'<div class="kv"><div class="k">备注</div><div class="v" style="white-space:pre-wrap">'+esc(c.note)+'</div></div>':'')+
+      (c.note?'<div class="kv"><div class="k">客户需求</div><div class="v" style="white-space:pre-wrap">'+esc(c.note)+'</div></div>':'')+
     '</div>'+
 
     '<div class="pcard">'+
@@ -1377,8 +1377,7 @@ function openEdit(id){
       '<div class="f"><label>这是什么客户</label><div class="seg k4" data-seg="kind">'+
         KINDS.map(function(k){ return '<button data-v="'+k[0]+'" class="'+((c.kind||'买')===k[0]?'on':'')+'">'+k[1]+'</button>'; }).join('')+'</div></div>'+
 
-      '<div class="f"><label>区域（可多选）</label><div class="tags" id="areaTags">'+areaBtns+'</div>'+
-        '<div class="addtag"><input id="areaAdd" placeholder="输入小区 / 商圈名，如 万科城"><button id="areaAddBtn">添加</button></div></div>'+
+      '<div class="f"><label>客户需求</label><textarea id="f_note" placeholder="客户想要什么样的房？为什么要买、什么时候要、谁出钱">'+esc(c.note||'')+'</textarea></div>'+
 
       '<div class="f"><label>户型（可多选）</label><div class="tags" id="layoutTags">'+layoutBtns+'</div></div>'+
 
@@ -1395,6 +1394,8 @@ function openEdit(id){
         '<div class="hint" style="margin-top:6px">填了就存成第一条跟进，不填也行</div></div>':'')+
       '<button class="morebtn" id="moreBtn">更多（选填）▾</button>'+
       '<div id="moreWrap">'+
+        '<div class="f"><label>区域（可多选）</label><div class="tags" id="areaTags">'+areaBtns+'</div>'+
+          '<div class="addtag"><input id="areaAdd" placeholder="输入小区 / 商圈名，如 万科城"><button id="areaAddBtn">添加</button></div></div>'+
         '<div class="f"><label>面积（㎡，可留空）</label><input id="n_size" type="text" inputmode="numeric" value="'+esc(c.size||'')+'" placeholder="如 90-120"></div>'+
         '<div class="f"><label>楼层偏好</label><div class="seg" data-seg="floor">'+
           ['低层','中层','高层','电梯房','不限'].map(function(f){ return '<button data-v="'+f+'" class="'+(c.floor===f?'on':'')+'">'+f+'</button>'; }).join('')+'</div></div>'+
@@ -1404,7 +1405,6 @@ function openEdit(id){
           '<div class="addtag"><input id="levelAdd" placeholder="自己加一个，如 老客户介绍"><button id="levelAddBtn">＋ 新增</button></div></div>'+
         '<div class="f"><label>状态</label><div class="seg" data-seg="status">'+
           STATUS.map(function(s){ return '<button data-v="'+s+'" class="'+(c.status===s?'on':'')+'">'+s+'</button>'; }).join('')+'</div></div>'+
-        '<div class="f"><label>需求备注</label><textarea id="f_note" placeholder="为什么要买、什么时候要、谁出钱">'+esc(c.note||'')+'</textarea></div>'+
       '</div>'+
 
       '<button class="primary" id="saveEdit" data-id="'+(id||'')+'">'+(isNew?'保存客户':'保存修改')+'</button>'+
