@@ -477,7 +477,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.45'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.46'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:''};
@@ -2559,8 +2559,34 @@ if('serviceWorker' in navigator && location.protocol!=='file:'){
     navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(reg){
       updReg=reg;
       try{ reg.update(); }catch(e){}
+      /* 自愈：发现有新 SW 在等待就直接让它接管，自动刷一次，别一直卡在旧缓存 */
+      function takeOver(){
+        try{
+          if(reg.waiting && navigator.serviceWorker.controller && sessionStorage.getItem('fcr_sw_auto')!=='1'){
+            sessionStorage.setItem('fcr_sw_auto','1');
+            reg.waiting.postMessage({type:'SKIP_WAITING'});
+          }
+        }catch(e){}
+      }
+      takeOver();
+      try{
+        reg.addEventListener('updatefound',function(){
+          var nw=reg.installing; if(!nw) return;
+          nw.addEventListener('statechange',function(){ if(nw.state==='installed') takeOver(); });
+        });
+      }catch(e){}
       checkVersion(false);
     }).catch(function(){});
+    try{
+      navigator.serviceWorker.addEventListener('controllerchange',function(){
+        try{
+          if(sessionStorage.getItem('fcr_sw_auto')==='1' && sessionStorage.getItem('fcr_sw_rl')!=='1'){
+            sessionStorage.setItem('fcr_sw_rl','1');
+            location.reload();
+          }
+        }catch(e){}
+      });
+    }catch(e){}
   });
   setInterval(function(){ if(updReg){ try{ updReg.update(); }catch(e){} } },15*60*1000);
 }
