@@ -481,7 +481,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261204.58'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261204.59'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:''};
@@ -1538,7 +1538,6 @@ function openDetail(id){
       '</div>'+
       (c.phone?'<div class="kv"><div class="k">电话</div><div class="v"><a href="tel:'+esc(c.phone)+'">'+esc(c.phone)+'</a></div></div>':'')+
       (c.wechat?'<div class="kv"><div class="k">微信</div><div class="v">'+esc(c.wechat)+'</div></div>':'')+
-      ((hasB||!simple)?'<div class="kv"><div class="k">预算</div><div class="v"><b>'+esc(budgetText(c))+'</b></div></div>':'')+
       '<div class="kv"><div class="k">最后跟进</div><div class="v" style="'+(li.cls==='late'?'color:var(--red);font-weight:600':li.cls==='today'?'color:var(--hot);font-weight:600':'')+'">'+esc(li.t+(li.d&&li.days!==null?'（'+li.d.slice(5)+'）':''))+'</div></div>'+
       '<div class="acts">'+
         '<a class="b p" href="tel:'+esc(c.phone||'')+'">打电话</a>'+
@@ -1549,22 +1548,11 @@ function openDetail(id){
 
     '<div class="pcard">'+
       '<div class="ttl">需求信息<span class="sp"></span><button id="editNeeds">修改</button></div>'+
-      (hasB||!simple?'<div class="kv"><div class="k">预算</div><div class="v">'+esc(budgetText(c))+'</div></div>':'')+
       KV('户型', (c.layouts||[]).length?esc(c.layouts.join(' / ')):'')+
       KV('面积', esc(c.size||''))+
       KV('楼层', esc(c.floor||''))+
       KV('偏好', (c.tags||[]).length?c.tags.map(function(t){return '<span class="pill">'+esc(t)+'</span>';}).join(''):'')+
       (c.note?'<div class="kv"><div class="k">客户需求</div><div class="v" style="white-space:pre-wrap">'+esc(c.note)+'</div></div>':'')+
-    '</div>'+
-
-    '<div class="pcard">'+
-      '<div class="ttl">房源匹配<span class="sp"></span><button id="addHouse">添加房源</button></div>'+
-      ((c.houses||[]).length?
-        c.houses.map(function(hh){
-          return '<div class="kv"><div class="k" style="width:46px">'+esc(hh.tag||'已看')+'</div><div class="v">'+esc(hh.name)+
-            ' <button data-delhouse="'+hh.id+'" style="float:right;color:var(--ink3);font-size:13px">删</button></div></div>';
-        }).join('')
-        :'<div class="hint">还没有挂房源。把已看/已推的房子名字记在这里，方便对比。</div>')+
     '</div>'+
 
     '<div class="pcard">'+
@@ -1576,6 +1564,16 @@ function openDetail(id){
           (f.result?'<div class="rs">结果：'+esc(f.result)+'</div>':'')+'</div>';
       }).join('')+'</div>':'<div class="empty" style="padding:22px 0">还没有跟进记录，点「＋ 记录」添加。</div>')+
     '</div>'+
+    '<div class="pcard">'+
+      '<div class="ttl">房源匹配<span class="sp"></span><button id="addHouse">添加房源</button></div>'+
+      ((c.houses||[]).length?
+        c.houses.map(function(hh){
+          return '<div class="kv"><div class="k" style="width:46px">'+esc(hh.tag||'已看')+'</div><div class="v">'+esc(hh.name)+
+            ' <button data-delhouse="'+hh.id+'" style="float:right;color:var(--ink3);font-size:13px">删</button></div></div>';
+        }).join('')
+        :'<div class="hint">还没有挂房源。把已看/已推的房子名字记在这里，方便对比。</div>')+
+    '</div>'+
+
     '</div>'+
     '<div class="bar">'+
       '<button class="b p" id="barFu">＋ 记跟进</button>'+
