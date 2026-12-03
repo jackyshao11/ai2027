@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
 <meta name="theme-color" content="#111315" media="(prefers-color-scheme:dark)">
-<title>房产经纪客户管家</title>
+<title>爱夸经纪人 · 经纪人的客户本</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="客户管家">
+<meta name="apple-mobile-web-app-title" content="爱夸经纪人">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root{
@@ -56,6 +56,8 @@ a{color:var(--brand);text-decoration:none}
 .top h1{font-size:21px;margin:0;letter-spacing:.3px}
 .top .cnt{font-size:13px;color:var(--ink3);margin-left:auto}
 .top .back{font-size:16px;color:var(--brand);padding:4px 6px 4px 0;font-weight:500}
+.top .brandline{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:13px;color:var(--ink2)}
+.top .brandline .cnb{font-size:11px;color:var(--ink3);border:1px solid var(--line);border-radius:6px;padding:1px 5px;letter-spacing:.3px}
 
 /* 列表 */
 .list{padding:6px 14px calc(var(--nav) + 34px + var(--sab))}
@@ -684,8 +686,9 @@ function viewClients(){
   }else{
     body=list.map(cardHTML).join('');
   }
-  return '<div class="top"><div class="r1"><h1>客户</h1><span class="cnt">'+all.length+' 位 · A 类 '+
+  return '<div class="top"><div class="r1"><h1>爱夸经纪人</h1><span class="cnt">'+all.length+' 位 · A 类 '+
       all.filter(function(c){return c.level==='A';}).length+' 位</span></div>'+
+    '<div class="brandline">每天夸一句，客户跟你走<span class="cnb">经纪人的客户本</span></div>'+
     '<div class="search"><input id="q" placeholder="搜姓名 / 电话 / 区域 / 需求" value="'+esc(q)+'">'+
     (q?'<button class="clr" id="qclr">清空</button>':'')+'</div>'+
     '<div class="chips">'+chips.map(function(ch){
@@ -781,7 +784,7 @@ function viewMe(){
       '<button class="ghost danger" id="clear">清空全部数据</button>'+
       '<div class="hint">示例客户名字带「示例」前缀，试完可以在列表里删掉。</div>'+
     '</div>'+
-    '<div class="hint" style="text-align:center;margin:22px 0 10px">房产经纪客户管家 · 云同步版 v2.1<br>添加到主屏可全屏使用，离线可用</div>'+
+    '<div class="hint" style="text-align:center;margin:22px 0 10px">爱夸经纪人 · 经纪人的客户本 · 云同步版 v2.1<br>添加到主屏可全屏使用，离线可用</div>'+
   '</div>';
 }
 
