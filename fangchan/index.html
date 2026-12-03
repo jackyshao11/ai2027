@@ -220,6 +220,10 @@ a{color:var(--brand);text-decoration:none}
   font-size:15px;color:var(--ink2);font-weight:500
 }
 .seg button.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:650}
+.two{display:flex;gap:8px}
+.two input{flex:1 1 0;min-width:0}
+.seg.k4{flex-wrap:nowrap;gap:6px}
+.seg.k4 button{flex:1 1 0;min-width:0;padding:9px 2px;font-size:13px;white-space:nowrap}
 .tags{display:flex;flex-wrap:wrap;gap:8px}
 .tags button{padding:9px 13px;border-radius:11px;background:var(--card);border:1px solid var(--line);font-size:14px;color:var(--ink2)}
 .tags button.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand);font-weight:600}
@@ -340,7 +344,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.16'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.17'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false};
@@ -768,11 +772,15 @@ function needLine(c){
   var extra=(c.tags||[]).filter(function(t){ return /学区|地铁|朝向|装修|精装|电梯|采光|南北/.test(t); }).slice(0,2);
   if(extra.length) b.push(extra.join('/'));
   if(c.size) b.push(c.size+(/^\d+$/.test(c.size)?'㎡':''));
-  if(!b.length) b.push(c.kind==='买'?'购房需求待补充':'租房需求待补充');
-  return (c.kind==='租'?'租 · ':'买 · ')+b.join(' ');
+  if(!b.length) b.push(kindName(c.kind)+'需求待补充');
+  return kindShort(c.kind)+' · '+b.join(' ');
 }
+var KINDS=[['买','买房'],['卖','卖房'],['租','租房'],['投','投资']];
+function kindName(k){ for(var i=0;i<KINDS.length;i++){ if(KINDS[i][0]===k) return KINDS[i][1]; } return '买房'; }
+function kindShort(k){ return k==='卖'?'卖':k==='租'?'租':k==='投'?'投':'买'; }
+function kindUnit(k){ return k==='租'?'元/月':'万'; }
 function budgetText(c){
-  var u=c.kind==='租'?'元/月':'万';
+  var u=kindUnit(c.kind);
   var a=c.budgetMin||0, b=c.budgetMax||0;
   if(!a&&!b) return '预算待定';
   if(a&&b) return money(a)+'-'+money(b)+u;
@@ -1260,7 +1268,7 @@ function openDetail(id){
             '<span class="badge '+statusCls(c.status)+'">'+esc(c.status)+'</span>'+
             (c.hold?'<button class="pill b" data-act="hold" data-id="'+c.id+'" style="border:0;font-size:12px">⏸ 暂缓中 · 恢复</button>':'')+
             '<span class="sp" style="flex:1"></span>'+
-        '<span style="font-size:13px;color:var(--ink3)">'+esc(c.kind==='租'?'租房客户':'购房客户')+'</span>'+
+        '<span style="font-size:13px;color:var(--ink3)">'+esc(kindName(c.kind)+'客户')+'</span>'+
       '</div>'+
       (c.phone?'<div class="kv"><div class="k">电话</div><div class="v"><a href="tel:'+esc(c.phone)+'">'+esc(c.phone)+'</a></div></div>':'')+
       (c.wechat?'<div class="kv"><div class="k">微信</div><div class="v">'+esc(c.wechat)+'</div></div>':'')+
@@ -1275,7 +1283,7 @@ function openDetail(id){
 
     '<div class="pcard">'+
       '<div class="ttl">需求信息<span class="sp"></span><button id="editNeeds">修改</button></div>'+
-      KV('意向', esc(c.kind==='租'?'租房':'购房'))+
+      KV('客户类型', esc(kindName(c.kind)))+
       KV('区域', (c.areas||[]).length?c.areas.map(function(a){return '<span class="pill b">'+esc(a)+'</span>';}).join(''):'')+
       (hasB||!simple?'<div class="kv"><div class="k">预算</div><div class="v">'+esc(budgetText(c))+'</div></div>':'')+
       KV('户型', (c.layouts||[]).length?esc(c.layouts.join(' / ')):'')+
@@ -1361,12 +1369,13 @@ function openEdit(id){
       '</div>'+
 
       '<div class="f"><label>姓名 / 称呼<i class="rq">必填</i></label><input id="f_name" type="text" value="'+esc(c.name||'')+'" placeholder="如 王先生 / 李姐"><div class="err" id="err_name"></div></div>'+
-      '<div class="f"><label>手机号</label><input id="f_phone" type="tel" inputmode="tel" value="'+esc(c.phone||'')+'" placeholder="点详情页可直接拨号"></div>'+
-      '<div class="f"><label>微信号</label><input id="f_wechat" type="text" value="'+esc(c.wechat||'')+'" placeholder="方便复制加微信"><div class="err" id="err_contact"></div></div>'+
-      '<div class="hint" style="margin:-8px 0 14px">手机号和微信号填一个就行</div>'+
+      '<div class="f"><label>手机号 / 微信号<i class="rq">至少填一个</i></label><div class="two">'+
+        '<input id="f_phone" type="tel" inputmode="tel" value="'+esc(c.phone||'')+'" placeholder="手机号">'+
+        '<input id="f_wechat" type="text" value="'+esc(c.wechat||'')+'" placeholder="微信号">'+
+      '</div><div class="err" id="err_contact"></div></div>'+
 
-      '<div class="f"><label>购房还是租房</label><div class="seg" data-seg="kind">'+
-        [['买','购房'],['租','租房']].map(function(k){ return '<button data-v="'+k[0]+'" class="'+(c.kind===k[0]?'on':'')+'">'+k[1]+'</button>'; }).join('')+'</div></div>'+
+      '<div class="f"><label>这是什么客户</label><div class="seg k4" data-seg="kind">'+
+        KINDS.map(function(k){ return '<button data-v="'+k[0]+'" class="'+((c.kind||'买')===k[0]?'on':'')+'">'+k[1]+'</button>'; }).join('')+'</div></div>'+
 
       '<div class="f"><label>区域（可多选）</label><div class="tags" id="areaTags">'+areaBtns+'</div>'+
         '<div class="addtag"><input id="areaAdd" placeholder="输入小区 / 商圈名，如 万科城"><button id="areaAddBtn">添加</button></div></div>'+
@@ -1380,6 +1389,10 @@ function openEdit(id){
           '<input id="bMax" type="number" inputmode="decimal" value="'+(c.budgetMax||'')+'" placeholder="最高">'+
         '</div></div>'+
 
+      (isNew?'<div class="f"><label>第一次沟通（选填）</label><div class="seg" data-seg="way">'+
+        ['电话','微信','带看','面谈'].map(function(w,i){ return '<button data-v="'+w+'" class="'+(i===0?'on':'')+'">'+w+'</button>'; }).join('')+'</div>'+
+        '<textarea id="f_fu" placeholder="聊了什么？如：预算 300 万，想看南城两房，周末看房"></textarea>'+
+        '<div class="hint" style="margin-top:6px">填了就存成第一条跟进，不填也行</div></div>':'')+
       '<button class="morebtn" id="moreBtn">更多（选填）▾</button>'+
       '<div id="moreWrap">'+
         '<div class="f"><label>面积（㎡，可留空）</label><input id="n_size" type="text" inputmode="numeric" value="'+esc(c.size||'')+'" placeholder="如 90-120"></div>'+
@@ -1394,9 +1407,8 @@ function openEdit(id){
         '<div class="f"><label>需求备注</label><textarea id="f_note" placeholder="为什么要买、什么时候要、谁出钱">'+esc(c.note||'')+'</textarea></div>'+
       '</div>'+
 
-      '<button class="primary" id="saveEdit" data-id="'+(id||'')+'">'+(isNew?'保存':'保存修改')+'</button>'+
-      (isNew?'<button class="ghost" id="saveEditNeeds" data-id="">保存并填需求（区域、户型、预算）</button>'
-        :'<button class="ghost" id="toNeeds" data-id="'+id+'">继续填需求 / 预算（详细）</button>')+
+      '<button class="primary" id="saveEdit" data-id="'+(id||'')+'">'+(isNew?'保存客户':'保存修改')+'</button>'+
+      (isNew?'':'<button class="ghost" id="toNeeds" data-id="'+id+'">继续填需求 / 预算（详细）</button>')+
     '</div>';
   page.classList.add('on');
   page.scrollTop=0;
@@ -1461,8 +1473,7 @@ function openEdit(id){
   /* 购房/租房切换，改预算单位 */
   document.querySelector('[data-seg="kind"]').addEventListener('click',function(e){
     var b=e.target.closest('button[data-v]'); if(!b) return;
-    var r=b.getAttribute('data-v')==='租';
-    document.getElementById('bu').textContent=r?'元/月':'万';
+    document.getElementById('bu').textContent=kindUnit(b.getAttribute('data-v'));
   });
 
   applyDraft('edit:'+(id||''));
@@ -1486,8 +1497,8 @@ function openNeeds(id){
   document.getElementById('fab').style.display='none';
   page.innerHTML=pageTop('需求与预算',c.name||'')+
     '<div class="body" style="padding-bottom:calc(30px + var(--sab))">'+
-      '<div class="f"><label>购房还是租房</label><div class="seg" data-seg="kind">'+
-        [['买','购房 万'],['租','租房 元/月']].map(function(k){ return '<button data-v="'+k[0]+'" class="'+(c.kind===k[0]?'on':'')+'">'+k[1]+'</button>'; }).join('')+'</div></div>'+
+      '<div class="f"><label>这是什么客户</label><div class="seg k4" data-seg="kind">'+
+        KINDS.map(function(k){ return '<button data-v="'+k[0]+'" class="'+((c.kind||'买')===k[0]?'on':'')+'">'+k[1]+'</button>'; }).join('')+'</div></div>'+
 
       '<div class="f"><label>区域（可多选）</label>'+
         '<div class="tags" id="areaTags">'+
@@ -1545,9 +1556,9 @@ function openNeeds(id){
   });
   document.querySelector('[data-seg="kind"]').addEventListener('click',function(e){
     var b=e.target.closest('button[data-v]'); if(!b) return;
-    var rent=b.getAttribute('data-v')==='租';
+    var nk=b.getAttribute('data-v'), rent=(nk==='租');
     if(rent===isRent) return;
-    isRent=rent; step=isRent?100:5; unit=isRent?'元/月':'万';
+    isRent=rent; step=isRent?100:5; unit=kindUnit(nk);
     max=isRent?8000:500;
     var r1=document.getElementById('rMin'), r2=document.getElementById('rMax');
     r1.max=max; r2.max=max; r1.step=step; r2.step=step;
@@ -1557,7 +1568,7 @@ function openNeeds(id){
     document.getElementById('fill').style.left='0%';
     document.getElementById('fill').style.width='100%';
     document.getElementById('bMin').value=''; document.getElementById('bMax').value='';
-    toast('已切成'+(isRent?'租房（元/月）':'购房（万）')+'，请重填预算');
+    toast('已切成'+kindName(nk)+'（'+unit+'），请重填预算');
   });
   function syncDual(noWrite){
     var a=+document.getElementById('rMin').value, b=+document.getElementById('rMax').value;
@@ -1837,6 +1848,8 @@ document.addEventListener('click',function(e){
       var nc=norm({id:uid(),created:today(),followups:[],areas:[],layouts:[],tags:[],houses:[],
         budgetMin:0,budgetMax:0,size:'',floor:''});
       Object.keys(data).forEach(function(k){ nc[k]=data[k]; });
+      var fuEl=document.getElementById('f_fu'), fuTxt=fuEl?fuEl.value.trim():'';
+      if(fuTxt){ nc.followups=[{id:uid(),date:today(),way:segVal('way')||'电话',text:fuTxt,result:'',at:Date.now()}]; }
       ST.clients.unshift(nc); save(); logEvent('client_new');
       curId=nc.id; closePage(); tab='clients'; filter='all'; renderTabs(); renderList();
       /* 先把背后的列表刷成最新的，再进详情/需求页；返回栈只有 列表 → 当前页 */
@@ -2034,7 +2047,7 @@ function exportCsv(){
   var rows=[head.map(q2).join(',')];
   ST.clients.forEach(function(c){
     var fs=(c.followups||[]).slice().sort(function(a,b){ return a.date<b.date?1:-1; });
-    rows.push([c.name,c.phone,c.wechat,c.kind==='租'?'租房':'购房',c.level,c.status,budgetText(c),
+    rows.push([c.name,c.phone,c.wechat,kindName(c.kind),c.level,c.status,budgetText(c),
       (c.areas||[]).join(' '),(c.layouts||[]).join('/'),c.size,c.floor,(c.tags||[]).join(' '),
       lastDate(c),(c.followups||[]).length,fs[0]?(fs[0].date+' '+(fs[0].way||'')+' '+(fs[0].text||'')):'',
       c.note].map(q2).join(','));
