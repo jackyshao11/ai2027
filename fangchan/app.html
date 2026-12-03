@@ -2465,10 +2465,10 @@ window.addEventListener('unhandledrejection',function(e){ try{ var r=e&&e.reason
     if(!histStack.length) histStack.push({k:'list',tab:'clients'});
     try{ lsSet('fcr_seen','1'); }catch(e){}   /* 用过 App 的人，下次从门面进来直接放行 */
     renderTabs(); renderList();
-    /* 从门户进来：?auth=1 登录 / ?auth=new 注册 / ?guest=1 先本地用 */
+    /* 从门户进来：?auth=1 登录 / ?auth=new 注册 */
     (function(){
       var q=location.search||'';
-      if(!/[?&](auth|guest)=/.test(q)) return;
+      if(!/[?&]auth=/.test(q)) return;
       var m=/[?&]auth=([a-z]+)/i.exec(q);
       if(m){
         var mb=document.querySelector('.tabs button[data-tab="me"]');
@@ -2800,7 +2800,10 @@ function lkPatSetOpen(){
 function lockInit(){
   lkPatInit();
   var q=location.search||'';
-  if(/[?&](auth|guest|app)=/.test(q)) return;
+  var w=lkWho(), logged=!!(w.email||w.phone);
+  /* 没登录绝不放行：门面只给「登录 / 注册」，没有任何试用、跳过、本地先用的路 */
+  if(!logged){ lockShow(); return; }
+  if(/[?&]app=/.test(q)) return;
   if(lockOff()) return;
   lockShow();
   document.addEventListener('visibilitychange',function(){
@@ -2811,11 +2814,10 @@ function lockInit(){
 }
 (function lkBind(){
   var ent=document.getElementById('lkLogin'); if(!ent) return;
-  /* 登录按钮合并了原来的「进入」：本机有数据就直接进，没数据才去门户登录 */
+  /* 只留「登录」「注册」两个入口：没登录一律回门户，进去必须过账号 */
   ent.addEventListener('click',function(){
-    if(LK_VIEW==='auth'){
-      if(lkGet('fcr_v2')) lkOpen(); else lkGoPortal('login');
-    } else lkOpen();
+    var w=lkWho(), logged=!!(w.email||w.phone);
+    if(logged && LK_VIEW!=='auth') lkOpen(); else lkGoPortal('login');
   });
   document.getElementById('lkReg').addEventListener('click',function(){ lkGoPortal('reg'); });
   document.getElementById('lkSwitch').addEventListener('click',function(){ lkGoPortal('switch'); });
