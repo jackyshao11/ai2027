@@ -482,7 +482,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.51'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.52'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:''};
@@ -1419,18 +1419,15 @@ function viewMe(){ maybeAutoGeo();
     '</div>'+
     '<div class="sec">账号</div>'+
     '<div class="card">'+
+      '<div class="kv" id="lkModeRow" style="cursor:pointer"><div class="k">锁屏</div><div class="v">'+(lockOff()?'关闭':'开启')+' · '+lockModeTxt()+' ›</div></div>'+
+      (!lockOff()&&lockMode()!=='off'?'<button class="ghost" id="lkNow">立即锁定</button>':'')+
+      (!lockOff()?'<button class="ghost" id="lkOffBtn">关闭锁屏</button>':'')+
       (SESSION
         ? '<button class="ghost" id="cloudOut" style="margin-top:0">退出登录</button>'
         : '<button class="ghost" id="cloudGo" style="margin-top:0">去登录 / 注册</button>')+
-          '<div class="hint">登录、注册、忘记密码都在门户页，用手机号、邮箱加密码。</div>'+
-        '</div>'+
-        '<div class="sec">锁屏</div>'+
-        '<div class="card">'+
-          '<div class="kv" id="lkTogRow" style="cursor:pointer"><div class="k">锁屏</div><div class="v">'+(lockOff()?'关闭':'开启')+'</div></div>'+
-          '<div class="kv" id="lkModeRow" style="cursor:pointer"><div class="k">锁屏方式</div><div class="v">'+lockModeTxt()+' ›</div></div>'+
-          (lockMode()!=='off'?'<button class="ghost" id="lkNow">立即锁定</button>':'')+
-          '<div class="hint">打开 App 先出帐号卡：没设密码点一下就进；设了 6 位数字或手势要解对才进。连续错 5 次等 30 秒。只挡眼睛，不挡本机数据。</div>'+
-        '</div>'+
+      '<div class="hint">锁屏：打开 App 先出帐号卡，点一下就进；设了 6 位数字或手势要解对才进，连续错 5 次等 30 秒。只挡眼睛，不挡本机数据。</div>'+
+      '<div class="hint">登录、注册、忘记密码都在门户页，用手机号、邮箱加密码。</div>'+
+    '</div>'+
     '<div class="sec">数据备份</div>'+
     '<div class="card">'+
       '<button class="ghost" id="expJson" style="margin-top:0">导出 JSON 备份</button>'+
@@ -2158,6 +2155,11 @@ document.addEventListener('click',function(e){
   if(t.id==='lkPickOff'){ closeSheet(); lkSet(LK_MODEK,'off'); lkDel(LK_PIN); lkDel(LK_PAT); lkDel(LK_UNTIL); LK_FAILN=0; renderList(); toast('锁屏密码已关闭'); return; }
   if(t.id==='lkSavePin'){ lkSavePin(); return; }
   if(t.id==='lkNow'){ closeSheet(); lockShow(); return; }
+  if(t.id==='lkOffBtn'){
+    lkSet(LK_OFFK,'1'); lkSet(LK_MODEK,'off'); lkDel(LK_PIN); lkDel(LK_PAT); lkDel(LK_UNTIL); LK_FAILN=0;
+    var lkEl=document.getElementById('lock'); if(lkEl) lkEl.classList.remove('on');
+    renderList(); toast('锁屏已关闭，打开 App 直接进'); return;
+  }
   if(t.id==='cloudNow'){ toast('同步中…'); pushDoc(); snapshotDaily(true); return; }
   if(t.id==='statBackfill'){
     toast('补数中…');
