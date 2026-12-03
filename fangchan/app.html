@@ -482,7 +482,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.53'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261204.54'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:''};
@@ -639,8 +639,13 @@ function runPush(){
   if(!sb||!SESSION||Q.busy) return;
   Q.busy=true; Q.again=false; SYNC_STATE='syncing'; if(tab==='me') renderList();
   pullDoc().then(function(remote){
+    /* 28: 云端草稿比本机新就取回来，本机正在打的字 ts 更大，不会被盖掉 */
+    var rd=(remote&&remote.draft)||null, ld=localDraft();
+    if(rd&&rd.ts&&rd.route&&(!ld||rd.ts>(ld.ts||0))){
+      try{ localStorage.setItem(DRAFT_KEY,JSON.stringify(rd)); }catch(e){}
+    }
     ST.clients=mergeClients(remote,ST).map(norm);
-    var doc={clients:ST.clients,lastBackup:ST.lastBackup,settings:SET,audit:(ST.audit||[]).slice(0,300),v:2};
+    var doc={clients:ST.clients,lastBackup:ST.lastBackup,settings:SET,audit:(ST.audit||[]).slice(0,300),v:2,draft:docDraft()};
     return sb.from('crm_docs').upsert({owner_id:SESSION.user.id,data:doc,updated_at:new Date().toISOString()},{onConflict:'owner_id'})
       .then(function(r){
         if(r.error) throw r.error;
@@ -2358,6 +2363,23 @@ function saveDraftNow(){
   var empty=!Object.keys(d.inp).length&&!Object.keys(d.sheet).length&&!Object.keys(d.tag).length;
   if(empty) return;
   try{ localStorage.setItem(DRAFT_KEY,JSON.stringify({route:route,data:d,ts:Date.now()})); }catch(e){}
+  draftPush();
+}
+function localDraft(){ try{ return JSON.parse(lsGet(DRAFT_KEY)||'null'); }catch(e){ return null; } }
+function docDraft(){
+  var o=localDraft();
+  if(!o||!o.ts||!o.route) return null;
+  if(Date.now()-(o.ts||0)>12*3600*1000) return null;
+  return o;
+}
+/* 28: 草稿本机写完后顺带推一份到云端，20 秒最多一次，别把同步打成风暴 */
+var draftPushAt=0;
+function draftPush(){
+  if(!sb||!SESSION) return;
+  var now=Date.now();
+  if(now-draftPushAt<20000) return;
+  draftPushAt=now;
+  pushDoc();
 }
 function clearDraft(){ try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} }
 function draftFor(route){
