@@ -400,18 +400,14 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 
       <div class="lk-err" id="lkErr"></div>
 
-      <!-- 没登录：只有「登录」「注册」两颗蓝底白字按钮 -->
-      <div id="lkPick">
-        <button class="lk-btn" id="lkLogin">登录</button>
-        <button class="lk-btn" id="lkReg" style="display:none">注册</button>
-      </div>
+      <div id="lkPick" style="display:none"></div>
 
       <!-- 登录页：手机号或邮箱 + 密码，回车直接进 -->
       <div id="lkLoginBox" style="display:none">
         <input class="lk-in" id="lkLUser" type="text" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="手机号或邮箱号">
         <input class="lk-in" id="lkLPass" type="password" autocomplete="current-password" enterkeyhint="go" placeholder="密码">
         <button class="lk-pri" id="lkLGo">进入</button>
-        <div class="lk-a-row"><button class="lk-a" id="lkBack1">返回</button><button class="lk-a" id="lkForgot2">忘记密码</button></div>
+        <div class="lk-a-row"><button class="lk-a" id="lkToReg">注册新账号</button><button class="lk-a" id="lkForgot2">忘记密码</button></div>
       </div>
 
       <!-- 注册页：手机号 / 邮箱 / 密码 三个空框 -->
@@ -420,7 +416,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
         <input class="lk-in" id="lkREmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="邮箱">
         <input class="lk-in" id="lkRPass" type="password" autocomplete="new-password" enterkeyhint="go" placeholder="密码">
         <button class="lk-pri" id="lkRGo">注册</button>
-        <div class="lk-a-row"><button class="lk-a" id="lkBack2">返回</button></div>
+        <div class="lk-a-row"><button class="lk-a" id="lkBack2">已有账号，去登录</button></div>
       </div>
 
       <div class="lk-foot" id="lkFoot">
@@ -2604,21 +2600,19 @@ function lkOpen(){
 }
 function lkView(v){
   LK_VIEW=v; lkErr('');
-  var num=document.getElementById('lkNumWrap'), pat=document.getElementById('lkPatWrap'), full=document.getElementById('lkFull'), ent=document.getElementById('lkLogin');
+  if(v==='auth') v='login';
+  LK_VIEW=v;
+  var num=document.getElementById('lkNumWrap'), pat=document.getElementById('lkPatWrap'), full=document.getElementById('lkFull');
   var pin=document.getElementById('lkPin');
-  var wv=lkWho(), loggedv=!!(wv.email||wv.phone);
-  var pick=document.getElementById('lkPick'), lbox=document.getElementById('lkLoginBox'), rbox=document.getElementById('lkRegBox');
-  var regb=document.getElementById('lkReg'), foot=document.getElementById('lkFoot');
-  if(pick){ var keep=(v==='off'||v==='auth'); pick.style.display=keep?'block':'none'; if(!keep) pick.style.setProperty('display','none','important'); else pick.style.removeProperty('display'); }
-  if(lbox) lbox.style.display=(v==='login')?'block':'none';
+  var lbox=document.getElementById('lkLoginBox'), rbox=document.getElementById('lkRegBox'), foot=document.getElementById('lkFoot');
+  var isLogin=(v==='login');
+  /* 门面不再有任何蓝色「登录」按钮：没登录时第一屏就是手机号或邮箱 + 密码 */
+  if(lbox) lbox.style.display=isLogin?'block':'none';
   if(rbox) rbox.style.display=(v==='reg')?'block':'none';
-  /* 登录/注册页：上面那颗 返回/忘记 行也不要和入口按钮同屏 */
-  if(regb) regb.style.display=loggedv?'none':'block';
-  if(ent) ent.textContent=loggedv?'进入':'登录';
-  if(foot) foot.style.display=(v==='login'||v==='reg')?'none':(loggedv?'flex':'none');
-  /* 登录/注册页：头像、名字、说明都收起来，只留输入框 */
+  if(foot) foot.style.display=(isLogin||v==='reg')?'none':'flex';
+  /* 登录 / 注册页：头像、名字、说明都收起来，只留输入框 */
   ['lkAva','lkName','lkSub'].forEach(function(id){
-    var x=document.getElementById(id); if(x) x.style.display=(v==='login'||v==='reg')?'none':'';
+    var x=document.getElementById(id); if(x) x.style.display=(isLogin||v==='reg')?'none':'';
   });
   num.style.display=(v==='pin')?'block':'none';
   pat.style.display=(v==='pattern')?'block':'none';
@@ -2649,7 +2643,7 @@ function lockShow(){
   document.getElementById('lkName').textContent=logged? lkLabel():'还没登录';
   document.getElementById('lkSub').textContent=logged? '客户资料只在这台手机上':'登录后换手机也能同步';
   document.getElementById('lkFoot').style.display=logged?'flex':'none';
-  document.getElementById('lkReg').style.display=logged?'none':'block';
+
   el.classList.add('on');
   lkView(logged? lockMode() : 'auth');
 }
@@ -2937,15 +2931,9 @@ function lockInit(){
   });
 }
 (function lkBind(){
-  var ent=document.getElementById('lkLogin'); if(!ent) return;
-  /* 只留「登录」「注册」两个入口，点了就在本页展开那一页，不跳门户 */
-  ent.addEventListener('click',function(){
-    var w=lkWho(), logged=!!(w.email||w.phone);
-    if(logged && LK_VIEW!=='auth') lkOpen(); else lkView('login');
-  });
-  document.getElementById('lkReg').addEventListener('click',function(){ lkView('reg'); });
-  document.getElementById('lkBack1').addEventListener('click',function(){ lkView('auth'); });
-  document.getElementById('lkBack2').addEventListener('click',function(){ lkView('auth'); });
+  var toReg=document.getElementById('lkToReg');
+  if(toReg) toReg.addEventListener('click',function(){ lkView('reg'); });
+  document.getElementById('lkBack2').addEventListener('click',function(){ lkView('login'); });
   document.getElementById('lkLGo').addEventListener('click',lkDoLogin);
   document.getElementById('lkRGo').addEventListener('click',lkDoReg);
   document.getElementById('lkForgot2').addEventListener('click',function(){ lkGoPortal('forgot'); });
