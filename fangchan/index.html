@@ -99,41 +99,29 @@ h1{font-size:26px;letter-spacing:.5px;margin:0 0 6px;font-weight:700}
   </div>
 
   <div class="panel">
-    <div class="seg">
-      <button id="segLogin" class="on">登录</button>
-      <button id="segSignup">注册</button>
+    <div id="pickBox">
+      <button class="btn pri" id="btnLogin">登录</button>
+      <button class="btn pri" id="btnSignup" style="margin-top:12px">注册</button>
     </div>
 
-    <div id="loginBox">
-      <div id="phoneWrap">
-        <p class="lbl">手机号</p>
-        <input class="fld" id="lphone" type="tel" inputmode="numeric" autocomplete="tel">
-      </div>
-      <div id="emailWrap" style="display:none">
-        <p class="lbl">邮箱</p>
-        <input class="fld" id="lemail" type="text" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="email" placeholder="注册时用的邮箱">
-      </div>
-      <p class="lbl">密码</p>
-      <input class="fld" id="lpass" type="password" autocomplete="current-password" placeholder="至少 6 位">
-      <button class="btn pri" id="loginBtn">登录</button>
+    <div id="loginBox" style="display:none">
+      <input class="fld" id="luser" type="text" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="手机号或邮箱">
+      <input class="fld" id="lpass" type="password" autocomplete="current-password" enterkeyhint="go" placeholder="密码" style="margin-top:10px">
+      <button class="btn pri" id="loginBtn" style="margin-top:14px">进入</button>
       <div class="row2">
+        <button class="linkbtn" id="backPick">返回</button>
         <button class="linkbtn" id="forgot">忘记密码？</button>
-        <button class="linkbtn" id="toSignup">还没账号，去注册</button>
       </div>
       <p class="msg" id="lmsg"></p>
-      <p class="tiny" id="altRow" style="margin:10px 0 0"><button id="altBtn">用邮箱登录</button></p>
     </div>
 
     <div id="signupBox" style="display:none">
-      <p class="lbl">手机号</p>
-      <input class="fld" id="sphone" type="tel" inputmode="numeric" autocomplete="tel">
-      <p class="lbl">邮箱</p>
-      <input class="fld" id="semail" type="text" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="email" placeholder="收确认信、找回密码">
-      <p class="lbl">密码</p>
-      <input class="fld" id="spass" type="password" autocomplete="new-password" placeholder="至少 6 位">
-      <button class="btn pri" id="signupBtn">注册</button>
+      <input class="fld" id="sphone" type="tel" inputmode="tel" autocomplete="tel" placeholder="手机号">
+      <input class="fld" id="semail" type="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="email" placeholder="邮箱" style="margin-top:10px">
+      <input class="fld" id="spass" type="password" autocomplete="new-password" enterkeyhint="go" placeholder="密码" style="margin-top:10px">
+      <button class="btn pri" id="signupBtn" style="margin-top:14px">注册</button>
       <div class="row2">
-        <button class="linkbtn" id="toLogin">已有账号，去登录</button>
+        <button class="linkbtn" id="backPick2">返回</button>
       </div>
       <p class="msg" id="smsg"></p>
     </div>
@@ -196,36 +184,28 @@ function lookupPhone(ph){
 
 /* 登录页和注册页完全分开：点哪个只显示哪个，两边字段不共用 */
 var EMAILLOGIN=false;
+/* 三个状态：pick（只两颗蓝按钮）/ login / signup，一屏只出现一个 */
 function setMode(m){
-  mode=(m==='signup')?'signup':'login';
-  EMAILLOGIN=false;
-  $('segLogin').classList.toggle('on',mode==='login');
-  $('segSignup').classList.toggle('on',mode==='signup');
+  mode=(m==='signup'||m==='login')?m:'pick';
+  $('pickBox').style.display = mode==='pick' ? 'block' : 'none';
   $('loginBox').style.display = mode==='login' ? 'block' : 'none';
   $('signupBox').style.display = mode==='signup' ? 'block' : 'none';
   $('resetBox').style.display='none';
   $('newPassBox').style.display='none';
-  $('phoneWrap').style.display='block';
-  $('emailWrap').style.display='none';
-  $('altRow').style.display='block';
-  $('altBtn').textContent='用邮箱登录';
   msg('lmsg',''); msg('smsg','');
-  try{ if(mode==='login') $('lphone').focus(); else $('sphone').focus(); }catch(e){}
+  try{
+    if(mode==='login') $('luser').focus();
+    else if(mode==='signup') $('sphone').focus();
+  }catch(e){}
 }
-$('segLogin').onclick=function(){ setMode('login'); };
-$('segSignup').onclick=function(){ setMode('signup'); };
-$('toSignup').onclick=function(){ setMode('signup'); };
-$('toLogin').onclick=function(){ setMode('login'); };
+$('btnLogin').onclick=function(){ setMode('login'); };
+$('btnSignup').onclick=function(){ setMode('signup'); };
+$('backPick').onclick=function(){ setMode('pick'); };
+$('backPick2').onclick=function(){ setMode('pick'); };
 function enBtn(v){ ['loginBtn','signupBtn'].forEach(function(id){ var b=$(id); if(b) b.disabled=v; }); }
-/* 手机号不在身上时，退路：改用邮箱登录 */
-$('altBtn').onclick=function(){
-  if(mode!=='login') return;
-  EMAILLOGIN=!EMAILLOGIN;
-  $('phoneWrap').style.display=EMAILLOGIN?'none':'block';
-  $('emailWrap').style.display=EMAILLOGIN?'block':'none';
-  $('altBtn').textContent=EMAILLOGIN?'用手机号登录':'用邮箱登录';
-  msg('lmsg','');
-};
+/* 登录：一个框填手机号或邮箱，回车就进 */
+$('luser').addEventListener('keydown',function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); $('loginBtn').click(); } });
+$('lpass').addEventListener('keydown',function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); $('loginBtn').click(); } });
 
 /* 注册页：手机号 + 邮箱 + 密码，三样都要 */
 $('signupBtn').onclick=function(){
@@ -262,22 +242,18 @@ $('signupBtn').onclick=function(){
   }
 };
 
-/* 登录页：默认手机号 + 密码；只有切到邮箱模式才用邮箱 */
+/* 登录页：手机号或邮箱 + 密码 */
 $('loginBtn').onclick=function(){
   if(!sb){ msg('lmsg','云端组件没加载，检查一下网络再刷新',1); return; }
   var pw=($('lpass').value||'').replace(/^\s+|\s+$/g,'');
-  var ph=normPhone($('lphone').value);
-  var em=($('lemail').value||'').trim();
+  var u=($('luser').value||'').trim();
+  var ph=(u.indexOf('@')<0)?normPhone(u):'';
   var btn=this;
   if(btn.disabled) return;
+  if(!u){ msg('lmsg','填手机号或邮箱',1); return; }
   if(pw.length<6){ msg('lmsg','密码至少 6 位',1); return; }
-  if(EMAILLOGIN){
-    if(!em){ msg('lmsg','填邮箱',1); return; }
-    msg('lmsg','正在登录…'); btn.disabled=true;
-    signIn(em,pw,'');
-    return;
-  }
-  if(ph.length<7){ msg('lmsg','填手机号',1); return; }
+  if(u.indexOf('@')>=0){ msg('lmsg','正在登录…'); btn.disabled=true; signIn(u,pw,''); return; }
+  if(ph.length<7){ msg('lmsg','手机号填完整',1); return; }
   msg('lmsg','正在查这个手机号…'); btn.disabled=true;
   lookupPhone(ph).then(function(real){
     msg('lmsg','正在登录…');
@@ -307,13 +283,14 @@ function signIn(em,pw,ph){
 
 /* 忘记密码 */
 $('forgot').onclick=function(){
-  $('loginBox').style.display='none'; $('signupBox').style.display='none'; $('newPassBox').style.display='none'; $('resetBox').style.display='block';
-  var em=($('lemail').value||'').trim();
+  $('pickBox').style.display='none'; $('loginBox').style.display='none'; $('signupBox').style.display='none'; $('newPassBox').style.display='none'; $('resetBox').style.display='block';
+  var u=($('luser').value||'').trim();
+  var em=u.indexOf('@')>=0?u:'';
   if(em) $('remail').value=em;
   msg('rmsg','');
   /* 手机号登录的人没填邮箱：查一下这个号绑的邮箱，直接填进去 */
-  var ph=normPhone($('lphone').value);
-  if(!em&&!EMAILLOGIN&&ph.length>=7&&sb){
+  var ph=u.indexOf('@')>=0?'':normPhone(u);
+  if(!em&&ph.length>=7&&sb){
     msg('rmsg','正在查这个手机号绑的邮箱…');
     lookupPhone(ph).then(function(real){
       if(/@phone\.fangchan\.app$/i.test(real)){ msg('rmsg','这个账号当初没留邮箱，找回密码得找我们帮你处理。',1); return; }
@@ -339,7 +316,7 @@ $('sendReset').onclick=function(){
 
 /* 重置邮件点回来：hash 里带 type=recovery，直接在本页设新密码 */
 function showNewPass(){
-  $('loginBox').style.display='none'; $('signupBox').style.display='none'; $('resetBox').style.display='none'; $('newPassBox').style.display='block';
+  $('pickBox').style.display='none'; $('loginBox').style.display='none'; $('signupBox').style.display='none'; $('resetBox').style.display='none'; $('newPassBox').style.display='block';
 }
 $('savePass').onclick=function(){
   var a=$('np1').value||'', b=$('np2').value||'';
@@ -357,9 +334,6 @@ $('savePass').onclick=function(){
 
 
 
-/* 锁屏点「忘记密码」进来，直接落在找回面板 */
-if(/[?&]forgot=1/.test(location.search)){ try{ $('forgot').click(); }catch(e){} }
-
 /* 初始化 */
 (function(){
   var h=location.hash||'';
@@ -369,9 +343,11 @@ if(/[?&]forgot=1/.test(location.search)){ try{ $('forgot').click(); }catch(e){} 
       if(ev==='PASSWORD_RECOVERY'){ setTimeout(showNewPass,0); }
     });
   }
-  setMode('login');
+  setMode('pick');
+  /* 锁屏点「忘记密码」进来，直接落在找回面板 */
+  if(/[?&]forgot=1/.test(location.search)){ try{ $('forgot').click(); }catch(e){} }
   var em=''; try{ em=localStorage.getItem('crm_last_email')||''; }catch(e){}
-  if(em&&em.indexOf('@phone.fangchan.app')<0) $('lemail').value=em;
+  if(em&&em.indexOf('@phone.fangchan.app')<0){ try{ $('luser').value=em; }catch(e){} }
 })();
 </script>
 </body>
