@@ -90,7 +90,6 @@ a{color:var(--brand);text-decoration:none}
 .cli .nm{font-size:18px;font-weight:650;letter-spacing:.2px}
 .cli .ph{font-size:13px;color:var(--ink3)}
 .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
-.dot.A{background:var(--hot)} .dot.B{background:var(--warm)} .dot.C{background:var(--cold)}
 .cli .badge{
   margin-left:auto;font-size:12px;padding:3px 9px;border-radius:8px;background:var(--card2);color:var(--ink2);font-weight:600
 }
@@ -138,7 +137,7 @@ a{color:var(--brand);text-decoration:none}
 .fu .s{font-size:13px;color:var(--ink2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fu .d{font-size:13px;font-weight:600;color:var(--ink3);flex:0 0 auto}
 .fu .d.late{color:var(--red)} .fu .d.today{color:var(--hot)}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin:4px 0 14px}
 .stats .s{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center}
 .stats .s .n{font-size:20px;font-weight:700;letter-spacing:-.3px}
 .stats .s .l{font-size:11px;color:var(--ink3);margin-top:1px}
@@ -482,7 +481,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261204.55'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261204.56'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:''};
@@ -497,7 +496,7 @@ computeSIG();
 function norm(c){
   c.areas=c.areas||[]; c.layouts=c.layouts||[]; c.tags=c.tags||[];
   c.followups=(c.followups||[]).map(function(f){ return {id:f.id||uid(),date:f.date||today(),way:f.way||'',text:f.text||'',result:f.result||'',at:f.at||0}; });
-  c.houses=c.houses||[]; c.level=c.level||'B'; c.status=c.status||'新客'; c.kind=c.kind||'';
+  c.houses=c.houses||[]; c.status=c.status||'新客'; c.kind=c.kind||'';
   c.budgetMin=c.budgetMin||0; c.budgetMax=c.budgetMax||0;
   c.updated=c.updated||0; c.created=c.created||0;
   c.del=!!c.del; c.delAt=c.delAt||0; c.purged=!!c.purged;
@@ -1098,7 +1097,7 @@ function openTrash(){
   curId=null;
   var list=inTrash();
   var body=list.length? list.map(function(c){
-    return '<div class="card"><div class="h"><span class="dot '+c.level+'"></span>'+
+    return '<div class="card"><div class="h">'+
       '<span class="nm">'+esc(c.name||'未命名')+'</span>'+
       '<span class="ph">'+esc(c.delAt?new Date(c.delAt).toLocaleDateString('zh-CN'):'')+'</span></div>'+
       '<div class="need">'+esc(needLine(c))+'</div>'+
@@ -1113,7 +1112,7 @@ function openArch(){
   curId=null;
   var list=archived();
   var body=list.length? list.map(function(c){
-    return '<div class="card"><div class="h"><span class="dot '+c.level+'"></span>'+
+    return '<div class="card"><div class="h">'+
       '<span class="nm">'+esc(c.name||'未命名')+'</span></div>'+
       '<div class="need">'+esc(needLine(c))+'</div>'+
       '<div style="display:flex;gap:8px;margin-top:10px">'+
@@ -1251,10 +1250,9 @@ function doCardAct(act,id){
   if(act==='visit'){
     c.followups=c.followups||[];
     c.followups.push({id:uid(),date:today(),way:'带看',text:'已带看',result:'再跟进'});
-    if(c.level==='C') c.level='B'; else if(c.level==='B') c.level='A';
     if(c.status==='新客'||c.status==='已放弃') c.status='带看中';
     c.hold=false; c.updated=Date.now(); save(); renderList();
-    toast('已记带看，意向提到 '+c.level+' 类');
+    toast('已记带看');
     return;
   }
     if(act==='hold'){
@@ -1288,7 +1286,7 @@ function cardHTML(c){
   var dcls=li.cls;
   var last=lastFu(c);
   var card='<button class="card cli'+(c.hold?' hold':'')+'" data-open="'+c.id+'">'+
-    '<div class="h"><span class="dot '+c.level+'"></span>'+
+    '<div class="h">'+
       '<span class="nm">'+esc(c.name||'未命名')+'</span>'+
       (c.fav?'<span class="star">★</span>':'')+
       '<span class="ph">'+(c.phone?'尾号'+esc(c.phone.slice(-4)):'')+'</span>'+
@@ -1338,14 +1336,13 @@ function viewClients(){
     });
   }
   if(filter!=='all') list=list.filter(function(c){
-    if(filter==='A'||filter==='B'||filter==='C') return c.level===filter;
       if(filter==='late'){ var lfd=lastDate(c); return !lfd||diff(today(),lfd)>=7; }
       if(filter==='today'){ return lastDate(c)===today(); }
     if(filter==='fav'){ return !!c.fav; }
     return c.status===filter;
   });
   list=sortClients(list);
-  var chips=[['all','全部'],['late','该联系'],['today','今天跟过'],['fav','★ 收藏'],['A','A 热'],['B','B 温'],['C','C 冷'],
+  var chips=[['all','全部'],['late','该联系'],['today','今天跟过'],['fav','★ 收藏'],
     ['新客','新客'],['带看中','带看中'],['已成交','已成交'],['已放弃','已放弃']];
   var body;
   if(!all.length){
@@ -1355,7 +1352,7 @@ function viewClients(){
   }else{
     body=list.map(cardHTML).join('');
   }
-  var cntTxt=(filter==='all'&&!q)?(all.length+' 位 · A 类 '+all.filter(function(c){return c.level==='A';}).length+' 位')
+  var cntTxt=(filter==='all'&&!q)?(all.length+' 位')
     :('共 '+all.length+' 位 · 当前 '+list.length+' 位');
   return '<div class="top"><div class="r1"><h1>爱夸经纪人</h1><span class="cnt">'+cntTxt+'</span></div>'+
     '<div class="search"><input id="q" placeholder="搜姓名 / 电话 / 区域 / 需求" value="'+esc(q)+'">'+
@@ -1381,14 +1378,13 @@ function viewFollow(){
     else g.fresh.push(c);
   });
   var late=g.cold.length+g.due.length;
-  var aCnt=active.filter(function(c){ return c.level==='A'; }).length;
   var dealAny=all.filter(function(c){ return c.status==='已成交'; }).length;
   function item(c){
     var li=lastInfo(c);
     return '<div class="card fubox"><div class="fu">'+
       '<button class="ck" data-done="'+c.id+'" aria-label="标记已跟进">✓</button>'+
       '<button class="b" data-open="'+c.id+'" style="text-align:left">'+
-        '<div class="nm">'+esc(c.name||'未命名')+' <span class="pill" style="font-size:11px;padding:2px 6px">'+c.level+'</span></div>'+
+        '<div class="nm">'+esc(c.name||'未命名')+'</div>'+
         '<div class="s">'+esc(needLine(c))+' · '+esc(budgetText(c))+'</div>'+
       '</button>'+
       '<span class="d '+li.cls+'">'+esc(li.days===null?'没跟过':li.days<=0?'今天':li.days+'天前')+'</span>'+
@@ -1405,7 +1401,6 @@ function viewFollow(){
     '<div class="list">'+
     '<div class="stats">'+
       '<div class="s"><div class="n">'+all.length+'</div><div class="l">在册客户</div></div>'+
-      '<div class="s"><div class="n" style="color:var(--hot)">'+aCnt+'</div><div class="l">A 类</div></div>'+
       '<div class="s"><div class="n" style="color:var(--red)">'+late+'</div><div class="l">该联系</div></div>'+
       '<div class="s"><div class="n" style="color:var(--ok)">'+dealAny+'</div><div class="l">已成交</div></div>'+
     '</div>'+body+'</div>';
@@ -1540,7 +1535,6 @@ function openDetail(id){
     '<div class="body">'+
     '<div class="pcard">'+
       '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">'+
-        '<span class="dot '+c.level+'"></span><span style="font-weight:650">'+c.level+' 类客户</span>'+
             '<span class="badge '+statusCls(c.status)+'">'+esc(c.status)+'</span>'+
             (c.hold?'<button class="pill b" data-act="hold" data-id="'+c.id+'" style="border:0;font-size:12px">⏸ 暂缓中 · 恢复</button>':'')+
             '<span class="sp" style="flex:1"></span>'+
@@ -1606,15 +1600,8 @@ var AREA_SUG=['城南','城北','城东','城西','学区房','地铁沿线'];
 var LAYOUTS=['一室','两室','三房','四房+'];
 var TAGS=['学区','地铁','采光好','南北通透','精装','毛坯','电梯','朝南','近公园','低总价'];
 function formMode(){ try{ return localStorage.getItem('crm_form_mode')==='full'?'full':'simple'; }catch(e){ return 'simple'; } }
-function setFormMode(m){ try{ localStorage.setItem('crm_form_mode',m==='full'?'full':'simple'); }catch(e){} return formMode(); }
-function customLevels(){ try{ var a=JSON.parse(localStorage.getItem('crm_levels')||'[]'); return Object.prototype.toString.call(a)==='[object Array]'?a:[]; }catch(e){ return []; } }
-function levelList(){
-  var ls=['A','B','C'], ex=customLevels();
-  for(var i=0;i<ex.length;i++) if(ls.indexOf(ex[i])<0) ls.push(ex[i]);
-  return ls;
-}
-function levelLabel(l){ return l==='A'?'A 热':l==='B'?'B 温':l==='C'?'C 冷':l; }
-function bindLayoutFold(){
+    function setFormMode(m){ try{ localStorage.setItem('crm_form_mode',m==='full'?'full':'simple'); }catch(e){} return formMode(); }
+    function bindLayoutFold(){
   var lf=document.getElementById('layoutFold'), lb=document.getElementById('layoutTags'), lc=document.getElementById('layoutCnt');
   if(!lf||!lb) return;
   function sync(){ var n=lb.querySelectorAll('button.on').length; if(lc) lc.textContent=n?('已选 '+n+' 个'):''; }
@@ -1643,7 +1630,6 @@ function openEdit(id){
     c.layouts.filter(function(l){ return LAYOUTS.indexOf(l)<0; }).map(function(l){ return '<button data-layout="'+esc(l)+'" class="on">'+esc(l)+'</button>'; }).join('');
   var tagBtns=TAGS.map(function(t){ return '<button data-tag="'+t+'" class="'+(c.tags.indexOf(t)>=0?'on':'')+'">'+t+'</button>'; }).join('')+
     c.tags.filter(function(t){ return TAGS.indexOf(t)<0; }).map(function(t){ return '<button data-tag="'+esc(t)+'" class="on">'+esc(t)+'</button>'; }).join('');
-  var levelBtns=levelList().map(function(l){ return '<button data-v="'+esc(l)+'" class="'+(c.level===l?'on':'')+'">'+esc(levelLabel(l))+'</button>'; }).join('');
 
   page.innerHTML=pageTop(isNew?'新建客户':'编辑客户','')+
     '<div class="body" style="padding-bottom:calc(30px + var(--sab))">'+
@@ -1679,8 +1665,6 @@ function openEdit(id){
           ['低层','中层','高层','电梯房','不限'].map(function(f){ return '<button data-v="'+f+'" class="'+(c.floor===f?'on':'')+'">'+f+'</button>'; }).join('')+'</div></div>'+
         '<div class="f"><label>关注点（可多选）</label><div class="tags" id="tagTags">'+tagBtns+'</div>'+
           '<div class="addtag"><input id="tagAdd" placeholder="其它关注点"><button id="tagAddBtn">添加</button></div></div>'+
-        '<div class="f"><label>客户意向</label><div class="seg" data-seg="level" id="levelSeg">'+levelBtns+'</div>'+
-          '<div class="addtag"><input id="levelAdd" placeholder="自己加一个，如 老客户介绍"><button id="levelAddBtn">＋ 新增</button></div></div>'+
         '<div class="f"><label>状态</label><div class="seg" data-seg="status">'+
           STATUS.map(function(s){ return '<button data-v="'+s+'" class="'+(c.status===s?'on':'')+'">'+s+'</button>'; }).join('')+'</div></div>'+
       '</div>'+
@@ -1730,16 +1714,6 @@ function openEdit(id){
     var v=document.getElementById('tagAdd').value.trim(); if(!v) return;
     var b=document.createElement('button'); b.setAttribute('data-tag',v); b.className='on'; b.textContent=v;
     document.getElementById('tagTags').appendChild(b); document.getElementById('tagAdd').value='';
-  });
-  /* 客户意向：＋ 新增自定义选项，存本机，下次还在 */
-  document.getElementById('levelAddBtn').addEventListener('click',function(){
-    var el=document.getElementById('levelAdd'), v=el.value.trim(); if(!v) return;
-    var ls=customLevels(); if(ls.indexOf(v)<0){ ls.push(v); try{ localStorage.setItem('crm_levels',JSON.stringify(ls)); }catch(e){} }
-    var b=document.createElement('button'); b.setAttribute('data-v',v); b.textContent=v;
-    Array.prototype.forEach.call(document.querySelectorAll('#levelSeg button'),function(x){ x.classList.remove('on'); });
-    b.className='on';
-    document.getElementById('levelSeg').appendChild(b);
-    el.value='';
   });
   /* 打字就清掉红框和错误提示 */
   [['f_name','err_name'],['f_phone','err_contact'],['f_wechat','err_contact']].forEach(function(pair){
@@ -2087,8 +2061,6 @@ document.addEventListener('click',function(e){
     var way=segVal('way')||'电话';
     c5.followups=c5.followups||[];
     c5.followups.push({id:uid(),date:date,way:way,text:text,result:result,at:Date.now()});
-    /* 「有意向」只升等级，不动阶段（阶段由自己判断） */
-    if(result==='有意向'&&c5.level!=='A'){ c5.level=(c5.level==='C')?'B':'A'; }
     audit('followup_add','followup',c5.id,c5.followups[c5.followups.length-1].id,null,{date:date,result:result,text:text});
     c5.updated=Date.now();
     logEvent('follow_add'); save(); closeSheet(); showDone('跟进已保存',function(){ tab='clients'; filter='all'; closePage(); renderTabs(); renderList(); });
@@ -2112,7 +2084,6 @@ document.addEventListener('click',function(e){
       phone:phv,
       wechat:wxv,
           kind:segVal('kind')||'',
-      level:segVal('level')||(rec?rec.level:'B'),
       status:segVal('status')||(rec?rec.status:'新客'),
       areas:tagsOf('area'),
       layouts:tagsOf('layout'),
@@ -2346,12 +2317,12 @@ function exportJson(){
   renderList(); toast('备份已导出');
 }
 function exportCsv(){
-      var head=['姓名','手机号','微信','意向','等级','状态','预算','区域','户型','面积','楼层','关注点','最后跟进','跟进次数','最近跟进','备注'];
+      var head=['姓名','手机号','微信','意向','状态','预算','区域','户型','面积','楼层','关注点','最后跟进','跟进次数','最近跟进','备注'];
   function q2(v){ v=String(v==null?'':v).replace(/"/g,'""'); return '"'+v+'"'; }
   var rows=[head.map(q2).join(',')];
   ST.clients.forEach(function(c){
     var fs=(c.followups||[]).slice().sort(function(a,b){ return a.date<b.date?1:-1; });
-    rows.push([c.name,c.phone,c.wechat,kindName(c.kind),c.level,c.status,budgetText(c),
+    rows.push([c.name,c.phone,c.wechat,kindName(c.kind),c.status,budgetText(c),
       (c.areas||[]).join(' '),(c.layouts||[]).join('/'),c.size,c.floor,(c.tags||[]).join(' '),
       lastDate(c),(c.followups||[]).length,fs[0]?(fs[0].date+' '+(fs[0].way||'')+' '+(fs[0].text||'')):'',
       c.note].map(q2).join(','));
