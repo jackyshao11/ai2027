@@ -329,7 +329,7 @@ a{color:var(--brand);text-decoration:none}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.13'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.14'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false};
@@ -1165,6 +1165,7 @@ function viewMe(){ maybeAutoGeo();
       '<button class="ghost" id="impBtn">从备份导入恢复</button>'+
       '<input type="file" id="impFile" accept="application/json,.json" style="display:none">'+
       '<div class="hint">换手机、清理浏览器数据前记得先导出。导入会覆盖当前全部数据。</div>'+
+      '<button class="ghost danger" id="clear">清空全部数据</button>'+
     '</div>'+
     '<div class="sec">日期与城市</div>'+
     '<div class="card">'+
@@ -1194,12 +1195,7 @@ function viewMe(){ maybeAutoGeo();
       '<button class="ghost" id="chkUpd" style="margin-top:0">检查更新</button>'+
       '<div class="hint">发了新版本这里能看到；加到主屏的不用删图标重装，正在填的内容也不会被刷掉。</div>'+
     '</div>'+
-    '<div class="sec">示例与清理</div>'+
-    '<div class="card">'+
-      '<button class="ghost" id="demo" style="margin-top:0">生成 3 个示例客户</button>'+
-      '<button class="ghost danger" id="clear">清空全部数据</button>'+
-      '<div class="hint">示例客户名字带「示例」前缀，试完可以在列表里删掉。</div>'+
-    '</div>'+
+
     '<div class="hint" style="text-align:center;margin:22px 0 10px">爱夸经纪人 · 经纪人的客户本 · 云同步版 v2.1<br>添加到主屏可全屏使用，离线可用</div>'+
   '</div>';
 }
@@ -1716,7 +1712,7 @@ document.addEventListener('click',function(e){
   if(t.id==='expJson'){ exportJson(); return; }
   if(t.id==='expCsv'){ exportCsv(); return; }
   if(t.id==='impBtn'){ document.getElementById('impFile').click(); return; }
-  if(t.id==='demo'){ addDemo(); return; }
+
   if(t.id==='clear'){
     askConfirm('清空全部客户数据？建议先导出备份。设置和日期基准会保留。','清空',function(){
       ST.clients=[]; ST.audit=[]; save(); renderList(); toast('已清空');
@@ -1855,29 +1851,6 @@ function exportCsv(){
   ST.lastBackup=new Date().toISOString(); save();
   download('客户清单-'+today()+'.csv','\ufeff'+rows.join('\r\n'),'text/csv;charset=utf-8');
   renderList(); toast('CSV 已导出');
-}
-function addDemo(){
-  var t=today();
-  var demo=[
-    {name:'示例·王先生',phone:'13800138000',wechat:'wang138',kind:'买',level:'A',status:'带看中',
-     areas:['城南','万科城'],layouts:['三房'],tags:['学区','采光好','电梯'],size:'95-110',floor:'高层',
-     budgetMin:260,budgetMax:300,next:t,
-     note:'二胎家庭，2027 年 3 月前要住进去，首付 120 万，看学区',
-     followups:[{id:uid(),date:addDays(t,-3),way:'带看',text:'看了万科城 12 栋 1802，觉得采光好但嫌总价高',result:'考虑中'}],
-     houses:[{id:uid(),name:'万科城 3期 12栋 1802',tag:'已看'}]},
-    {name:'示例·李女士',phone:'13900139000',wechat:'',kind:'租',level:'B',status:'新客',
-     areas:['地铁沿线','城东'],layouts:['两室'],tags:['地铁','精装'],size:'70',floor:'电梯房',
-     budgetMin:3500,budgetMax:4500,next:addDays(t,1),
-     note:'公司外派，一个月内入住，最好带家具',
-     followups:[],houses:[]},
-    {name:'示例·张总',phone:'13700137000',wechat:'zhang_zs',kind:'买',level:'A',status:'新客',
-     areas:['城西','滨江花园'],layouts:['三房','四房+'],tags:['南北通透','近公园'],size:'120-140',floor:'中层',
-     budgetMin:480,budgetMax:520,next:addDays(t,-2),
-     note:'卖旧换新，要求 3 个月内成交，希望挂牌价有优势',
-     followups:[],houses:[]}
-  ];
-  demo.forEach(function(d){ d.id=uid(); d.created=t; d.updated=Date.now(); ST.clients.unshift(norm(d)); });
-  save(); tab='clients'; renderTabs(); renderList(); toast('已生成 3 个示例客户');
 }
 
 /* ---------- 草稿：正在填的内容，发版/切走都不丢 ---------- */
