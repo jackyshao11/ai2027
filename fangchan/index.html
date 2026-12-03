@@ -348,7 +348,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.23'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.24'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false};
@@ -1685,25 +1685,10 @@ function openFu(id){
     '<div class="f"><label>聊了什么 / 客户反馈</label><textarea id="fuText" placeholder="如：带看万科城 2 套，觉得 12 栋朝南的不错，但嫌总价高"></textarea></div>'+
     '<div class="f"><label>结果（选填）</label><div class="seg" data-seg="result">'+
       ['有意向','考虑中','再跟进','已拒绝'].map(function(r){ return '<button data-v="'+r+'">'+r+'</button>'; }).join('')+'</div></div>'+
-        '<div class="f"><label>下次联系（选填）</label>'+
-          '<div class="pushes" id="pushes">'+
-            [1,3,7,14].map(function(d){ return '<button data-push="'+d+'">'+d+' 天后</button>'; }).join('')+
-          '</div>'+
-          '<input id="fuNext" type="date" value="'+esc(c.next||'')+'" style="margin-top:10px">'+
-          '<div class="hint">不想定就不填。「待跟进」按最后跟进日期自动排，谁久没联系谁自动冒到最上面。</div>'+
-        '</div>'+
     '<button class="primary" id="fuSave" data-id="'+id+'">保存跟进</button>'+
   '</div>';
   openSheet(html);
   bindSegs();
-  var nx=document.getElementById('fuNext');
-  Array.prototype.forEach.call(document.querySelectorAll('#pushes button'),function(b){
-    b.addEventListener('click',function(){
-      Array.prototype.forEach.call(document.querySelectorAll('#pushes button'),function(x){ x.classList.remove('on'); });
-      b.classList.add('on');
-      nx.value=addDays(document.getElementById('fuDate').value||today(), Number(b.getAttribute('data-push')));
-    });
-  });
 }
 
 /* ---------- 房源 ---------- */
@@ -1866,10 +1851,8 @@ document.addEventListener('click',function(e){
     var text=document.getElementById('fuText').value.trim();
     var result=segVal('result');
     var way=segVal('way')||'电话';
-    var next=document.getElementById('fuNext').value;
     c5.followups=c5.followups||[];
     c5.followups.push({id:uid(),date:date,way:way,text:text,result:result,at:Date.now()});
-        c5.next=next||'';
     /* 「有意向」只升等级，不动阶段（阶段由自己判断） */
     if(result==='有意向'&&c5.level!=='A'){ c5.level=(c5.level==='C')?'B':'A'; }
     audit('followup_add','followup',c5.id,c5.followups[c5.followups.length-1].id,null,{date:date,result:result,text:text});
