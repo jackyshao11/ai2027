@@ -59,6 +59,13 @@ h1{font-size:26px;letter-spacing:.5px;margin:0 0 6px;font-weight:700}
 .sub{font-size:13px;color:var(--ink3);margin:0}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:20px 0 0;box-shadow:0 6px 20px rgba(0,0,0,.04)}
 .lbl{font-size:13px;color:var(--ink2);margin:0 0 6px;font-weight:500}
+.fldlab{display:block;text-align:left;font-size:13px;color:var(--ink3);margin:14px 3px 0;line-height:1.2}
+.fldlab+.fld,.fldlab+.pw>.fld{margin-top:6px!important}
+.pw{position:relative}
+.pw>.fld{padding-right:50px}
+.eye{position:absolute;right:5px;top:5px;width:42px;height:38px;border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;color:var(--ink3);-webkit-tap-highlight-color:transparent}
+.eye.on{color:var(--brand)}
+.eye svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .lbl .opt{color:var(--ink3);font-weight:400}
 .fld{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);
   font-size:16px;outline:none;margin:0 0 12px;font-family:inherit}
@@ -343,7 +350,32 @@ $('savePass').onclick=function(){
       if(ev==='PASSWORD_RECOVERY'){ setTimeout(showNewPass,0); }
     });
   }
-  setMode('pick');
+      /* 每个框上面一行小字：账号 / 密码 / 手机号 / 邮箱 */
+      [['luser','账号'],['lpass','密码'],['sphone','手机号'],['semail','邮箱'],['spass','密码']].forEach(function(a){
+        var i=$(a[0]); if(!i||i.getAttribute('data-lab')) return;
+        i.setAttribute('data-lab','1');
+        var d=document.createElement('div'); d.className='fldlab'; d.textContent=a[1];
+        i.parentNode.insertBefore(d,i);
+      });
+      /* 密码框右侧眼睛 */
+      ['lpass','spass','np1','np2'].forEach(function(id){
+        var i=$(id); if(!i||i.getAttribute('data-eye')) return;
+        i.setAttribute('data-eye','1');
+        var w=document.createElement('div'); w.className='pw';
+        i.parentNode.insertBefore(w,i); w.appendChild(i);
+        var b=document.createElement('button'); b.type='button'; b.className='eye';
+        b.setAttribute('aria-label','显示密码');
+        b.innerHTML='<svg viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.7"/></svg>';
+        b.addEventListener('click',function(ev){
+          ev.preventDefault();
+          var show=(i.type==='password');
+          i.type=show?'text':'password';
+          b.className='eye'+(show?' on':'');
+          try{ i.focus(); var L=i.value.length; i.setSelectionRange(L,L); }catch(e){}
+        });
+        w.appendChild(b);
+      });
+      setMode('pick');
   /* 锁屏点「忘记密码」进来，直接落在找回面板 */
   if(/[?&]forgot=1/.test(location.search)){ try{ $('forgot').click(); }catch(e){} }
   var em=''; try{ em=localStorage.getItem('crm_last_email')||''; }catch(e){}
