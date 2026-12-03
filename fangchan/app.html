@@ -472,7 +472,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.43'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.44'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:''};
@@ -1905,7 +1905,9 @@ document.addEventListener('click',function(e){
   if(t.id==='chkUpd'){ checkVersion(true); return; }
   var ubEl=t.closest('[data-upd]');
   if(ubEl){
-    if(ubEl.getAttribute('data-upd')==='now'){ applyUpdate(); }
+    var ubAct=ubEl.getAttribute('data-upd');
+    if(ubAct==='now'){ applyUpdate(); }
+    else if(ubAct==='nuke'){ nukeAndReload(pendingBuild||''); }
     else { hideUpdBar(); lsSet('fcr_upd_prompt_build',pendingBuild||''); lsSet('fcr_upd_prompt_ts',String(Date.now())); }
     return;
   }
@@ -2400,11 +2402,37 @@ function showUpdBar(build,stuck){
   var bar=document.getElementById('updBar');
   if(!bar){ bar=document.createElement('div'); bar.id='updBar'; bar.className='updbar'; document.body.appendChild(bar); }
   bar.innerHTML=stuck
-    ? '<span>新版本已经就绪，请完全关闭 App 后重新打开</span><button data-upd="later">知道了</button>'
+    ? '<span>新版本已就绪，点「强制刷新」清理旧缓存</span><button data-upd="nuke">强制刷新</button><button data-upd="later">知道了</button>'
     : '<span>发现新版本</span><button data-upd="now">立即更新</button><button data-upd="later">稍后</button>';
   bar.classList.add('on');
 }
 function hideUpdBar(){ var b=document.getElementById('updBar'); if(b) b.classList.remove('on'); }
+/* 点过一次更新还是旧的（电脑端旧 SW/缓存）：注销 SW、清空所有缓存，再带时间戳硬跳一次 */
+function nukeAndReload(build){
+  if(updNavigating) return; updNavigating=true;
+  try{ document.documentElement.classList.add('updOut'); }catch(e){}
+  var jobs=[];
+  try{
+    if('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations){
+      jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){
+        return Promise.all(rs.map(function(r){ return r.unregister(); }));
+      }).catch(function(){}));
+    }
+  }catch(e){}
+  try{
+    if(window.caches && caches.keys){
+      jobs.push(caches.keys().then(function(ks){
+        return Promise.all(ks.map(function(k){ return caches.delete(k); }));
+      }).catch(function(){}));
+    }
+  }catch(e){}
+  Promise.all(jobs).catch(function(){}).then(function(){
+    try{ lsSet('fcr_upd_tried',build||'x'); }catch(e){}
+    var u=location.pathname+'?v='+encodeURIComponent(build||'1')+'&nc='+Date.now();
+    setTimeout(function(){ location.replace(u); },150);
+    setTimeout(function(){ try{ document.documentElement.classList.remove('updOut'); }catch(e){} },6000);
+  });
+}
 function applyUpdate(){
   hideUpdBar();
   saveDraftNow();
@@ -2437,8 +2465,8 @@ function checkVersion(manual){
     pendingBuild=v.build;
     var el=document.activeElement, typing=el&&/^(input|textarea)$/i.test(el.tagName||'');
     if(manual){ showUpdBar(v.build); return; }
-    // 点过「立即更新」还是没对上：不再自动重复打扰，只在手动检查时提示
-    if(lsGet('fcr_upd_tried')===v.build) return;
+    // 点过一次「立即更新」还是没对上（旧 SW / 旧缓存）→ 给「强制刷新」，不自动打扰
+    if(lsGet('fcr_upd_tried')===v.build){ showUpdBar(v.build,true); return; }
     // 不自动刷新页面：只挂一条底部提示，用户自己点「立即更新」
     if(busy()!=='idle'||typing){ showUpdBar(v.build); return; }
     var pb=lsGet('fcr_upd_prompt_build')||'', pts=Number(lsGet('fcr_upd_prompt_ts')||0);
