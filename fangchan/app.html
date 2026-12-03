@@ -400,8 +400,30 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
       </div>
 
       <div class="lk-err" id="lkErr"></div>
-      <button class="lk-btn" id="lkLogin">登录</button>
-      <button class="lk-ghost" id="lkReg" style="display:none">还没有账号，去注册</button>
+
+      <!-- 没登录：只有「登录」「注册」两颗蓝底白字按钮 -->
+      <div id="lkPick">
+        <button class="lk-btn" id="lkLogin">登录</button>
+        <button class="lk-btn" id="lkReg" style="display:none">注册</button>
+      </div>
+
+      <!-- 登录页：手机号或邮箱 + 密码，回车直接进 -->
+      <div id="lkLoginBox" style="display:none">
+        <input class="lk-in" id="lkLUser" type="text" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="手机号或邮箱">
+        <input class="lk-in" id="lkLPass" type="password" autocomplete="current-password" enterkeyhint="go" placeholder="密码">
+        <button class="lk-pri" id="lkLGo">进入</button>
+        <div class="lk-a-row"><button class="lk-a" id="lkBack1">返回</button><button class="lk-a" id="lkForgot2">忘记密码</button></div>
+      </div>
+
+      <!-- 注册页：手机号 / 邮箱 / 密码 三个空框 -->
+      <div id="lkRegBox" style="display:none">
+        <input class="lk-in" id="lkRPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="手机号">
+        <input class="lk-in" id="lkREmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="邮箱">
+        <input class="lk-in" id="lkRPass" type="password" autocomplete="new-password" enterkeyhint="go" placeholder="密码">
+        <button class="lk-pri" id="lkRGo">注册</button>
+        <div class="lk-a-row"><button class="lk-a" id="lkBack2">返回</button></div>
+      </div>
+
       <div class="lk-foot" id="lkFoot">
         <button class="lk-a" id="lkSwitch">切换账号</button>
         <button class="lk-a" id="lkForgot">忘记密码？</button>
@@ -2585,10 +2607,19 @@ function lkView(v){
   LK_VIEW=v; lkErr('');
   var num=document.getElementById('lkNumWrap'), pat=document.getElementById('lkPatWrap'), full=document.getElementById('lkFull'), ent=document.getElementById('lkLogin');
   var pin=document.getElementById('lkPin');
+  var wv=lkWho(), loggedv=!!(wv.email||wv.phone);
+  var pick=document.getElementById('lkPick'), lbox=document.getElementById('lkLoginBox'), rbox=document.getElementById('lkRegBox');
+  var regb=document.getElementById('lkReg'), foot=document.getElementById('lkFoot');
+  if(pick) pick.style.display=(v==='off'||v==='auth')?'block':'none';
+  if(lbox) lbox.style.display=(v==='login')?'block':'none';
+  if(rbox) rbox.style.display=(v==='reg')?'block':'none';
+  if(regb) regb.style.display=loggedv?'none':'block';
+  if(ent) ent.textContent=loggedv?'进入':'登录';
+  if(foot) foot.style.display=(v==='login'||v==='reg')?'none':(loggedv?'flex':'none');
   num.style.display=(v==='pin')?'block':'none';
   pat.style.display=(v==='pattern')?'block':'none';
   full.className=(v==='full')?'lk-full on':'lk-full';
-  ent.style.display=(v==='off'||v==='auth')?'block':'none';
+
   document.getElementById('lkFace').style.display=(v==='pin'&&lkHasCred())?'block':'none';
   document.getElementById('lkUsePat').style.display=(v==='pin'&&lkGet(LK_PAT))?'inline-block':'none';
   document.getElementById('lkUsePin').style.display=(v==='pattern'&&lkGet(LK_PIN))?'inline-block':'none';
@@ -2597,6 +2628,14 @@ function lkView(v){
   if(v==='pin'){ lkDots(0); pin.value=''; setTimeout(function(){ try{ if(!pin.disabled) pin.focus(); }catch(e){} },220); }
   if(v==='pattern'){ lkPatReset(); }
   if(v==='full'){ var f=document.getElementById('lkFullPass'); f.value=''; setTimeout(function(){ try{ f.focus(); }catch(e){} },220); }
+  if(v==='login'){ var lu=document.getElementById('lkLUser'), lp=document.getElementById('lkLPass');
+    if(lp) lp.value='';
+    if(lu&&!lu.value){ var le=''; try{ le=localStorage.getItem('crm_last_email')||''; }catch(e){} if(le&&le.indexOf('@phone.fangchan.app')<0) lu.value=le; }
+    setTimeout(function(){ try{ if(lu&&!lu.value) lu.focus(); else if(lp) lp.focus(); }catch(e){} },220);
+  }
+  if(v==='reg'){ ['lkRPhone','lkREmail','lkRPass'].forEach(function(id){ var x=document.getElementById(id); if(x) x.value=''; });
+    setTimeout(function(){ try{ document.getElementById('lkRPhone').focus(); }catch(e){} },220);
+  }
   if(lkWait()>0 && (v==='pin'||v==='pattern')) lkCountdown();
 }
 function lockShow(){
@@ -2722,6 +2761,86 @@ function lkRegFace(){
     }).catch(function(){ return false; });
   }).catch(function(){ return false; });
 }
+/* 锁屏上的登录/注册：就在这一页完成，不再跳门户 */
+function lkResolveAcc(u){
+  u=String(u||'').trim();
+  if(!sb) return Promise.reject(new Error('没连上网，刷新一下再试'));
+  if(u.indexOf('@')>0) return Promise.resolve(u);
+  var ph=u.replace(/[^0-9]/g,'');
+  if(ph.length<7) return Promise.reject(new Error('手机号或邮箱没填对'));
+  return sb.rpc('alias_lookup',{p:ph}).then(function(r){
+    if(r&&r.error) throw new Error(r.error.message||'查不到这个手机号');
+    if(!r||!r.data) throw new Error('这个手机号还没绑账号，用注册时的邮箱登录，或者去注册');
+    return r.data;
+  });
+}
+function lkAfterAuth(em,ph,sess){
+  if(sess) SESSION=sess;
+  LAST_EMAIL=em||LAST_EMAIL;
+  try{ if(em) localStorage.setItem('crm_last_email',em); }catch(e){}
+  if(ph) bindPhone(ph,em);
+  SYNC_STATE='syncing';
+  lkErr('');
+  lkOpen();
+  try{ renderList(); }catch(e){}
+  afterLogin();
+}
+function lkDoLogin(){
+  var u=((document.getElementById('lkLUser')||{}).value||'').trim();
+  var pw=((document.getElementById('lkLPass')||{}).value||'');
+  if(!u||pw.length<6){ lkErr('手机号或邮箱 + 至少 6 位密码'); return; }
+  var btn=document.getElementById('lkLGo'); if(btn) btn.disabled=true;
+  lkErr('正在登录…');
+  var ph=u.indexOf('@')<0?u.replace(/[^0-9]/g,''):'';
+  lkResolveAcc(u).then(function(em){
+    if(!sb) throw new Error('没连上网，刷新一下再试');
+    return sb.auth.signInWithPassword({email:em,password:pw}).then(function(r){
+      if(r&&r.error){
+        var m=r.error.message||'';
+        if(/Invalid login/i.test(m)) throw new Error('密码不对，对一下大小写和结尾空格');
+        if(/not confirmed|email not confirmed/i.test(m)) throw new Error('邮箱还没验证，先去邮箱点确认链接');
+        if(/rate limit|too many/i.test(m)) throw new Error('试太多次了，等一分钟再试');
+        throw new Error('登录失败：'+m);
+      }
+      if(!r.data||!r.data.session) throw new Error('登录没成功，稍后再试');
+      lkAfterAuth(em,ph,r.data.session);
+    });
+  }).catch(function(e){
+    if(btn) btn.disabled=false;
+    lkErr((e&&e.message)||'登录失败，稍后再试');
+    lkShake();
+  });
+}
+function lkDoReg(){
+  var ph=((document.getElementById('lkRPhone')||{}).value||'').replace(/[^0-9]/g,'');
+  var em=((document.getElementById('lkREmail')||{}).value||'').trim();
+  var pw=((document.getElementById('lkRPass')||{}).value||'');
+  if(ph.length<7){ lkErr('手机号填完整'); return; }
+  if(!(em.indexOf('@')>0&&em.indexOf('.')>0)){ lkErr('邮箱没填对'); return; }
+  if(pw.length<6){ lkErr('密码至少 6 位'); return; }
+  var btn=document.getElementById('lkRGo'); if(btn) btn.disabled=true;
+  lkErr('正在注册…');
+  if(!sb){ lkErr('没连上网，刷新一下再试'); if(btn) btn.disabled=false; return; }
+  sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:siteUrl()}}).then(function(r){
+    if(r&&r.error){
+      var m=r.error.message||'';
+      if(/already registered|already exists/i.test(m)) throw new Error('这个邮箱注册过了，直接去登录');
+      if(/rate limit|too many/i.test(m)) throw new Error('试太多次了，等一分钟再试');
+      throw new Error('注册失败：'+m);
+    }
+    if(!r.data||!r.data.session){
+      try{ localStorage.setItem('crm_last_email',em); localStorage.setItem('crm_last_phone',ph); }catch(e){}
+      if(btn) btn.disabled=false;
+      lkErr('账号已建好，去 '+em+' 点确认邮件里的链接，回来这里登录');
+      return;
+    }
+    lkAfterAuth(em,ph,r.data.session);
+  }).catch(function(e){
+    if(btn) btn.disabled=false;
+    lkErr((e&&e.message)||'注册失败，稍后再试');
+    lkShake();
+  });
+}
 function lkGoPortal(kind){
   try{ location.href='./index.html?'+(kind==='forgot'?'forgot=1':(kind==='reg'?'auth=new&gate=1':'gate=1&login=1')); }catch(e){}
 }
@@ -2814,13 +2933,26 @@ function lockInit(){
 }
 (function lkBind(){
   var ent=document.getElementById('lkLogin'); if(!ent) return;
-  /* 只留「登录」「注册」两个入口：没登录一律回门户，进去必须过账号 */
+  /* 只留「登录」「注册」两个入口，点了就在本页展开那一页，不跳门户 */
   ent.addEventListener('click',function(){
     var w=lkWho(), logged=!!(w.email||w.phone);
-    if(logged && LK_VIEW!=='auth') lkOpen(); else lkGoPortal('login');
+    if(logged && LK_VIEW!=='auth') lkOpen(); else lkView('login');
   });
-  document.getElementById('lkReg').addEventListener('click',function(){ lkGoPortal('reg'); });
-  document.getElementById('lkSwitch').addEventListener('click',function(){ lkGoPortal('switch'); });
+  document.getElementById('lkReg').addEventListener('click',function(){ lkView('reg'); });
+  document.getElementById('lkBack1').addEventListener('click',function(){ lkView('auth'); });
+  document.getElementById('lkBack2').addEventListener('click',function(){ lkView('auth'); });
+  document.getElementById('lkLGo').addEventListener('click',lkDoLogin);
+  document.getElementById('lkRGo').addEventListener('click',lkDoReg);
+  document.getElementById('lkForgot2').addEventListener('click',function(){ lkGoPortal('forgot'); });
+  ['lkLUser','lkLPass'].forEach(function(id){
+    var x=document.getElementById(id); if(!x) return;
+    x.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); lkDoLogin(); } });
+  });
+  document.getElementById('lkRPass').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); lkDoReg(); } });
+  document.getElementById('lkSwitch').addEventListener('click',function(){
+    try{ localStorage.removeItem('crm_last_email'); localStorage.removeItem('crm_last_phone'); }catch(e){}
+    lkView('auth'); lkErr('');
+  });
   document.getElementById('lkForgot').addEventListener('click',function(){ lkGoPortal('forgot'); });
   document.getElementById('lkFace').addEventListener('click',lkFaceUnlock);
   document.getElementById('lkFullGo').addEventListener('click',lkTryFull);
