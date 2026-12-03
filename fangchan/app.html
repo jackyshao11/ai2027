@@ -158,6 +158,11 @@ a{color:var(--brand);text-decoration:none}
   width:58px;height:58px;border-radius:50%;background:var(--brand);color:#fff;font-size:32px;
   display:grid;place-items:center;box-shadow:0 8px 22px rgba(31,111,235,.35)
 }
+/* 电脑端：＋ 跟着主内容栏走，不再飘在浏览器最右边 */
+@media (min-width:700px){
+  .fab{right:calc(50vw - 320px + 20px)}
+  .updbar{left:auto;right:calc(50vw - 320px + 12px);width:616px;max-width:calc(100vw - 24px)}
+}
 
 /* 底部 Tab */
 .tabs{
@@ -295,7 +300,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 .pushes button.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .hint{font-size:13.5px;color:var(--ink3);margin-top:8px;line-height:1.6}
 /* 新版本提示条 */
-.updbar{position:fixed;left:12px;right:12px;bottom:calc(16px + var(--sab));z-index:95;display:none;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:#0f172a;color:#fff;font-size:13px;box-shadow:0 12px 30px rgba(0,0,0,.28)}
+.updbar{position:fixed;left:12px;right:12px;bottom:calc(var(--nav) + 12px + var(--sab));z-index:95;display:none;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:#0f172a;color:#fff;font-size:13px;box-shadow:0 12px 30px rgba(0,0,0,.28)}
 .updbar.on{display:flex}
 .updbar span{flex:1;line-height:1.4}
 .updbar button{border:0;border-radius:9px;padding:7px 11px;font-size:13px;background:rgba(255,255,255,.16);color:#fff}
@@ -472,7 +477,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261203.44'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261203.45'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:''};
