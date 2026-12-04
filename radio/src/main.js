@@ -1691,10 +1691,7 @@ function buildRow(s, i) {
   var eq = document.createElement('span');
   eq.className = 'row-eq';
   eq.innerHTML = '<i></i><i></i><i></i>';
-  var cc = document.createElement('span');
-  cc.className = 'row-cc';
-  cc.textContent = s.country || '';
-  side.appendChild(eq); side.appendChild(cc);
+      side.appendChild(eq);
 
   b.appendChild(idx); b.appendChild(main); b.appendChild(side);
   b.addEventListener('click', function (ev) {
