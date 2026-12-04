@@ -29,6 +29,22 @@
     --red:#ff6b6b; --red-soft:#2a1a1c; --ok:#3ddc97; --ok-soft:#12261f;
   }
 }
+/* 外观：手动指定主题时盖过系统设置 */
+html[data-theme="light"]{--bg:#f2f3f5;--card:#fff;--card2:#f7f8fa;--ink:#111315;--ink2:#5c6470;--ink3:#98a0ad;--line:#e6e8ec;--hot:#e8590c;--warm:#c99000;--cold:#7a8699;--red:#e03131;--red-soft:#fdecec;--ok:#0e9f6e;--ok-soft:#e7f7f1}
+html[data-theme="dark"]{--bg:#0e1013;--card:#181b1f;--card2:#1f2328;--ink:#f2f4f7;--ink2:#a8b0bc;--ink3:#727b88;--line:#2a2f36;--hot:#ff8f4d;--warm:#f0b429;--cold:#8b96a6;--red:#ff6b6b;--red-soft:#2a1a1c;--ok:#3ddc97;--ok-soft:#12261f}
+html[data-bg="dots"] body{background-image:radial-gradient(rgba(0,0,0,.07) 1px,transparent 1px);background-size:15px 15px}
+html[data-theme="dark"][data-bg="dots"] body{background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px)}
+html[data-bg="grid"] body{background-image:linear-gradient(rgba(0,0,0,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.055) 1px,transparent 1px);background-size:22px 22px}
+html[data-theme="dark"][data-bg="grid"] body{background-image:linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px)}
+html[data-bg="soft"] body{background-image:linear-gradient(165deg,var(--brand-soft),transparent 55%)}
+/* 我的：副标题可点开/收起 */
+.sec.tg{cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.sec.tg .cv{margin-left:auto;font-size:12px;color:var(--ink3);transition:transform .18s;line-height:1}
+.sec.tg.cl .cv{transform:rotate(-90deg)}
+.swatch{width:34px;height:34px;border-radius:50%;border:2px solid transparent;padding:0;margin:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;line-height:1}
+.swatch.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--card) inset}
+.lab{font-size:13px;color:var(--ink3);margin:16px 0 8px;font-weight:600}
+.card .lab:first-child{margin-top:0}
 .doneov{position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;background:rgba(242,243,245,.86);opacity:0;transition:opacity .18s;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:none}
 @media (prefers-color-scheme:dark){.doneov{background:rgba(14,16,19,.86)}}
 .doneov.on{opacity:1;pointer-events:auto}
@@ -466,10 +482,10 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261204.66'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261204.68'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
-var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:''};
+var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:'',theme:'auto',accent:'#1f6feb',bgStyle:'plain'};
 try{ var raw=localStorage.getItem(KEY)||localStorage.getItem('fcr_v1');
   if(raw){ var o=JSON.parse(raw);
     if(o&&o.clients){ ST.clients=o.clients.map(norm); ST.lastBackup=o.lastBackup||null; }
@@ -477,6 +493,7 @@ try{ var raw=localStorage.getItem(KEY)||localStorage.getItem('fcr_v1');
     if(o&&o.audit&&o.audit.length) ST.audit=o.audit.slice(0,2000);
   }
 }catch(e){}
+applyAppearance();
 computeSIG();
 function norm(c){
   c.areas=c.areas||[]; c.layouts=c.layouts||[]; c.tags=c.tags||[];
@@ -1154,7 +1171,7 @@ function renderList(){
   swOpen=null;
   if(tab==='clients') app.innerHTML=viewClients();
   else if(tab==='follow') app.innerHTML=viewFollow();
-  else app.innerHTML=viewMe();
+  else { app.innerHTML=viewMe(); bindMeSecs(); }
   swBind();
   window.scrollTo(0,0);
 }
@@ -1472,6 +1489,103 @@ function forgotSheet(){
       '<button class="ghost" data-close="1">知道了</button>'+
     '</div>');
 }
+/* ---------- 外观：主题 / 主色 / 背景 ---------- */
+function hexA(hex,a){
+  var h=String(hex||'#1f6feb').replace('#','');
+  if(h.length===3) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  var r=parseInt(h.slice(0,2),16)||0,g=parseInt(h.slice(2,4),16)||0,b=parseInt(h.slice(4,6),16)||0;
+  return 'rgba('+r+','+g+','+b+','+a+')';
+}
+function sysDark(){
+  try{ return !!(window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches); }catch(e){ return false; }
+}
+function applyAppearance(){
+  var r=document.documentElement, th=SET.theme||'auto';
+  if(th==='auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme',th);
+  var dark = th==='dark' || (th==='auto'&&sysDark());
+  var ac=SET.accent||'#1f6feb';
+  r.style.setProperty('--brand',ac);
+  r.style.setProperty('--pri',ac);
+  r.style.setProperty('--brand-soft',hexA(ac, dark?0.20:0.10));
+  r.setAttribute('data-bg', SET.bgStyle||'plain');
+  try{
+    var m=document.querySelector('meta[name="theme-color"]');
+    if(m) m.setAttribute('content', dark?'#111315':'#ffffff');
+  }catch(e){}
+}
+var ACCENTS=['#1f6feb','#0e9f6e','#e8590c','#7c3aed','#e11d48','#111315'];
+var BGS=[['plain','纯色'],['dots','微点'],['grid','方格'],['soft','淡色渐变']];
+var THEMES=[['auto','跟随系统'],['light','浅色'],['dark','深色']];
+/* 我的页副标题默认全部收起，状态记在本机 */
+var ME_COL=(function(){ try{ return JSON.parse(localStorage.getItem('crm_me_col_v1')||'{}')||{}; }catch(e){ return {}; } })();
+function meColSave(){ try{ localStorage.setItem('crm_me_col_v1',JSON.stringify(ME_COL)); }catch(e){} }
+function markAppearance(){
+  var app=document.getElementById('app'); if(!app) return;
+  var tmap={auto:'跟随系统',light:'浅色',dark:'深色'};
+  Array.prototype.forEach.call(app.querySelectorAll('[data-thm]'),function(b){
+    var on=(SET.theme||'auto')===b.getAttribute('data-thm');
+    b.textContent=(on?'✓ ':'')+tmap[b.getAttribute('data-thm')];
+    b.style.borderColor=on?'var(--brand)':'';
+    b.style.color=on?'var(--brand)':'';
+  });
+  Array.prototype.forEach.call(app.querySelectorAll('[data-accent]'),function(b){
+    var on=String(SET.accent||'#1f6feb').toLowerCase()===b.getAttribute('data-accent');
+    b.classList.toggle('on',on);
+    b.textContent=on?'✓':'';
+  });
+  Array.prototype.forEach.call(app.querySelectorAll('[data-bgm]'),function(b){
+    var on=(SET.bgStyle||'plain')===b.getAttribute('data-bgm');
+    b.style.borderColor=on?'var(--brand)':'';
+    b.style.color=on?'var(--brand)':'';
+    b.textContent=(on?'✓ ':'')+(b.getAttribute('data-label')||b.textContent.replace(/^✓\s*/,''));
+  });
+}
+function bindMeSecs(){
+  var app=document.getElementById('app'); if(!app) return;
+  var list=app.querySelector('.list'); if(!list) return;
+  /* 1. 副标题折叠 */
+  Array.prototype.forEach.call(list.children,function(sec){
+    if(!sec.classList||!sec.classList.contains('sec')) return;
+    var card=sec.nextElementSibling;
+    if(!card||!card.classList.contains('card')) return;
+    var key=String(sec.textContent||'').trim();
+    sec.classList.add('tg');
+    if(!sec.querySelector('.cv')){
+      var s=document.createElement('span'); s.className='cv'; s.textContent='▾'; sec.appendChild(s);
+    }
+    var open = ME_COL[key]===true;
+    card.style.display = open?'':'none';
+    sec.classList.toggle('cl',!open);
+    sec.addEventListener('click',function(){
+      var now = (card.style.display==='none');
+      card.style.display = now?'':'none';
+      sec.classList.toggle('cl',!now);
+      ME_COL[key]=now; meColSave();
+    });
+  });
+  /* 2. 通用里的按钮 */
+  Array.prototype.forEach.call(list.querySelectorAll('[data-thm]'),function(b){
+    b.addEventListener('click',function(){
+      SET.theme=b.getAttribute('data-thm'); save(); applyAppearance(); markAppearance();
+    });
+  });
+  Array.prototype.forEach.call(list.querySelectorAll('[data-accent]'),function(b){
+    b.addEventListener('click',function(){
+      SET.accent=b.getAttribute('data-accent'); save(); applyAppearance(); markAppearance();
+    });
+  });
+  Array.prototype.forEach.call(list.querySelectorAll('[data-bgm]'),function(b){
+    b.addEventListener('click',function(){
+      SET.bgStyle=b.getAttribute('data-bgm'); save(); applyAppearance(); markAppearance();
+    });
+  });
+}
+/* 跟随系统时，系统切了深浅色立刻跟上 */
+try{
+  var _mq=window.matchMedia?window.matchMedia('(prefers-color-scheme:dark)'):null;
+  if(_mq&&_mq.addEventListener) _mq.addEventListener('change',function(){ if((SET.theme||'auto')==='auto') applyAppearance(); });
+}catch(e){}
+
 /* ---------- 我的 ---------- */
 function weekStartOf(s){ var d=new Date(s+'T00:00:00'); var w=(d.getDay()+6)%7; d.setDate(d.getDate()-w); return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
 function statCacheTxt(){ return '统计从今天开始记。'; }
@@ -1586,6 +1700,31 @@ function viewMe(){ maybeAutoGeo();
       '<button class="ghost" id="goTrash" style="margin-top:0">回收站（'+tr+'）</button>'+
       '<button class="ghost" id="goArch">归档客户（'+ar+'）</button>'+
       '<div class="hint">删除先进回收站，随时能恢复；归档只是从主列表收起来，资料一条不删。</div>'+
+    '</div>'+
+    '<div class="sec">通用</div>'+
+    '<div class="card">'+
+      '<div class="lab">外观</div>'+
+      '<div style="display:flex;gap:8px;margin-top:10px">'+
+        THEMES.map(function(o){
+          var on=(SET.theme||'auto')===o[0];
+          return '<button class="ghost" data-thm="'+o[0]+'" style="margin:0;flex:1;font-size:13px'+(on?';border-color:var(--brand);color:var(--brand)':'')+'">'+(on?'✓ ':'')+o[1]+'</button>';
+        }).join('')+
+      '</div>'+
+      '<div class="lab">主色</div>'+
+      '<div style="display:flex;gap:12px;align-items:center">'+
+        ACCENTS.map(function(c){
+          var on=String(SET.accent||'#1f6feb').toLowerCase()===c;
+          return '<button class="swatch'+(on?' on':'')+'" data-accent="'+c+'" style="background:'+c+'">'+(on?'✓':'')+'</button>';
+        }).join('')+
+      '</div>'+
+      '<div class="lab">背景</div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+        BGS.map(function(o){
+          var on=(SET.bgStyle||'plain')===o[0];
+          return '<button class="ghost" data-bgm="'+o[0]+'" data-label="'+o[1]+'" style="margin:0;width:auto;flex:0 0 auto;padding:8px 14px;font-size:13px'+(on?';border-color:var(--brand);color:var(--brand)':'')+'">'+(on?'✓ ':'')+o[1]+'</button>';
+        }).join('')+
+      '</div>'+
+      '<div class="hint" style="margin-top:12px">外观跟着账号走，换手机登录同一个账号也会保留。选「跟随系统」就由手机的深色模式自动切。</div>'+
     '</div>'+
     '<div class="sec">关于</div>'+
     '<div class="card">'+
