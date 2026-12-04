@@ -486,7 +486,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261204.74'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261204.75'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:'',theme:'auto',accent:'#1f6feb',bgStyle:'plain'};
@@ -2965,7 +2965,15 @@ function lkWho(){
   var n=(/[0-9]{6,}/.test(ph)&&ph.indexOf('@')<0)?String(ph).replace(/[^0-9]/g,''):'';
   return {email:a||b, phone:n};
 }
-function lkErr(msg){ var e=document.getElementById('lkErr'); if(e) e.textContent=msg||''; }
+    function lkErr(msg){ var e=document.getElementById('lkErr'); if(e) e.textContent=msg||''; }
+    /* 门面上显示「这台手机记住的账号」，不然切换账号看起来像没反应 */
+    function lkRenderWho(){
+      var w=lkWho(), acct=w.email||w.phone||'';
+      var n=document.getElementById('lkName'), s=document.getElementById('lkSub'), a=document.getElementById('lkAva');
+      if(n) n.textContent=acct?(w.email?acct:acct.replace(/^(\d{3})\d{4}(\d{4})$/,'$1****$2')):'本机使用';
+      if(s) s.textContent=acct?'点「登录」继续，或「切换账号」换一个':'客户资料存在你自己的账号里，换台手机登录也能看到';
+      if(a) a.textContent=acct?(w.email?String(w.email).charAt(0).toUpperCase():'客'):'客';
+    }
 function lkOpen(){
   var el=document.getElementById('lock'); if(el) el.classList.remove('on');
   try{ if(document.activeElement) document.activeElement.blur(); }catch(e){}
@@ -2979,9 +2987,10 @@ function lkView(v){
   if(lbox) lbox.style.display=(v==='login')?'block':'none';
   if(rbox) rbox.style.display=(v==='reg')?'block':'none';
   if(foot) foot.style.display=(v==='auth')?'flex':'none';
-  ['lkAva','lkName','lkSub'].forEach(function(id){
-    var x=document.getElementById(id); if(x) x.style.display=(v==='auth')?'':'none';
-  });
+      ['lkAva','lkName','lkSub'].forEach(function(id){
+        var x=document.getElementById(id); if(x) x.style.display=(v==='auth')?'':'none';
+      });
+      if(v==='auth') lkRenderWho();
   if(v==='login'){
     var lu=document.getElementById('lkLUser'), lp=document.getElementById('lkLPass');
     if(lp){ lp.value=''; lp.type='password'; var e1=lp.parentNode.querySelector('.lk-eye'); if(e1) e1.className='lk-eye'; }
@@ -3135,11 +3144,20 @@ function authInit(){
   var b2=document.getElementById('lkBack2'); if(b2) b2.addEventListener('click',function(){ lkView('auth'); });
 var fg2=document.getElementById('lkForgot2'); if(fg2) fg2.addEventListener('click',function(){ forgotSheet(); });
       var fg=document.getElementById('lkForgot'); if(fg) fg.addEventListener('click',function(){ forgotSheet(); });
-  var sw=document.getElementById('lkSwitch'); if(sw) sw.addEventListener('click',function(){
-    try{ localStorage.removeItem('crm_last_email'); localStorage.removeItem('crm_last_phone'); }catch(e){}
-    var lu=document.getElementById('lkLUser'); if(lu) lu.value='';
-    lkView('auth'); lkErr('');
-  });
+      var sw=document.getElementById('lkSwitch'); if(sw) sw.addEventListener('click',function(){
+        var w=lkWho(), had=!!(w.email||w.phone);
+        try{ localStorage.removeItem('crm_last_email'); localStorage.removeItem('crm_last_phone'); }catch(e){}
+        LAST_EMAIL='';
+        var lu=document.getElementById('lkLUser'); if(lu) lu.value='';
+        var lp=document.getElementById('lkLPass'); if(lp) lp.value='';
+        var done=function(){
+          lkView('auth'); lkRenderWho();
+          lkErr(had?'已清除这台手机上记住的账号，填另一个手机号或邮箱登录':'填手机号或邮箱登录');
+        };
+        /* 会话还在就真的登出，别让「切换账号」只清个输入框 */
+        if(sb&&sb.auth&&SESSION){ try{ sb.auth.signOut().then(done).catch(done); return; }catch(e){} }
+        done();
+      });
 })();
 authInit();
 
