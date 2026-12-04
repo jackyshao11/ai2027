@@ -441,6 +441,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
         <input class="lk-in" id="lkRPass" type="password" autocomplete="new-password" enterkeyhint="go" placeholder="密码">
         <button class="lk-pri" id="lkRGo">注册</button>
         <button class="lk-sec" id="lkBack2">返回</button>
+        <button class="lk-a" id="lkResend2" style="display:none;margin:10px auto 0">没收到确认邮件？重发一封</button>
       </div>
 
       <div class="lk-foot" id="lkFoot">
@@ -486,7 +487,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261204.75'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261204.76'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:'',theme:'auto',accent:'#1f6feb',bgStyle:'plain'};
@@ -2998,6 +2999,7 @@ function lkView(v){
     setTimeout(function(){ try{ if(lu&&!lu.value) lu.focus(); else if(lp) lp.focus(); }catch(e){} },220);
   }
   if(v==='reg'){
+    var rsv0=document.getElementById('lkResend2'); if(rsv0) rsv0.style.display='none';
     ['lkRPhone','lkREmail','lkRPass'].forEach(function(id){ var x=document.getElementById(id); if(x){ x.value=''; if(id==='lkRPass'){ x.type='password'; var e2=x.parentNode.querySelector('.lk-eye'); if(e2) e2.className='lk-eye'; } } });
     setTimeout(function(){ try{ document.getElementById('lkRPhone').focus(); }catch(e){} },220);
   }
@@ -3080,9 +3082,18 @@ function lkDoReg(){
       throw new Error('注册失败：'+m);
     }
     if(!r.data||!r.data.session){
-      lkRemember(em,ph); bindPhone(ph,em);
+      var ids=(r.data&&r.data.user&&r.data.user.identities)||[];
+      lkRemember(em,ph);
       if(btn) btn.disabled=false;
-      lkErr('账号已建好，去 '+em+' 点确认邮件里的链接，回来这里登录');
+      /* identities 为空＝这个邮箱早就注册过，Supabase 不报错也不发信，别让人白等邮件 */
+      if(ids.length===0){
+        var rs0=document.getElementById('lkResend2'); if(rs0) rs0.style.display='none';
+        lkErr('这个邮箱已经注册过了（可能是你之前注册的）。不用再注册：把密码填在上面点「登录」；忘了密码就点下面的「忘记密码」。');
+        return;
+      }
+      bindPhone(ph,em);
+      var rs1=document.getElementById('lkResend2'); if(rs1) rs1.style.display='';
+      lkErr('账号已建好。去 '+em+' 的收件箱（垃圾邮件也看一眼）点确认链接，回来登录。');
       return;
     }
     lkAfterAuth(em,ph,r.data.session);
@@ -3132,6 +3143,12 @@ function authInit(){
 (function lkBind(){
   var lgo=document.getElementById('lkLGo'); if(lgo) lgo.addEventListener('click',lkDoLogin);
   var rgo=document.getElementById('lkRGo'); if(rgo) rgo.addEventListener('click',lkDoReg);
+  var rsv=document.getElementById('lkResend2');
+  if(rsv) rsv.addEventListener('click',function(){
+    var em=((document.getElementById('lkREmail')||{}).value||'').trim();
+    if(!em){ lkErr('先把邮箱填上'); return; }
+    resendVerify(em);
+  });
   ['lkLUser','lkLPass'].forEach(function(id){
     var x=document.getElementById(id); if(!x) return;
     x.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); lkDoLogin(); } });
