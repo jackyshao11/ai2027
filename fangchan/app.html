@@ -487,7 +487,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261204.77'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261204.78'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:'',theme:'auto',accent:'#1f6feb',bgStyle:'plain'};
@@ -538,7 +538,10 @@ function audit(action,entity,clientId,refId,before,after){
 /* ---------- 云端同步（Supabase） ---------- */
 var SB_URL='https://hdyhhluifjdlhnbuihcg.supabase.co';
 var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhkeWhobHVpZmpkbGhuYnVpaGNnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMzQ4MzcsImV4cCI6MjExMTgxMDgzN30.We7gVgzJ7nnfUJwGAubVf8A1Qa8tlW9RgLDJdSJW-YA';
-var sb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SB_URL,SB_KEY):null;
+/* 长期登录态：会话写在本机 localStorage，token 到期自动用 refresh token 续，重开/隔天/断网都不用再登录 */
+var sb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SB_URL,SB_KEY,{
+  auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, storageKey:'sb-hdyhhluifjdlhnbuihcg-auth-token' }
+}):null;
 var SESSION=null, SYNC_STATE='off', SYNC_AT=null, pushTimer=null, lastSnap=0, loadingCloud=false;
 /* ---------- 26：断网队列。离线期间的修改记在本地出箱里，联网/回到前台立刻补传 ---------- */
 var OUT_KEY='aq_outbox_v1', OUT_N=0, OUT_AT=0, OUT_BIND=false;
@@ -896,6 +899,19 @@ function clearMasks(){
     }
     /* 认证回调里不能直接调 supabase：GoTrue 内部有锁，回调里再发请求会互相等着不动（页面看起来就卡死）。
        回调只记会话，真正的同步放到 setTimeout(0) 下一轮事件循环里做。 */
+    /* 把会话里的身份写回本机；手机号注册的账号内部邮箱是 手机号@phone.fangchan.app，反解成手机号 */
+    function storeIdentity(s){
+      try{
+        var ue=(s&&s.user&&s.user.email)||'';
+        if(!ue) return;
+        if(ue.indexOf('@phone.fangchan.app')>0){
+          var ph=ue.split('@')[0].replace(/[^0-9]/g,'');
+          if(ph) localStorage.setItem('crm_last_phone',ph);
+        } else {
+          localStorage.setItem('crm_last_email',ue);
+        }
+      }catch(e){}
+    }
     function adoptSession(s,ev){
       var uid=(s&&s.user)?s.user.id:'';
       if(!s){
@@ -906,8 +922,8 @@ function clearMasks(){
       var same=(uid&&uid===loginUid&&SESSION&&SESSION.user&&SESSION.user.id===uid);
       SESSION=s;
       /* 会话还在就把身份写回本机：身份键被清掉时不该再弹登录页 */
-      try{ var ue=(s.user&&s.user.email)||''; if(ue&&ue.indexOf('@phone.fangchan.app')<0) localStorage.setItem('crm_last_email',ue); }catch(e){}
-      if(same&&ev!=='SIGNED_IN'){ if(tab==='me') renderList(); return; }
+          storeIdentity(s);
+          if(same&&ev!=='SIGNED_IN'){ if(tab==='me') renderList(); return; }
       clearMasks();
       afterLogin();
     }
@@ -3137,14 +3153,14 @@ function authInit(){
       var w2=lkWho();
       if(!(w2.email||w2.phone)){ lockShow(); return; }
     };
-    if(sb&&sb.auth&&sb.auth.getSession){
-      var fired=false, once=function(){ if(fired) return; fired=true; try{ fire(); }catch(e){} };
-      try{
-        sb.auth.getSession().then(function(r){
-          var s=r&&r.data?r.data.session:null;
-          if(s){ try{ var ue2=(s.user&&s.user.email)||''; if(ue2&&ue2.indexOf('@phone.fangchan.app')<0) localStorage.setItem('crm_last_email',ue2); }catch(e){} }
-          once();
-        }).catch(once);
+        if(sb&&sb.auth&&sb.auth.getSession){
+          var fired=false, once=function(off){ if(fired) return; fired=true; try{ if(off&&navigator.onLine===false) return; fire(); }catch(e){} };
+          try{
+            sb.auth.getSession().then(function(r){
+              var s=r&&r.data?r.data.session:null;
+              if(s) storeIdentity(s);
+              once(false);
+            }).catch(function(){ once(true); });
       }catch(e){ once(); }
       setTimeout(once,1500);
     } else fire();
