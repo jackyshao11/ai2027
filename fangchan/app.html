@@ -424,8 +424,8 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 
       <!-- 登录页：手机号或邮箱 + 密码，回车直接进 -->
       <div id="lkLoginBox" style="display:none">
-        <input class="lk-in" id="lkLUser" type="text" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
-        <input class="lk-in" id="lkLPass" type="password" autocomplete="current-password" enterkeyhint="go">
+        <input class="lk-in" id="lkLUser" type="text" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="手机号或邮箱">
+        <input class="lk-in" id="lkLPass" type="password" autocomplete="current-password" enterkeyhint="go" placeholder="密码">
         <button class="lk-pri" id="lkLGo">进入</button>
         <div class="lk-a-row"><button class="lk-a" id="lkBack1">返回</button><button class="lk-a" id="lkForgot2">忘记密码</button></div>
       </div>
@@ -480,7 +480,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261204.62'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261204.63'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:''};
@@ -870,6 +870,8 @@ function clearMasks(){
       }
       var same=(uid&&uid===loginUid&&SESSION&&SESSION.user&&SESSION.user.id===uid);
       SESSION=s;
+      /* 会话还在就把身份写回本机：身份键被清掉时不该再弹登录页 */
+      try{ var ue=(s.user&&s.user.email)||''; if(ue&&ue.indexOf('@phone.fangchan.app')<0) localStorage.setItem('crm_last_email',ue); }catch(e){}
       if(same&&ev!=='SIGNED_IN'){ if(tab==='me') renderList(); return; }
       clearMasks();
       afterLogin();
@@ -3019,9 +3021,33 @@ function lkPatSetOpen(){
 function lockInit(){
   lkPatInit();
   var q=location.search||'';
-  var w=lkWho(), logged=!!(w.email||w.phone);
-  /* 没登录绝不放行：门面只给「登录 / 注册」，没有任何试用、跳过、本地先用的路 */
-  if(!logged){ lockShow(); return; }
+      var w=lkWho(), logged=!!(w.email||w.phone);
+      /* 没登录绝不放行：门面只给「登录 / 注册」，没有任何试用、跳过、本地先用的路 */
+      if(!logged){
+        /* 身份键丢了不等于退出：云端会话还在就直接恢复，别把人扔回登录页 */
+        var fire=function(){
+          var w2=lkWho();
+          if(!(w2.email||w2.phone)){ lockShow(); return; }
+          if(/[?&]app=/.test(q)) return;
+          if(lockOff()) return;
+          lockShow();
+        };
+        if(sb&&sb.auth&&sb.auth.getSession){
+          var fired=false, once=function(){
+            if(fired) return; fired=true;
+            try{ fire(); }catch(e){}
+          };
+          try{
+            sb.auth.getSession().then(function(r){
+              var s=r&&r.data?r.data.session:null;
+              if(s){ try{ var ue2=(s.user&&s.user.email)||''; if(ue2&&ue2.indexOf('@phone.fangchan.app')<0) localStorage.setItem('crm_last_email',ue2); }catch(e){} }
+              once();
+            }).catch(once);
+          }catch(e){ once(); }
+          setTimeout(once,1500);
+        } else fire();
+        return;
+      }
   if(/[?&]app=/.test(q)) return;
   if(lockOff()) return;
   lockShow();
