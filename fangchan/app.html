@@ -160,7 +160,11 @@ a{color:var(--brand);text-decoration:none}
 .stats .s .l{font-size:11px;color:var(--ink3);margin-top:1px}
 
 /* 分组标题 */
-.sec{font-size:16px;font-weight:800;color:var(--ink2);letter-spacing:.2px;margin:20px 4px 9px;display:flex;gap:8px;align-items:center}
+/* 副标题字色跟着明暗走：白底用深墨，深色底用浅墨 */
+@media (prefers-color-scheme:dark){:root{--sec-ink:#c6ccd6}}
+html[data-theme="light"]{--sec-ink:#333a44}
+html[data-theme="dark"]{--sec-ink:#c6ccd6}
+.sec{font-size:16px;font-weight:800;color:var(--sec-ink);letter-spacing:.2px;margin:20px 4px 9px;display:flex;gap:8px;align-items:center}
 .sec .c{font-weight:600;color:var(--ink2);font-size:15px}
 .sec .c.red{color:var(--red)}
 
@@ -482,7 +486,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261204.72'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261204.74'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:'',theme:'auto',accent:'#1f6feb',bgStyle:'plain'};
@@ -1660,6 +1664,31 @@ function viewMe(){ maybeAutoGeo();
         '<div class="hint">本周从周一 '+esc(MS.wkStart)+' 算起。这些数字只从本机+云端的客户本里算，不上传客户资料。</div>'+
         '<div class="hint" id="statCacheHint">'+esc(statCacheTxt())+'</div>'+
       '</div>'+
+    '<div class="sec">通用</div>'+
+    '<div class="card">'+
+      '<div class="lab">外观</div>'+
+      '<div style="display:flex;gap:8px;margin-top:10px">'+
+        THEMES.map(function(o){
+          var on=(SET.theme||'auto')===o[0];
+          return '<button class="ghost" data-thm="'+o[0]+'" style="margin:0;flex:1;font-size:13px'+(on?';border-color:var(--brand);color:var(--brand)':'')+'">'+(on?'✓ ':'')+o[1]+'</button>';
+        }).join('')+
+      '</div>'+
+      '<div class="lab">主色</div>'+
+      '<div style="display:flex;gap:12px;align-items:center">'+
+        ACCENTS.map(function(c){
+          var on=String(SET.accent||'#1f6feb').toLowerCase()===c;
+          return '<button class="swatch'+(on?' on':'')+'" data-accent="'+c+'" style="background:'+c+'">'+(on?'✓':'')+'</button>';
+        }).join('')+
+      '</div>'+
+      '<div class="lab">背景</div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+        BGS.map(function(o){
+          var on=(SET.bgStyle||'plain')===o[0];
+          return '<button class="ghost" data-bgm="'+o[0]+'" data-label="'+o[1]+'" style="margin:0;width:auto;flex:0 0 auto;padding:8px 14px;font-size:13px'+(on?';border-color:var(--brand);color:var(--brand)':'')+'">'+(on?'✓ ':'')+o[1]+'</button>';
+        }).join('')+
+      '</div>'+
+      '<div class="hint" style="margin-top:12px">外观跟着账号走，换手机登录同一个账号也会保留。选「跟随系统」就由手机的深色模式自动切。</div>'+
+    '</div>'+
       '<div class="sec">回收站与归档</div>'+
     '<div class="card">'+
       '<button class="ghost" id="goTrash" style="margin-top:0">回收站（'+tr+'）</button>'+
@@ -1697,31 +1726,6 @@ function viewMe(){ maybeAutoGeo();
         '<input id="cityIn" value="'+esc(SET.city||'')+'" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px"></div></div>'+
       '<button class="ghost" id="geoBtn" style="margin-top:10px;font-size:14px">📍 用 GPS 自动定位（时区+城市）</button>'+
       '<div class="hint">打开这一页会自动定位一次，不想用就手填；定位只取城市名，坐标留在本机。全 App 的今天/逾期/本周都按这里算。默认跟随手机时区，改成北京时间就固定 UTC+8（自动处理夏令时）。</div>'+
-    '</div>'+
-    '<div class="sec">通用</div>'+
-    '<div class="card">'+
-      '<div class="lab">外观</div>'+
-      '<div style="display:flex;gap:8px;margin-top:10px">'+
-        THEMES.map(function(o){
-          var on=(SET.theme||'auto')===o[0];
-          return '<button class="ghost" data-thm="'+o[0]+'" style="margin:0;flex:1;font-size:13px'+(on?';border-color:var(--brand);color:var(--brand)':'')+'">'+(on?'✓ ':'')+o[1]+'</button>';
-        }).join('')+
-      '</div>'+
-      '<div class="lab">主色</div>'+
-      '<div style="display:flex;gap:12px;align-items:center">'+
-        ACCENTS.map(function(c){
-          var on=String(SET.accent||'#1f6feb').toLowerCase()===c;
-          return '<button class="swatch'+(on?' on':'')+'" data-accent="'+c+'" style="background:'+c+'">'+(on?'✓':'')+'</button>';
-        }).join('')+
-      '</div>'+
-      '<div class="lab">背景</div>'+
-      '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
-        BGS.map(function(o){
-          var on=(SET.bgStyle||'plain')===o[0];
-          return '<button class="ghost" data-bgm="'+o[0]+'" data-label="'+o[1]+'" style="margin:0;width:auto;flex:0 0 auto;padding:8px 14px;font-size:13px'+(on?';border-color:var(--brand);color:var(--brand)':'')+'">'+(on?'✓ ':'')+o[1]+'</button>';
-        }).join('')+
-      '</div>'+
-      '<div class="hint" style="margin-top:12px">外观跟着账号走，换手机登录同一个账号也会保留。选「跟随系统」就由手机的深色模式自动切。</div>'+
     '</div>'+
     '<div class="sec">关于</div>'+
     '<div class="card">'+
