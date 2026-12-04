@@ -399,7 +399,8 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 .lk-eye.on{color:var(--brand)}
 .lk-eye svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .lk-pri{width:100%;height:50px;border-radius:13px;border:0;background:var(--brand);color:#fff;font-size:16px;font-weight:650;margin-top:14px;font-family:inherit}
-.lk-sec{width:100%;height:50px;border-radius:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;font-weight:650;margin-top:10px;font-family:inherit}
+    .lk-sec{width:100%;height:50px;border-radius:13px;border:1px solid rgba(255,255,255,.30);background:#2a2f37;color:#fff;font-size:16px;font-weight:650;margin-top:12px;font-family:inherit}
+    .lk-forgot{display:block;margin:8px 0 0 auto;padding:11px 0 11px 14px;min-height:44px;background:transparent;border:0;color:var(--brand);font-size:15px;font-weight:500;font-family:inherit;text-align:right}
 .lk-danger{width:100%;height:48px;border-radius:13px;border:1px solid var(--red);background:var(--red-soft);color:var(--red);font-size:15px;font-weight:600;margin-top:10px;font-family:inherit}
 .lk-a-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}
 .phMask{cursor:pointer;border-bottom:1px dashed var(--ink3);-webkit-user-select:none;user-select:none}
@@ -431,8 +432,9 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
       <div id="lkLoginBox" style="display:none">
         <input class="lk-in" id="lkLUser" type="text" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="手机号或邮箱">
         <input class="lk-in" id="lkLPass" type="password" autocomplete="current-password" enterkeyhint="go" placeholder="密码">
-        <button class="lk-pri" id="lkLGo">进入</button>
-        <div class="lk-a-row"><button class="lk-a" id="lkBack1">返回</button><button class="lk-a" id="lkForgot2">忘记密码</button></div>
+            <button class="lk-pri" id="lkLGo">进入</button>
+            <button class="lk-sec" id="lkBack1">返回</button>
+            <button class="lk-forgot" id="lkForgot2">忘记密码</button>
       </div>
 
       <!-- 注册页：手机号 / 邮箱 / 密码 三框全部必填 -->
@@ -440,8 +442,9 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
         <input class="lk-in" id="lkRPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="请输入手机号">
         <input class="lk-in" id="lkREmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="请输入邮箱（用于找回密码）">
         <input class="lk-in" id="lkRPass" type="password" autocomplete="new-password" enterkeyhint="go" placeholder="请输入密码（至少6位）">
-        <button class="lk-pri" id="lkRGo">注册</button>
-        <button class="lk-sec" id="lkBack2">返回</button>
+            <button class="lk-pri" id="lkRGo">注册</button>
+            <button class="lk-sec" id="lkBack2">返回</button>
+            <button class="lk-forgot" id="lkForgot3">忘记密码</button>
       </div>
 
       <div class="lk-foot" id="lkFoot">
@@ -3523,6 +3526,7 @@ function authInit(){
   var b1=document.getElementById('lkBack1'); if(b1) b1.addEventListener('click',function(){ lkView('auth'); });
   var b2=document.getElementById('lkBack2'); if(b2) b2.addEventListener('click',function(){ lkView('auth'); });
 var fg2=document.getElementById('lkForgot2'); if(fg2) fg2.addEventListener('click',function(){ forgotSheet(); });
+      var fg3=document.getElementById('lkForgot3'); if(fg3) fg3.addEventListener('click',function(){ forgotSheet(); });
       var fg=document.getElementById('lkForgot'); if(fg) fg.addEventListener('click',function(){ forgotSheet(); });
       var sw=document.getElementById('lkSwitch'); if(sw) sw.addEventListener('click',function(){
         var w=lkWho(), had=!!(w.email||w.phone);
