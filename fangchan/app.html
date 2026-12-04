@@ -2007,12 +2007,12 @@ function openDetail(id){
             '<span class="sp" style="flex:1"></span>'+
       '</div>'+
       (c.phone?'<div class="kv"><div class="k">电话</div><div class="v"><span class="phMask" data-reveal="'+esc(c.phone)+'">'+esc(maskPhone(c.phone))+'</span> <span style="color:var(--ink3);font-size:12px">点一下看全</span></div></div>':'')+
-      (c.wechat?'<div class="kv"><div class="k">微信</div><div class="v">'+esc(c.wechat)+'</div></div>':(c.wxq?'<div class="kv"><div class="k">微信</div><div class="v">已存二维码</div></div>':''))+
+          ((c.wechat||c.wxq)?'<div class="kv"><div class="k">微信</div><div class="v">'+esc(c.wechat||'已存二维码')+(c.wxq?' <a href="'+esc(c.wxq)+'" target="_blank" rel="noopener" style="font-size:12.5px;margin-left:6px">看二维码</a>':'')+'</div></div>':'')+
       '<div class="kv"><div class="k">最后跟进</div><div class="v" style="'+(li.cls==='late'?'color:var(--red);font-weight:600':li.cls==='today'?'color:var(--hot);font-weight:600':'')+'">'+esc(li.t+(li.d&&li.days!==null?'（'+li.d.slice(5)+'）':''))+'</div></div>'+
       '<div class="acts">'+
         '<a class="b p" href="tel:'+esc(c.phone||'')+'">打电话</a>'+
         '<button class="b" id="copyPh">复制手机号</button>'+
-        (c.wxq?'<a class="b" href="'+esc(c.wxq)+'" target="_blank" rel="noopener">加微信</a>':'')+
+            (c.wechat?'<button class="b" id="wxAdd">去微信加</button>':(c.wxq?'<a class="b" href="'+esc(c.wxq)+'" target="_blank" rel="noopener">加微信</a>':''))+
         '<button class="b" id="copyNote">复制需求</button>'+
       '</div>'+
     '</div>'+
@@ -2546,7 +2546,14 @@ document.addEventListener('click',function(e){
     copy(txt);
     return;
   }
-  if(t.id==='editNeeds'||t.id==='barNeeds'||t.id==='toNeeds'){
+      if(t.id==='wxAdd'){
+        var cw=byId(curId); if(!cw) return;
+        var wid=String(cw.wechat||'').trim();
+        if(!wid){ toast('这条没填微信号，用右边二维码'); return; }
+        wxGo(wid);
+        return;
+      }
+      if(t.id==='editNeeds'||t.id==='barNeeds'||t.id==='toNeeds'){
     var bid=(t.getAttribute('data-id'))||curId; go({k:'needs',id:bid}); return;
   }
       if(t.id==='addFu'||t.id==='barFu'){
@@ -2827,7 +2834,14 @@ function copy(txt){
     navigator.clipboard.writeText(txt).then(function(){ toast('已复制'); },function(){ fallbackCopy(txt); });
   } else fallbackCopy(txt);
 }
-function fallbackCopy(txt){
+    /* 微信没有「跳到某人加好友」的链接，只能复制微信号 + 唤起微信，你去搜索框粘贴 */
+    function wxGo(wid){
+      copy(wid);
+      setTimeout(function(){
+        try{ location.href='weixin://'; }catch(e){}
+      },480);
+    }
+    function fallbackCopy(txt){
   var ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.left='-9999px';
   document.body.appendChild(ta); ta.select();
   try{ document.execCommand('copy'); toast('已复制'); }catch(e){ toast('复制失败，请长按选择'); }
