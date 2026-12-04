@@ -138,6 +138,7 @@ h1{font-size:26px;letter-spacing:.5px;margin:0 0 6px;font-weight:700}
       <button class="btn pri" id="sendReset">发找回邮件</button>
       <div class="row2"><button class="linkbtn" id="backLogin">返回登录</button></div>
       <p class="msg" id="rmsg"></p>
+      <p class="msg" style="color:#8a8f98;font-size:12px;line-height:1.5">发信通道还没开通，这封信大概率收不到。还有手机登着的话，在那台「我的」→「修改密码」里改；全都退出了就直接注册新账号，客户资料在本机，登录后会问你要不要合并进来。</p>
     </div>
 
     <div id="newPassBox" style="display:none">
@@ -316,7 +317,7 @@ $('sendReset').onclick=function(){
   sb.auth.resetPasswordForEmail(em,{redirectTo:SITE}).then(function(r){
     btn.disabled=false;
     if(r.error){ msg('rmsg','发不出去：'+(r.error.message||'稍后再试'),1); return; }
-    msgOk('rmsg','邮件已发到 '+em+'，几分钟内到，点里面的链接就能设新密码。没收到看下垃圾箱。');
+    msgOk('rmsg','已经把请求发出去了。两分钟内没收到，说明发信通道还没开通——用下面那两条路：还有设备登着就在那台改密码，全退出了就注册新号，本机数据登录后可以合并回来。');
   }).catch(function(e){ btn.disabled=false; msg('rmsg','网络出错：'+(e&&e.message?e.message:'请重试'),1); });
 };
 

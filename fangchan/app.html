@@ -232,10 +232,10 @@ a{color:var(--brand);text-decoration:none}
 .two input{flex:1 1 0;min-width:0}
 /* 微信号框右侧的灰色相机：点开扫一扫 */
 .wxbox{flex:1 1 0;min-width:0;position:relative;display:flex}
-.f .wxbox input[type=text],.wxbox input{padding-right:44px}
-.wxcam{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:#9aa1a9;-webkit-tap-highlight-color:transparent}
+.f .wxbox input[type=text],.wxbox input{padding-right:50px}
+.wxcam{position:absolute;right:0;top:0;bottom:0;width:44px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:#6b7280;-webkit-tap-highlight-color:transparent}
 .wxcam:active{opacity:.45}
-.wxcam svg{width:22px;height:22px;display:block}
+.wxcam svg{width:25px;height:25px;display:block}
 .wxchip{display:none;align-items:center;gap:10px;margin-top:9px;font-size:12.5px;color:var(--ink3);line-height:1.5}
 .wxchip.on{display:flex}
 .wxchip a{color:var(--brand);text-decoration:none;font-weight:600}
@@ -466,7 +466,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261204.65'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261204.66'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:''};
@@ -701,6 +701,32 @@ function pullDoc(){
 }
 /* 登录后统一入口：并发/重复触发只跑一次，避免两条同步链互相打架 */
 var loginBusy=false, loginUid='', loginAt=0;
+/* 本机还留着别的账号的存档：登录后问一句要不要并进来，
+   避免「忘了密码 → 换号 → 以为客户资料没了」 */
+function offerArchiveMerge(){
+  var objs={}, tot=0;
+  try{
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i);
+      if(!k||k.indexOf('fcr_other_')!==0) continue;
+      try{
+        var o=JSON.parse(localStorage.getItem(k)||'{}');
+        var cs=(o&&o.clients)||[];
+        if(cs.length){ objs[k]=cs; tot+=cs.length; }
+      }catch(e){}
+    }
+  }catch(e){}
+  if(!tot) return;
+  setTimeout(function(){
+    askConfirm('这台手机上还留着另一个账号的 '+tot+' 位客户。要合并到当前账号吗？','合并进来',function(){
+      Object.keys(objs).forEach(function(k){
+        ST.clients=mergeClients({clients:objs[k]},ST).map(norm);
+        try{ localStorage.removeItem(k); }catch(e){}
+      });
+      save(); pushDoc(); renderList(); toast('已合并 '+tot+' 位客户');
+    });
+  },1200);
+}
 function afterLogin(){
   if(!sb||!SESSION) return;
   var uid=(SESSION.user&&SESSION.user.id)||'';
@@ -728,7 +754,8 @@ function afterLogin(){
         .sort(function(x,y){ return (y.at||0)-(x.at||0); }).slice(0,2000);
     }
     try{ ST.settings=SET; localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){}
-        if(movedN>0) toast('这台手机原来存着另一个账号的 '+movedN+' 位客户，已单独存档；现在看到的是你账号里的数据');
+            if(movedN>0) toast('这台手机原来存着另一个账号的 '+movedN+' 位客户，已单独存档；现在看到的是你账号里的数据');
+            offerArchiveMerge();
         SYNC_STATE='ok'; SYNC_AT=Date.now();
         openDay(); logEvent('app_open'); evFlush(); snapshotDaily();
         if(!loginLogged){ loginLogged=true; logEvent('login'); }
@@ -1398,6 +1425,53 @@ function viewFollow(){
     '</div>'+body+'</div>';
 }
 
+/* ---------- 修改密码 / 忘了密码 ---------- */
+var PW_FIELD='width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;font-family:inherit;margin-bottom:10px;box-sizing:border-box';
+function pwdSheet(){
+  if(!SESSION||!sb){ toast('先登录'); return; }
+  openSheet('<div class="sh"><span class="t">修改密码</span><button class="x" data-close="1">关闭</button></div>'+
+    '<div class="bd">'+
+      '<input id="pwOld" type="password" autocomplete="current-password" placeholder="现在的密码" style="'+PW_FIELD+'">'+
+      '<input id="pwNew" type="password" autocomplete="new-password" placeholder="新密码（至少 6 位）" style="'+PW_FIELD+'">'+
+      '<input id="pwNew2" type="password" autocomplete="new-password" placeholder="再输一次新密码" style="'+PW_FIELD+'">'+
+      '<div class="hint" id="pwMsg" style="margin:0 0 12px">改完记牢，或者交给手机的密码管理器。</div>'+
+      '<button class="primary" id="pwGo" style="margin-bottom:10px">保存新密码</button>'+
+    '</div>');
+  document.getElementById('pwGo').addEventListener('click',function(){
+    var o=(document.getElementById('pwOld').value||''),
+        n=(document.getElementById('pwNew').value||''),
+        n2=(document.getElementById('pwNew2').value||'');
+    var m=document.getElementById('pwMsg'), btn=this;
+    function bad(s){ m.style.color='var(--danger)'; m.textContent=s; }
+    if(!o){ bad('先填现在的密码'); return; }
+    if(n.length<6){ bad('新密码至少 6 位'); return; }
+    if(n!==n2){ bad('两次新密码不一样'); return; }
+    btn.disabled=true; m.style.color=''; m.textContent='正在保存…';
+    var em=(SESSION.user&&SESSION.user.email)||'';
+    sb.auth.signInWithPassword({email:em,password:o}).then(function(r){
+      if(r&&r.error){ btn.disabled=false; bad('现在的密码不对'); return; }
+      return sb.auth.updateUser({password:n}).then(function(r2){
+        btn.disabled=false;
+        if(r2&&r2.error){ bad('没改成：'+(r2.error.message||'稍后再试')); return; }
+        closeSheet(); toast('密码改好了，下次用新密码登录');
+      });
+    }).catch(function(){ btn.disabled=false; bad('网络出错，稍后再试'); });
+  });
+}
+function forgotSheet(){
+  openSheet('<div class="sh"><span class="t">忘了密码怎么办</span><button class="x" data-close="1">关闭</button></div>'+
+    '<div class="bd">'+
+      '<div class="hint" style="margin:0 0 12px">发邮件重置这条路还没开通，点了也收不到信。现在能走的是这两条：</div>'+
+      '<div class="card" style="margin:0 0 10px">'+
+        '<div class="kv"><div class="k">1</div><div class="v">还有手机或 iPad 登着这个账号：在那台打开「我的」→「修改密码」，改完这边用新密码进。</div></div>'+
+      '</div>'+
+      '<div class="card" style="margin:0 0 10px">'+
+        '<div class="kv"><div class="k">2</div><div class="v">全都退出了：直接注册一个新账号。客户资料本来就在这台手机上，登进去会问你「要不要把本机旧数据合并进来」，选合并就回来了。</div></div>'+
+      '</div>'+
+      '<div class="hint" style="margin:0 0 12px">等接上发信通道，这里会多一个「发邮件重置」按钮。</div>'+
+      '<button class="ghost" data-close="1">知道了</button>'+
+    '</div>');
+}
 /* ---------- 我的 ---------- */
 function weekStartOf(s){ var d=new Date(s+'T00:00:00'); var w=(d.getDay()+6)%7; d.setDate(d.getDate()-w); return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
 function statCacheTxt(){ return '统计从今天开始记。'; }
@@ -1408,11 +1482,8 @@ function acctTxt(){
   return (SESSION&&SESSION.user&&SESSION.user.email)||'未登录';
 }
 function verifyTag(){
-  if(!SESSION||!SESSION.user) return '';
-  var u=SESSION.user;
-  if(u.email&&/@phone\.fangchan\.app$/.test(u.email)) return '<span style="color:var(--ok);font-size:12px">已验证</span>';
-  if(u.email_confirmed_at||u.confirmed_at) return '<span style="color:var(--ok);font-size:12px">已验证</span>';
-  return '<span style="color:var(--warm);font-size:12px">未验证</span><button class="lk-a" id="verifyNow" style="color:var(--brand);font-size:12px;min-height:34px;padding:0 6px">重新发送</button>';
+  /* 邮箱只是账号名，不做验证，也不再显示「已验证 / 未验证」这种会误导的状态 */
+  return '';
 }
 function localSizeTxt(){
   var n=0;
@@ -1457,8 +1528,9 @@ function viewMe(){ maybeAutoGeo();
   return '<div class="top"><div class="r1"><h1>我的</h1></div></div><div class="list">'+
     '<div class="sec">账号</div>'+
     '<div class="card">'+
-      '<div class="kv"><div class="k">当前账号</div><div class="v">'+esc(acctTxt())+' '+verifyTag()+'</div></div>'+
-      '<div class="hint">客户资料只存在你自己账号里，换台手机登录同一个账号就能看到。</div>'+
+      '<div class="kv"><div class="k">当前账号</div><div class="v">'+esc(acctTxt())+'</div></div>'+
+      '<div class="hint">邮箱只当账号名用，不验证、也收不到邮件。客户资料只存在你自己账号里，换台手机登录同一个账号就能看到。</div>'+
+      (SESSION ? '<button class="ghost" id="pwdBtn" style="margin-top:12px">修改密码</button>' : '')+
       (SESSION
         ? '<button class="outRow" id="cloudOut">退出登录</button>'
         : '<button class="ghost" id="cloudGo" style="margin-top:10px">去登录 / 注册</button>')+
@@ -2272,7 +2344,7 @@ document.addEventListener('click',function(e){
     return;
   }
   if(t.id==='cloudNow'){ toast('同步中…'); pushDoc(); snapshotDaily(true); return; }
-  if(t.id==='verifyNow'){ resendVerify(SESSION&&SESSION.user? SESSION.user.email : PENDING_VERIFY); return; }
+  if(t.id==='pwdBtn'){ pwdSheet(); return; }
   if(t.id==='expJson'){ exportJson(); return; }
   if(t.id==='expCsv'){ exportCsv(); return; }
   if(t.id==='impBtn'){ document.getElementById('impFile').click(); return; }
@@ -2850,10 +2922,11 @@ function lkDoReg(){
   var btn=document.getElementById('lkRGo'); if(btn) btn.disabled=true;
   lkErr('正在注册…');
   if(!sb){ lkErr('没连上网，刷新一下再试'); if(btn) btn.disabled=false; return; }
-  sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:siteUrl()}}).then(function(r){
-    if(r&&r.error){
-      var m=r.error.message||'';
-      if(/already registered|already exists/i.test(m)) throw new Error('这个邮箱注册过了，直接去登录');
+      var regGo=function(){
+      sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:siteUrl()}}).then(function(r){
+        if(r&&r.error){
+          var m=r.error.message||'';
+          if(/already registered|already exists/i.test(m)) throw new Error('这个邮箱注册过了，直接去登录');
       if(/rate limit|too many/i.test(m)) throw new Error('试太多次了，等一分钟再试');
       throw new Error('注册失败：'+m);
     }
@@ -2864,10 +2937,21 @@ function lkDoReg(){
       return;
     }
     lkAfterAuth(em,ph,r.data.session);
-  }).catch(function(e){
-    if(btn) btn.disabled=false;
-    lkErr((e&&e.message)||'注册失败，稍后再试');
-  });
+      }).catch(function(e){
+        if(btn) btn.disabled=false;
+        lkErr((e&&e.message)||'注册失败，稍后再试');
+      });
+      };
+      /* 一个手机号只留一个账号：已经有账号就让他去登录，别再开一个 */
+      sb.rpc('alias_lookup',{p:ph}).then(function(r){
+        var ex=(r&&r.data)?String(r.data):'';
+        if(ex&&ex.indexOf('@phone.fangchan.app')<0&&ex.toLowerCase()!==em.toLowerCase()){
+          if(btn) btn.disabled=false;
+          lkErr('这个手机号已经有账号了：'+ex+'。直接去登录；忘了密码点下面的「忘记密码」。');
+          return;
+        }
+        regGo();
+      }).catch(function(){ regGo(); });
 }
 function lkGoPortal(kind){
   try{ location.href='./index.html?'+(kind==='forgot'?'forgot=1':(kind==='reg'?'auth=new&gate=1':'gate=1&login=1')); }catch(e){}
@@ -2909,8 +2993,8 @@ function authInit(){
   var r=document.getElementById('lkReg'); if(r) r.addEventListener('click',function(){ lkView('reg'); });
   var b1=document.getElementById('lkBack1'); if(b1) b1.addEventListener('click',function(){ lkView('auth'); });
   var b2=document.getElementById('lkBack2'); if(b2) b2.addEventListener('click',function(){ lkView('auth'); });
-  var fg2=document.getElementById('lkForgot2'); if(fg2) fg2.addEventListener('click',function(){ lkGoPortal('forgot'); });
-  var fg=document.getElementById('lkForgot'); if(fg) fg.addEventListener('click',function(){ lkGoPortal('forgot'); });
+var fg2=document.getElementById('lkForgot2'); if(fg2) fg2.addEventListener('click',function(){ forgotSheet(); });
+      var fg=document.getElementById('lkForgot'); if(fg) fg.addEventListener('click',function(){ forgotSheet(); });
   var sw=document.getElementById('lkSwitch'); if(sw) sw.addEventListener('click',function(){
     try{ localStorage.removeItem('crm_last_email'); localStorage.removeItem('crm_last_phone'); }catch(e){}
     var lu=document.getElementById('lkLUser'); if(lu) lu.value='';
