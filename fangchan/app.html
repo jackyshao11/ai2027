@@ -69,7 +69,6 @@ a{color:var(--brand);text-decoration:none}
   flex:1;background:var(--card);border:1px solid var(--line);border-radius:13px;
   padding:12px 14px;outline:none;font-size:16px;color:var(--ink)
 }
-.search input::placeholder{color:var(--ink3)}
 .search .clr{width:44px;border-radius:13px;background:var(--card);border:1px solid var(--line);color:var(--ink2);font-size:14px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:0 0 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -213,8 +212,7 @@ a{color:var(--brand);text-decoration:none}
 
 /* 表单 */
 .f{margin-bottom:14px}
-.f>label{display:block;font-size:13px;font-weight:650;color:var(--ink2);margin-bottom:7px}
-.needsPage .f>label{font-size:18px;font-weight:700;color:var(--ink);margin-bottom:10px}
+.f>label{display:block;font-size:16px;font-weight:700;color:var(--ink);margin-bottom:9px;letter-spacing:.01em}
 .f input[type=text],.f input[type=tel],.f input[type=number],.f input[type=date],.f textarea,.f select{
   width:100%;background:var(--card);border:1px solid var(--line);border-radius:13px;
   padding:13px 13px;outline:none;font-size:16px;color:var(--ink);-webkit-appearance:none;appearance:none
@@ -412,7 +410,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 
       <div id="lkFull" class="lk-full">
         <div class="hint" style="text-align:left" id="lkFullTip">输错次数太多，用账号完整密码进一次。</div>
-        <input class="lk-in" id="lkFullPass" type="password" placeholder="账号密码" autocomplete="off">
+        <input class="lk-in" id="lkFullPass" type="password" autocomplete="off">
         <button class="lk-pri" id="lkFullGo">用密码进入</button>
       </div>
 
@@ -426,17 +424,17 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 
       <!-- 登录页：手机号或邮箱 + 密码，回车直接进 -->
       <div id="lkLoginBox" style="display:none">
-        <input class="lk-in" id="lkLUser" type="text" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="账号">
-        <input class="lk-in" id="lkLPass" type="password" autocomplete="current-password" enterkeyhint="go" placeholder="密码">
+        <input class="lk-in" id="lkLUser" type="text" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <input class="lk-in" id="lkLPass" type="password" autocomplete="current-password" enterkeyhint="go">
         <button class="lk-pri" id="lkLGo">进入</button>
         <div class="lk-a-row"><button class="lk-a" id="lkBack1">返回</button><button class="lk-a" id="lkForgot2">忘记密码</button></div>
       </div>
 
       <!-- 注册页：手机号 / 邮箱 / 密码 三个空框 -->
       <div id="lkRegBox" style="display:none">
-        <input class="lk-in" id="lkRPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="手机号">
-        <input class="lk-in" id="lkREmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="邮箱">
-        <input class="lk-in" id="lkRPass" type="password" autocomplete="new-password" enterkeyhint="go" placeholder="密码">
+        <input class="lk-in" id="lkRPhone" type="tel" inputmode="tel" autocomplete="tel">
+        <input class="lk-in" id="lkREmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <input class="lk-in" id="lkRPass" type="password" autocomplete="new-password" enterkeyhint="go">
         <button class="lk-pri" id="lkRGo">注册</button>
         <button class="lk-sec" id="lkBack2">返回</button>
       </div>
@@ -482,7 +480,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261204.60'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261204.61'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:''};
@@ -1354,7 +1352,7 @@ function viewClients(){
   var cntTxt=(filter==='all'&&!q)?(all.length+' 位')
     :('共 '+all.length+' 位 · 当前 '+list.length+' 位');
   return '<div class="top"><div class="r1"><h1>爱夸经纪人</h1><span class="cnt">'+cntTxt+'</span></div>'+
-    '<div class="search"><input id="q" placeholder="搜姓名 / 电话 / 区域 / 需求" value="'+esc(q)+'">'+
+    '<div class="search"><input id="q" value="'+esc(q)+'">'+
     (q?'<button class="clr" id="qclr">清空</button>':'')+'</div>'+
     '<div class="chips">'+chips.map(function(ch){
       return '<button class="chip '+(filter===ch[0]?'on':'')+'" data-filter="'+ch[0]+'">'+ch[1]+'</button>';
@@ -1490,9 +1488,9 @@ function viewMe(){ maybeAutoGeo();
         '<button class="ghost" data-tzm="bj" style="margin:0;flex:1;font-size:13px">'+(SET.tzMode==='bj'?'✓ 北京时间':'北京时间')+'</button>'+
       '</div>'+
       '<div class="kv"><div class="k">时区</div><div class="v">'+esc(tzShown())+' · <a href="#" id="tzManual" style="color:var(--pri);text-decoration:none">手动指定</a></div></div>'+
-      '<input id="tzNameIn" placeholder="如 Asia/Tokyo" value="'+esc(SET.tzMode==='custom'?(SET.tzName||''):'')+'" autocapitalize="none" autocorrect="off" spellcheck="false" style="display:none;width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-top:8px;font-size:15px">'+
+      '<input id="tzNameIn" value="'+esc(SET.tzMode==='custom'?(SET.tzName||''):'')+'" autocapitalize="none" autocorrect="off" spellcheck="false" style="display:none;width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-top:8px;font-size:15px">'+
       '<div class="kv"><div class="k">我的城市</div><div class="v">'+
-        '<input id="cityIn" placeholder="自动定位或手填" value="'+esc(SET.city||'')+'" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px"></div></div>'+
+        '<input id="cityIn" value="'+esc(SET.city||'')+'" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px"></div></div>'+
       '<button class="ghost" id="geoBtn" style="margin-top:10px;font-size:14px">📍 用 GPS 自动定位（时区+城市）</button>'+
       '<div class="hint">打开这一页会自动定位一次，不想用就手填；定位只取城市名，坐标留在本机。全 App 的今天/逾期/本周都按这里算。默认跟随手机时区，改成北京时间就固定 UTC+8（自动处理夏令时）。</div>'+
     '</div>'+
@@ -1629,29 +1627,29 @@ function openEdit(id){
         '<button data-mode="full" class="'+(mode==='full'?'on':'')+'">完整</button>'+
       '</div>'+
 
-      '<div class="f"><label>姓名 / 称呼<i class="rq">必填</i></label><input id="f_name" type="text" value="'+esc(c.name||'')+'" placeholder="如 王先生 / 李姐"><div class="err" id="err_name"></div></div>'+
+      '<div class="f"><label>姓名 / 称呼<i class="rq">必填</i></label><input id="f_name" type="text" value="'+esc(c.name||'')+'"><div class="err" id="err_name"></div></div>'+
       '<div class="f"><label>手机号 / 微信号<i class="rq">至少填一个</i></label><div class="two">'+
-        '<input id="f_phone" type="tel" inputmode="tel" value="'+esc(c.phone||'')+'" placeholder="手机号">'+
-        '<input id="f_wechat" type="text" value="'+esc(c.wechat||'')+'" placeholder="微信号">'+
+        '<input id="f_phone" type="tel" inputmode="tel" value="'+esc(c.phone||'')+'">'+
+        '<input id="f_wechat" type="text" value="'+esc(c.wechat||'')+'">'+
       '</div><div class="err" id="err_contact"></div></div>'+
 
-      '<div class="f"><label>客户需求</label><textarea id="f_note" placeholder="客户想要什么样的房？为什么要买、什么时候要、谁出钱">'+esc(c.note||'')+'</textarea></div>'+
+      '<div class="f"><label>客户需求</label><textarea id="f_note">'+esc(c.note||'')+'</textarea></div>'+
 
 
-      '<div class="f"><label>预算</label><textarea id="bOne" rows="2" placeholder="随便写，如 300-500万 / 首付100万，月供8000">'+esc(budgetOne(c))+'</textarea></div>'+
+      '<div class="f"><label>预算</label><textarea id="bOne" rows="2">'+esc(budgetOne(c))+'</textarea></div>'+
 
       (isNew?'<div class="f"><label>第一次沟通（选填）</label><div class="seg" data-seg="way">'+
         ['电话','微信','带看','面谈'].map(function(w,i){ return '<button data-v="'+w+'" class="'+(i===0?'on':'')+'">'+w+'</button>'; }).join('')+'</div>'+
-        '<textarea id="f_fu" placeholder="聊了什么？如：预算 300 万，想看南城两房，周末看房"></textarea>'+
+        '<textarea id="f_fu"></textarea>'+
         '<div class="hint" style="margin-top:6px">填了就存成第一条跟进，不填也行</div></div>':'')+
       '<button class="morebtn" id="moreBtn">更多（选填）▾</button>'+
       '<div id="moreWrap">'+
         '<div class="f"><label>户型（可多选）</label><div class="tags" id="layoutTags">'+layoutBtns+'</div></div>'+
-        '<div class="f"><label>面积（㎡，可留空）</label><input id="n_size" type="text" inputmode="numeric" value="'+esc(c.size||'')+'" placeholder="如 90-120"></div>'+
+        '<div class="f"><label>面积（㎡，可留空）</label><input id="n_size" type="text" inputmode="numeric" value="'+esc(c.size||'')+'"></div>'+
         '<div class="f"><label>楼层偏好</label><div class="seg" data-seg="floor">'+
           ['低层','中层','高层','电梯房','不限'].map(function(f){ return '<button data-v="'+f+'" class="'+(c.floor===f?'on':'')+'">'+f+'</button>'; }).join('')+'</div></div>'+
         '<div class="f"><label>关注点（可多选）</label><div class="tags" id="tagTags">'+tagBtns+'</div>'+
-          '<div class="addtag"><input id="tagAdd" placeholder="其它关注点"><button id="tagAddBtn">添加</button></div></div>'+
+          '<div class="addtag"><input id="tagAdd"><button id="tagAddBtn">添加</button></div></div>'+
         '<div class="f"><label>状态</label><div class="seg" data-seg="status">'+
           STATUS.map(function(s){ return '<button data-v="'+s+'" class="'+(c.status===s?'on':'')+'">'+s+'</button>'; }).join('')+'</div></div>'+
       '</div>'+
@@ -1726,13 +1724,13 @@ function openNeeds(id){
   document.getElementById('fab').style.display='none';
   page.innerHTML=pageTop('需求与预算',c.name||'')+
     '<div class="body needsPage" style="padding-bottom:calc(30px + var(--sab))">'+
-      '<div class="f"><label>需求</label><textarea id="n_note" placeholder="">'+esc(c.note||'')+'</textarea></div>'+
+      '<div class="f"><label>需求</label><textarea id="n_note">'+esc(c.note||'')+'</textarea></div>'+
 
       '<div class="f"><label>户型（可多选）</label><div class="tags" id="layoutTags">'+
         LAYOUTS.map(function(l){ return '<button data-layout="'+l+'" class="'+(c.layouts.indexOf(l)>=0?'on':'')+'">'+l+'</button>'; }).join('')+
       '</div></div>'+
 
-      '<div class="f"><label>面积（㎡，可留空）</label><input id="n_size" type="text" inputmode="numeric" value="'+esc(c.size||'')+'" placeholder=""></div>'+
+      '<div class="f"><label>面积（㎡，可留空）</label><input id="n_size" type="text" inputmode="numeric" value="'+esc(c.size||'')+'"></div>'+
 
       '<div class="f"><label>楼层偏好</label><div class="seg" data-seg="floor">'+
         ['低层','中层','高层','电梯房','不限'].map(function(f){ return '<button data-v="'+f+'" class="'+(c.floor===f?'on':'')+'">'+f+'</button>'; }).join('')+'</div></div>'+
@@ -1740,7 +1738,7 @@ function openNeeds(id){
       '<div class="f"><label>关注点（可多选）</label><div class="tags" id="tagTags">'+
         TAGS.map(function(t){ return '<button data-tag="'+t+'" class="'+(c.tags.indexOf(t)>=0?'on':'')+'">'+t+'</button>'; }).join('')+
         c.tags.filter(function(t){ return TAGS.indexOf(t)<0; }).map(function(t){ return '<button data-tag="'+esc(t)+'" class="on">'+esc(t)+'</button>'; }).join('')+
-      '</div><div class="addtag"><input id="tagAdd" placeholder=""><button id="tagAddBtn">添加</button></div></div>'+
+      '</div><div class="addtag"><input id="tagAdd"><button id="tagAddBtn">添加</button></div></div>'+
 
       '<button class="primary" id="saveNeeds" data-id="'+id+'">保存需求</button>'+
     '</div>';
@@ -1772,7 +1770,7 @@ function openFu(id){
     '<div class="f"><label>跟进日期</label><input id="fuDate" type="date" value="'+today()+'"></div>'+
     '<div class="f"><label>方式</label><div class="seg" data-seg="way">'+
       ['电话','微信','带看','面谈','短信'].map(function(w,i){ return '<button data-v="'+w+'" class="'+(i===0?'on':'')+'">'+w+'</button>'; }).join('')+'</div></div>'+
-    '<div class="f"><label>聊了什么 / 客户反馈</label><textarea id="fuText" placeholder="如：带看万科城 2 套，觉得 12 栋朝南的不错，但嫌总价高"></textarea></div>'+
+    '<div class="f"><label>聊了什么 / 客户反馈</label><textarea id="fuText"></textarea></div>'+
     '<div class="f"><label>结果（选填）</label><div class="seg" data-seg="result">'+
       ['有意向','考虑中','再跟进','已拒绝'].map(function(r){ return '<button data-v="'+r+'">'+r+'</button>'; }).join('')+'</div></div>'+
     '<button class="primary" id="fuSave" data-id="'+id+'">保存跟进</button>'+
@@ -1786,7 +1784,7 @@ function openHouse(id){
   var c=byId(id); if(!c) return;
   openSheet('<div class="sh"><span class="t">添加房源 · '+esc(c.name||'')+'</span><button class="x" data-close="1">关闭</button></div>'+
     '<div class="bd">'+
-    '<div class="f"><label>房源名称 / 门牌</label><input id="hName" type="text" placeholder="如 万科城 3期 12栋 1802"></div>'+
+    '<div class="f"><label>房源名称 / 门牌</label><input id="hName" type="text"></div>'+
     '<div class="f"><label>状态</label><div class="seg" data-seg="htag">'+
       ['已看','已推','意向强'].map(function(t,i){ return '<button data-v="'+t+'" class="'+(i===0?'on':'')+'">'+t+'</button>'; }).join('')+'</div></div>'+
     '<button class="primary" id="hSave" data-id="'+id+'">保存</button></div>');
@@ -1812,7 +1810,7 @@ var SLOGAN_DEF='每天夸一句，客户跟你走';
 function sloganText(){ var s=(SET&&SET.slogan)||''; s=String(s).trim(); return s||SLOGAN_DEF; }
 function editSlogan(){
   openSheet('<div class="hint" style="margin:0 0 10px">门头副标题</div>'+
-    '<input id="slIn" maxlength="16" value="'+esc(SET.slogan||'')+'" placeholder="'+esc(SLOGAN_DEF)+'" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;box-sizing:border-box">'+
+    '<input id="slIn" maxlength="16" value="'+esc(SET.slogan||'')+'" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;box-sizing:border-box">'+
     '<div class="hint" style="margin:8px 0 14px">最多 16 字，留空就用默认那句。改完跟着云端同步，换手机也在。</div>'+
     '<button class="primary" id="slSave" style="margin-bottom:10px">保存</button>'+
     '<button class="ghost" id="slReset" style="margin-bottom:10px">恢复默认</button>'+
@@ -2915,8 +2913,8 @@ function lkPinSheet(){
   openSheet('<div style="padding:4px 2px 8px">'+
     '<div class="lk-sh-h">'+(lockHasPin()?'修改 6 位数字密码':'设置 6 位数字密码')+'</div>'+
     '<div class="hint" style="text-align:left">打开 App 要输这 6 位才能进。忘了就用账号完整密码进一次，再回来重设。</div>'+
-    '<input class="lk-in" id="lkP1" type="password" inputmode="numeric" maxlength="6" placeholder="新密码，6 位数字">'+
-    '<input class="lk-in" id="lkP2" type="password" inputmode="numeric" maxlength="6" placeholder="再输一遍">'+
+    '<input class="lk-in" id="lkP1" type="password" inputmode="numeric" maxlength="6">'+
+    '<input class="lk-in" id="lkP2" type="password" inputmode="numeric" maxlength="6">'+
     '<button class="lk-pri" id="lkSavePin">保存</button>'+
     '<button class="lk-ghost" data-close="1">取消</button>'+
     '</div>');
