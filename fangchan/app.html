@@ -214,6 +214,7 @@ a{color:var(--brand);text-decoration:none}
 /* 表单 */
 .f{margin-bottom:14px}
 .f>label{display:block;font-size:13px;font-weight:650;color:var(--ink2);margin-bottom:7px}
+.needsPage .f>label{font-size:18px;font-weight:700;color:var(--ink);margin-bottom:10px}
 .f input[type=text],.f input[type=tel],.f input[type=number],.f input[type=date],.f textarea,.f select{
   width:100%;background:var(--card);border:1px solid var(--line);border-radius:13px;
   padding:13px 13px;outline:none;font-size:16px;color:var(--ink);-webkit-appearance:none;appearance:none
@@ -481,7 +482,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261204.59'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261204.60'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:''};
@@ -1724,14 +1725,14 @@ function openNeeds(id){
   document.getElementById('tabs').style.display='none';
   document.getElementById('fab').style.display='none';
   page.innerHTML=pageTop('需求与预算',c.name||'')+
-    '<div class="body" style="padding-bottom:calc(30px + var(--sab))">'+
-      '<div class="f"><label>需求</label><textarea id="n_note" placeholder="为什么要买、什么时候要、谁出钱、忌讳…">'+esc(c.note||'')+'</textarea></div>'+
+    '<div class="body needsPage" style="padding-bottom:calc(30px + var(--sab))">'+
+      '<div class="f"><label>需求</label><textarea id="n_note" placeholder="">'+esc(c.note||'')+'</textarea></div>'+
 
       '<div class="f"><label>户型（可多选）</label><div class="tags" id="layoutTags">'+
         LAYOUTS.map(function(l){ return '<button data-layout="'+l+'" class="'+(c.layouts.indexOf(l)>=0?'on':'')+'">'+l+'</button>'; }).join('')+
       '</div></div>'+
 
-      '<div class="f"><label>面积（㎡，可留空）</label><input id="n_size" type="text" inputmode="numeric" value="'+esc(c.size||'')+'" placeholder="如 90-120"></div>'+
+      '<div class="f"><label>面积（㎡，可留空）</label><input id="n_size" type="text" inputmode="numeric" value="'+esc(c.size||'')+'" placeholder=""></div>'+
 
       '<div class="f"><label>楼层偏好</label><div class="seg" data-seg="floor">'+
         ['低层','中层','高层','电梯房','不限'].map(function(f){ return '<button data-v="'+f+'" class="'+(c.floor===f?'on':'')+'">'+f+'</button>'; }).join('')+'</div></div>'+
@@ -1739,7 +1740,7 @@ function openNeeds(id){
       '<div class="f"><label>关注点（可多选）</label><div class="tags" id="tagTags">'+
         TAGS.map(function(t){ return '<button data-tag="'+t+'" class="'+(c.tags.indexOf(t)>=0?'on':'')+'">'+t+'</button>'; }).join('')+
         c.tags.filter(function(t){ return TAGS.indexOf(t)<0; }).map(function(t){ return '<button data-tag="'+esc(t)+'" class="on">'+esc(t)+'</button>'; }).join('')+
-      '</div><div class="addtag"><input id="tagAdd" placeholder="其它关注点"><button id="tagAddBtn">添加</button></div></div>'+
+      '</div><div class="addtag"><input id="tagAdd" placeholder=""><button id="tagAddBtn">添加</button></div></div>'+
 
       '<button class="primary" id="saveNeeds" data-id="'+id+'">保存需求</button>'+
     '</div>';
