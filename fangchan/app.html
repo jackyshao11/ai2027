@@ -482,7 +482,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261204.71'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261204.72'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:'',theme:'auto',accent:'#1f6feb',bgStyle:'plain'};
@@ -1550,9 +1550,6 @@ function bindMeSecs(){
     if(!card||!card.classList.contains('card')) return;
     var key=String(sec.textContent||'').trim();
     sec.classList.add('tg');
-    if(!sec.querySelector('.cv')){
-      var s=document.createElement('span'); s.className='cv'; s.textContent='▾'; sec.appendChild(s);
-    }
     var open = ME_COL[key]===true;
     card.style.display = open?'':'none';
     sec.classList.toggle('cl',!open);
