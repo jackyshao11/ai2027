@@ -482,7 +482,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261204.70'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261204.71'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:'',theme:'auto',accent:'#1f6feb',bgStyle:'plain'};
@@ -1640,7 +1640,7 @@ function viewMe(){ maybeAutoGeo();
   var n=live().length;
   var tr=inTrash().length, ar=archived().length;
   return '<div class="top"><div class="r1"><h1>我的</h1></div></div><div class="list">'+
-    '<div class="sec">账号</div>'+
+    '<div class="sec">我的账号</div>'+
     '<div class="card">'+
       '<div class="kv"><div class="k">当前账号</div><div class="v">'+esc(acctTxt())+'</div></div>'+
       '<div class="hint">邮箱只当账号名用，不验证、也收不到邮件。客户资料只存在你自己账号里，换台手机登录同一个账号就能看到。</div>'+
@@ -1648,6 +1648,26 @@ function viewMe(){ maybeAutoGeo();
       (SESSION
         ? '<button class="outRow" id="cloudOut">退出登录</button>'
         : '<button class="ghost" id="cloudGo" style="margin-top:10px">去登录 / 注册</button>')+
+    '</div>'+
+    '<div class="sec">我的数据</div>'+
+      '<div class="card">'+
+        '<div class="kv"><div class="k">本周新增</div><div class="v"><b>'+MS.addW+'</b> 位 · 本月 '+MS.addM+' 位</div></div>'+
+        '<div class="kv"><div class="k">本周跟进</div><div class="v"><b>'+MS.fuW+'</b> 条 · 累计 '+MS.fuTotal+' 条</div></div>'+
+        '<div class="kv"><div class="k">待跟进</div><div class="v"><b>'+MS.fuDue+'</b> 位 · 共 '+MS.total+' 位客户</div></div>'+
+        (SESSION&&String(SESSION.user.email||'').toLowerCase()==='382183282@qq.com'
+          ? '<a class="ghost" href="stats.html" style="display:block;text-align:center;text-decoration:none;line-height:1.4;margin-top:0">查看统计后台</a>'
+          : '')+
+        (n===0
+          ? '<div class="hint" style="color:var(--brand)">今天开始记录：加上第一位客户，我的数据就会长出数字来。</div>'
+          : '')+
+        '<div class="hint">本周从周一 '+esc(MS.wkStart)+' 算起。这些数字只从本机+云端的客户本里算，不上传客户资料。</div>'+
+        '<div class="hint" id="statCacheHint">'+esc(statCacheTxt())+'</div>'+
+      '</div>'+
+      '<div class="sec">回收站与归档</div>'+
+    '<div class="card">'+
+      '<button class="ghost" id="goTrash" style="margin-top:0">回收站（'+tr+'）</button>'+
+      '<button class="ghost" id="goArch">归档客户（'+ar+'）</button>'+
+      '<div class="hint">删除先进回收站，随时能恢复；归档只是从主列表收起来，资料一条不删。</div>'+
     '</div>'+
     '<div class="sec">安全与数据</div>'+
     '<div class="card">'+
@@ -1665,20 +1685,6 @@ function viewMe(){ maybeAutoGeo();
           '<button class="ghost danger" id="clear" style="margin:0;flex:1;font-size:14px">直接清空</button>'+
         '</div>'+
       '</div>'+
-      '<div class="sec">我的数据</div>'+
-      '<div class="card">'+
-        '<div class="kv"><div class="k">本周新增</div><div class="v"><b>'+MS.addW+'</b> 位 · 本月 '+MS.addM+' 位</div></div>'+
-        '<div class="kv"><div class="k">本周跟进</div><div class="v"><b>'+MS.fuW+'</b> 条 · 累计 '+MS.fuTotal+' 条</div></div>'+
-        '<div class="kv"><div class="k">待跟进</div><div class="v"><b>'+MS.fuDue+'</b> 位 · 共 '+MS.total+' 位客户</div></div>'+
-        (SESSION&&String(SESSION.user.email||'').toLowerCase()==='382183282@qq.com'
-          ? '<a class="ghost" href="stats.html" style="display:block;text-align:center;text-decoration:none;line-height:1.4;margin-top:0">查看统计后台</a>'
-          : '')+
-        (n===0
-          ? '<div class="hint" style="color:var(--brand)">今天开始记录：加上第一位客户，我的数据就会长出数字来。</div>'
-          : '')+
-        '<div class="hint">本周从周一 '+esc(MS.wkStart)+' 算起。这些数字只从本机+云端的客户本里算，不上传客户资料。</div>'+
-        '<div class="hint" id="statCacheHint">'+esc(statCacheTxt())+'</div>'+
-      '</div>'+
       '<div class="sec">日期与城市</div>'+
     '<div class="card">'+
       '<div class="kv"><div class="k">日期基准</div><div class="v">'+
@@ -1694,12 +1700,6 @@ function viewMe(){ maybeAutoGeo();
         '<input id="cityIn" value="'+esc(SET.city||'')+'" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px"></div></div>'+
       '<button class="ghost" id="geoBtn" style="margin-top:10px;font-size:14px">📍 用 GPS 自动定位（时区+城市）</button>'+
       '<div class="hint">打开这一页会自动定位一次，不想用就手填；定位只取城市名，坐标留在本机。全 App 的今天/逾期/本周都按这里算。默认跟随手机时区，改成北京时间就固定 UTC+8（自动处理夏令时）。</div>'+
-    '</div>'+
-    '<div class="sec">回收站与归档</div>'+
-    '<div class="card">'+
-      '<button class="ghost" id="goTrash" style="margin-top:0">回收站（'+tr+'）</button>'+
-      '<button class="ghost" id="goArch">归档客户（'+ar+'）</button>'+
-      '<div class="hint">删除先进回收站，随时能恢复；归档只是从主列表收起来，资料一条不删。</div>'+
     '</div>'+
     '<div class="sec">通用</div>'+
     '<div class="card">'+
