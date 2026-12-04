@@ -487,17 +487,86 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261204.82'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261204.83'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:'',theme:'auto',accent:'#1f6feb',bgStyle:'plain'};
+/* settings 逐键合并：每个键带自己的修改时间戳，旧数据（裸值）一律当 updated=0 */
+var SET_U={}, SET_PREV={};
 try{ var raw=localStorage.getItem(KEY)||localStorage.getItem('fcr_v1');
   if(raw){ var o=JSON.parse(raw);
     if(o&&o.clients){ ST.clients=o.clients.map(norm); ST.lastBackup=o.lastBackup||null; }
-    if(o&&o.settings){ for(var sk in o.settings){ if(SET.hasOwnProperty(sk)) SET[sk]=o.settings[sk]; } }
+    if(o&&o.settings){ for(var sk in o.settings){
+      if(!SET.hasOwnProperty(sk)) continue;
+      var sv=o.settings[sk];
+      if(sv&&typeof sv==='object'&&sv.hasOwnProperty('value')){ SET[sk]=sv.value; SET_U[sk]=+sv.updated||0; }
+      else { SET[sk]=sv; SET_U[sk]=0; }
+    } }
     if(o&&o.audit&&o.audit.length) ST.audit=o.audit.slice(0,2000);
   }
 }catch(e){}
+for(var _sk0 in SET) if(SET.hasOwnProperty(_sk0)) SET_PREV[_sk0]=JSON.stringify(SET[_sk0]);
+/* 存本机/上云都用这个形状：{键:{value,updated}} */
+function wrapSettings(){
+  var o={};
+  for(var k in SET){ if(!SET.hasOwnProperty(k)) continue; o[k]={value:SET[k],updated:+SET_U[k]||0}; }
+  return o;
+}
+/* 值真的变了才盖时间戳，读云端下来不改时间戳（否则会自己把自己判成「本机更新」） */
+function stampSettings(){
+  var now=Date.now();
+  for(var k in SET){
+    if(!SET.hasOwnProperty(k)) continue;
+    var s=JSON.stringify(SET[k]);
+    if(SET_PREV[k]!==s){ SET_U[k]=now; SET_PREV[k]=s; }
+  }
+}
+/* 拉取/登录合并：云端 updated 不比本机旧就用云端值（不再用 !SET[键] 判空） */
+function mergeSettings(remote){
+  var rs=(remote&&remote.settings)||{}, changed=false;
+  for(var k in rs){
+    if(!rs.hasOwnProperty(k)||!SET.hasOwnProperty(k)) continue;
+    var it=rs[k], rv, ru;
+    if(it&&typeof it==='object'&&it.hasOwnProperty('value')){ rv=it.value; ru=+it.updated||0; }
+    else { rv=it; ru=0; }
+    var lu=+SET_U[k]||0;
+    if(ru>=lu&&JSON.stringify(rv)!==JSON.stringify(SET[k])){
+      SET[k]=rv; SET_U[k]=ru; SET_PREV[k]=JSON.stringify(rv); changed=true;
+    }
+  }
+  return changed;
+}
+/* 推送前合并：本机比云端新的键保留本机，其余保留云端，一个键都不许整块覆盖 */
+function mergeSettingsForPush(remote){
+  var rs=(remote&&remote.settings)||{}, out={};
+  for(var k in SET){
+    if(!SET.hasOwnProperty(k)) continue;
+    var lu=+SET_U[k]||0, rv, ru=0, has=false;
+    if(rs.hasOwnProperty(k)){
+      var it=rs[k]; has=true;
+      if(it&&typeof it==='object'&&it.hasOwnProperty('value')){ rv=it.value; ru=+it.updated||0; }
+      else { rv=it; ru=0; }
+    }
+    if(has&&lu<=ru){
+      out[k]={value:rv,updated:ru};
+      if(JSON.stringify(rv)!==JSON.stringify(SET[k])){ SET[k]=rv; SET_PREV[k]=JSON.stringify(rv); }
+      SET_U[k]=ru;
+    } else {
+      out[k]={value:SET[k],updated:lu};
+    }
+  }
+  return out;
+}
+/* audit 只追加：按 id 取并集，时间倒序，云端只留最近 300 条 */
+function mergeAudit(remote){
+  var seen={}, all=[];
+  function add(a){ if(!a||!a.id||seen[a.id]) return; seen[a.id]=1; all.push(a); }
+  ((ST.audit)||[]).forEach(add);
+  ((remote&&remote.audit)||[]).forEach(add);
+  all.sort(function(x,y){ return (y.at||0)-(x.at||0); });
+  ST.audit=all.slice(0,2000);
+  return all.slice(0,300);
+}
 applyAppearance();
 computeSIG();
 function norm(c){
@@ -528,7 +597,7 @@ var SIG={};
 function sigOf(c){ var o={}; for(var k in c){ if(k!=='updated') o[k]=c[k]; } return JSON.stringify(o); }
 function computeSIG(){ SIG={}; for(var i=0;i<ST.clients.length;i++){ SIG[ST.clients[i].id]=sigOf(ST.clients[i]); } }
 function stamp(now){ var changed=false; for(var i=0;i<ST.clients.length;i++){ var c=ST.clients[i], s=sigOf(c); if(SIG[c.id]!==s){ c.updated=now||Date.now(); SIG[c.id]=s; changed=true; } } return changed; }
-function save(){ try{ stamp(); ST.settings=SET; localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){ storeFail(e); } outMark(); schedulePush(); }
+function save(){ try{ stamp(); stampSettings(); ST.settings=wrapSettings(); localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){ storeFail(e); } outMark(); schedulePush(); }
 function audit(action,entity,clientId,refId,before,after){
   ST.audit=ST.audit||[];
   ST.audit.unshift({id:uid(),at:Date.now(),action:action,entity:entity,client_id:clientId||'',ref_id:refId||'',before:before||null,after:after||null});
@@ -618,7 +687,7 @@ function resendVerify(em){
   sb.auth.resend({type:'signup',email:em,options:{emailRedirectTo:siteUrl()}}).then(function(r){
     if(r.error){ toast('发不出去：'+(r.error.message||'稍后再试')); return; }
     try{ localStorage.setItem('crm_verify_at',String(now)); }catch(e){}
-    toast('验证邮件已发到 '+em+'，几分钟内到，记得看垃圾箱');
+    toast('验证邮件已发到 '+maskAcct(em)+'，几分钟内到，记得看垃圾箱');
   }).catch(function(){ toast('网络出错，稍后再试'); });
 }
 function doAuth(em,pw,isNew,phone){
@@ -633,7 +702,7 @@ function doAuth(em,pw,isNew,phone){
           if(r2.error){ cloudMsg('这个邮箱已存在，但密码不对。请回想原密码，或者换个新邮箱注册。',1); return; }
           SESSION=r2.data.session; LAST_EMAIL=em; try{ localStorage.setItem('crm_last_email',em); }catch(e){}
           if(phone) bindPhone(phone,em);
-          cloudMsg('已登录 '+(phone||em),0); afterLogin();
+          cloudMsg('已登录 '+(phone?maskAcct(phone):maskAcct(em)),0); afterLogin();
         });
       }
       if(/Invalid login/i.test(m)){ cloudMsg('密码不对。勾上「显示密码」对一下大小写、结尾有没有空格；这个账号还没注册过的话，点「注册新账号」。',1); return; }
@@ -647,14 +716,14 @@ function doAuth(em,pw,isNew,phone){
     }
     if(!r.data||!r.data.session){
       PENDING_VERIFY=em; LAST_EMAIL=em; try{ localStorage.setItem('crm_last_email',em); }catch(e){}
-      cloudMsg('账号已创建，还差一步：去 '+em+' 收确认邮件，点里面的链接激活，再回来点「登录」。没收到就看垃圾箱，或点下面的「重发验证邮件」。',0);
+      cloudMsg('账号已创建，还差一步：去 '+maskAcct(em)+' 收确认邮件，点里面的链接激活，再回来点「登录」。没收到就看垃圾箱，或点下面的「重发验证邮件」。',0);
       if(tab==='me') renderList();
       return;
     }
     SESSION=r.data.session;
     LAST_EMAIL=em; try{ localStorage.setItem('crm_last_email',em); }catch(e){}
     if(phone) bindPhone(phone,em);
-    cloudMsg('已登录 '+(phone||em)+'，正在同步…',0);
+    cloudMsg('已登录 '+(phone?maskAcct(phone):maskAcct(em))+'，正在同步…',0);
     afterLogin();
   }).catch(function(e){ cloudMsg('网络出错：'+(e&&e.message?e.message:'请重试'),1); });
 }
@@ -689,11 +758,13 @@ function runPush(){
       try{ localStorage.setItem(DRAFT_KEY,JSON.stringify(rd)); }catch(e){}
     }
     ST.clients=mergeClients(remote,ST).map(norm);
-    var doc={clients:ST.clients,lastBackup:ST.lastBackup,settings:SET,audit:(ST.audit||[]).slice(0,300),v:2,draft:docDraft()};
+    var aud=mergeAudit(remote);
+    var stg=mergeSettingsForPush(remote);
+    var doc={clients:ST.clients,lastBackup:ST.lastBackup,settings:stg,audit:aud,v:2,draft:docDraft()};
     return sb.from('crm_docs').upsert({owner_id:SESSION.user.id,data:doc,updated_at:new Date().toISOString()},{onConflict:'owner_id'})
       .then(function(r){
         if(r.error) throw r.error;
-        try{ ST.settings=SET; localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){}
+        try{ ST.settings=wrapSettings(); localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){}
         SYNC_STATE='ok'; SYNC_AT=Date.now(); Q.fails=0; outClear();
         var nowEv=Date.now(); if(nowEv-lastSyncEv>600000){ lastSyncEv=nowEv; snapshotDaily(); }
         if(tab==='me') renderList();
@@ -724,6 +795,89 @@ function pullDoc(){
   return sb.from('crm_docs').select('data,updated_at').eq('owner_id',SESSION.user.id).maybeSingle()
     .then(function(r){ return (r.data&&r.data.data)?r.data.data:null; });
 }
+/* ---------- 主动拉取：30 秒轮询 + 回前台立刻拉 + realtime 订阅（只当「该拉了」的信号） ---------- */
+var PULL_BUSY=false, POLL_T=null, RT_CH=null, RT_UID='', RT_BACKOFF=0;
+function isEditingNow(){
+  try{
+    if(document.querySelector('.mask.on,.doneov.on')) return true;
+    var a=document.activeElement;
+    if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT')){
+      if(a.closest&&a.closest('.doneov,.sheet')) return true;
+    }
+  }catch(e){}
+  return false;
+}
+function docSig(){
+  return JSON.stringify({
+    c:live().map(function(c){ return [c.id,c.updated||0,!!c.del]; }),
+    a:(ST.audit||[]).map(function(x){ return x.id; }),
+    s:SET
+  });
+}
+function applyRemote(remote){
+  ST.clients=mergeClients(remote,ST).map(norm);
+  mergeSettings(remote);
+  mergeAudit(remote);
+  try{ ST.settings=wrapSettings(); localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){}
+  computeSIG();
+}
+/* 收到变化静默刷新；正在填表/开弹窗时只落数据不重绘，别把人正在打的字冲掉 */
+function pullNow(reason){
+  if(!sb||!SESSION||PULL_BUSY||isOffline()) return;
+  PULL_BUSY=true;
+  pullDoc().then(function(remote){
+    PULL_BUSY=false;
+    if(!remote) return;
+    var s0=docSig();
+    applyRemote(remote);
+    if(docSig()!==s0){
+      SYNC_STATE='ok'; SYNC_AT=Date.now();
+      if(!isEditingNow()){ if(tab==='clients'||tab==='follow'||tab==='me') renderList(); }
+    }
+  }).catch(function(){ PULL_BUSY=false; });
+}
+function startPolling(){
+  if(POLL_T||!SESSION) return;
+  POLL_T=setInterval(function(){ if(!document.hidden) pullNow('poll'); },30000);
+}
+function stopPolling(){ if(POLL_T){ clearInterval(POLL_T); POLL_T=null; } }
+function rtStart(){
+  if(!sb||!SESSION||!sb.channel) return;
+  var uid=(SESSION.user&&SESSION.user.id)||'';
+  if(!uid||(RT_CH&&RT_UID===uid)) return;
+  rtStop();
+  RT_UID=uid;
+  try{
+    RT_CH=sb.channel('crm_docs_'+uid)
+      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'crm_docs',filter:'owner_id=eq.'+uid},function(){ pullNow('rt'); })
+      .subscribe(function(st){
+        if(st==='SUBSCRIBED'){ RT_BACKOFF=0; }
+        else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){ rtRetry(); }
+      });
+  }catch(e){ rtRetry(); }
+}
+/* 订阅断了自动重建，退避到 30 秒封顶，重连后照旧先 pull 再合并 */
+function rtRetry(){
+  if(!SESSION) return;
+  RT_BACKOFF=Math.min(30000,(RT_BACKOFF||2000)*2);
+  var uid=RT_UID;
+  setTimeout(function(){
+    if(!SESSION||(SESSION.user&&SESSION.user.id)!==uid) return;
+    try{ if(RT_CH) sb.removeChannel(RT_CH); }catch(e){}
+    RT_CH=null; RT_UID='';
+    rtStart();
+  },RT_BACKOFF);
+}
+function rtStop(){
+  if(RT_CH){ try{ sb.removeChannel(RT_CH); }catch(e){} }
+  RT_CH=null; RT_UID=''; RT_BACKOFF=0;
+}
+document.addEventListener('visibilitychange',function(){
+  if(!SESSION) return;
+  if(document.visibilityState==='visible'){ pullNow('visible'); startPolling(); rtStart(); }
+  else { stopPolling(); }
+});
+window.addEventListener('pagehide',function(){ rtStop(); stopPolling(); });
 /* 登录后统一入口：并发/重复触发只跑一次，避免两条同步链互相打架 */
 var loginBusy=false, loginUid='', loginAt=0;
 /* 本机还留着别的账号的存档：登录后问一句要不要并进来，
@@ -773,17 +927,15 @@ function afterLogin(){
   pullDoc().then(function(remote){
     var rc=(remote&&remote.clients)?remote.clients.length:0;
     ST.clients=mergeClients(remote,ST).map(norm);
-    if(remote&&remote.settings){ for(var sk in remote.settings){ if(!SET[sk]&&SET.hasOwnProperty(sk)) SET[sk]=remote.settings[sk]; } }
-    if(remote&&remote.audit&&remote.audit.length){
-      var seen={}; ST.audit=(ST.audit||[]).concat(remote.audit).filter(function(a){ if(!a||!a.id||seen[a.id]) return false; seen[a.id]=1; return true; })
-        .sort(function(x,y){ return (y.at||0)-(x.at||0); }).slice(0,2000);
-    }
-    try{ ST.settings=SET; localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){}
+    mergeSettings(remote);
+    mergeAudit(remote);
+    try{ ST.settings=wrapSettings(); localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){}
             if(movedN>0) toast('这台手机原来存着另一个账号的 '+movedN+' 位客户，已单独存档；现在看到的是你账号里的数据');
             offerArchiveMerge();
         SYNC_STATE='ok'; SYNC_AT=Date.now();
         openDay(); logEvent('app_open'); evFlush(); snapshotDaily();
         if(!loginLogged){ loginLogged=true; logEvent('login'); }
+        startPolling(); rtStart();
         pushDoc();
         /* 登录/注册完成后不该停在「我的」：直接回到客户列表 */
         if(tab==='me'){ tab='clients'; renderTabs(); }
@@ -1548,53 +1700,7 @@ function recoverySheet(){
     }).catch(function(){ b.disabled=false; bad('网络出错，稍后再试'); });
   });
 }
-function forgotSheet(){
-  openSheet('<div class="sh"><span class="t">找回密码</span><button class="x" data-close="1">关闭</button></div>'+
-    '<div class="bd">'+
-      '<input id="fgIn" type="text" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="手机号或邮箱" style="'+PW_FIELD+'">'+
-      '<div class="hint" id="fgMsg" style="margin:0 0 12px">填注册时的手机号或邮箱，给你发一封重置邮件，10 分钟内有效。</div>'+
-      '<button class="primary" id="fgGo" style="margin-bottom:10px">发送重置邮件</button>'+
-      '<button class="ghost" data-close="1">取消</button>'+
-    '</div>');
-  var btn=document.getElementById('fgGo'), inp=document.getElementById('fgIn'), msg=document.getElementById('fgMsg');
-  function bad(s){ msg.style.color='var(--danger)'; msg.textContent=s; }
-  function ok(s){ msg.style.color=''; msg.textContent=s; }
-  btn.addEventListener('click',function(){
-    var v=(inp.value||'').trim();
-    if(!v){ bad('先填手机号或邮箱'); return; }
-    if(!sb){ bad('没连上网，刷新一下再试'); return; }
-    var isPhone=v.indexOf('@')<0, ph=isPhone?v.replace(/[^0-9]/g,''):'';
-    if(isPhone&&ph.length<7){ bad('手机号填完整'); return; }
-    btn.disabled=true; ok('正在查这个账号…');
-    var q;
-    if(isPhone){
-      q=sb.rpc('alias_lookup',{p:ph}).then(function(r){
-        var ex=(r&&r.data)?String(r.data):'';
-        if(!ex) throw new Error('NOACC');
-        if(ex.indexOf('@phone.fangchan.app')>0) throw new Error('NOEMAIL');
-        return ex;
-      });
-    }else{
-      q=sb.rpc('email_has_account',{p_email:v}).then(function(r){
-        if(!r||!r.data) throw new Error('NOACC');
-        return v;
-      });
-    }
-    q.then(function(em){
-      return sb.auth.resetPasswordForEmail(em,{redirectTo:'https://fangchan.aigroup2027.com/app.html'}).then(function(r){
-        if(r&&r.error) throw new Error(r.error.message||'发不出去');
-        btn.disabled=false; btn.textContent='再发一封';
-        ok('邮件已发到 '+maskEmail(em)+'，去邮箱点链接，10 分钟内有效。收不到就看垃圾箱。');
-      });
-    }).catch(function(e){
-      btn.disabled=false;
-      var m=(e&&e.message)||'';
-      if(m==='NOACC'){ bad('没这个号，检查一下手机号或邮箱有没有填错'); return; }
-      if(m==='NOEMAIL'){ bad('这个账号没绑邮箱，找管理员重置，或者去「我的 → 我的账号」绑一个邮箱'); return; }
-      bad('发不出去：'+(m||'稍后再试'));
-    });
-  });
-}
+function forgotSheet(){ location.href='forgot.html'; }
 /* ---------- 外观：主题 / 主色 / 背景 ---------- */
 function hexA(hex,a){
   var h=String(hex||'#1f6feb').replace('#','');
@@ -1693,10 +1799,11 @@ try{
 function weekStartOf(s){ var d=new Date(s+'T00:00:00'); var w=(d.getDay()+6)%7; d.setDate(d.getDate()-w); return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
 function statCacheTxt(){ return '统计从今天开始记。'; }
 function acctTxt(){
-  var w=lkWho();
-  if(w.phone) return w.phone;
-  if(w.email) return w.email;
-  return (SESSION&&SESSION.user&&SESSION.user.email)||'未登录';
+    var w=lkWho();
+    if(w.phone) return maskAcct(w.phone);
+    if(w.email) return maskAcct(w.email);
+    var e=(SESSION&&SESSION.user&&SESSION.user.email)||'';
+    return e?maskAcct(e):'未登录';
 }
 function verifyTag(){
   /* 邮箱只是账号名，不做验证，也不再显示「已验证 / 未验证」这种会误导的状态 */
@@ -2575,6 +2682,7 @@ document.addEventListener('click',function(e){
   if(t.id==='cloudOut'){
     askConfirm('退出登录？本机客户数据会留着，下次登录同一个账号就能看到。','退出登录',function(){
       if(sb) sb.auth.signOut();
+      stopPolling(); rtStop();
       SESSION=null; SYNC_STATE='off'; renderList(); toast('已退出，数据仍在本机');
     });
     return;
@@ -2703,63 +2811,44 @@ function download(name,text,type){
 }
 /* ---------- 导出二次认证：密码 + 邮箱验证码 ---------- */
 var EXPORT_GATE=null, EXP_CD=null;
+/* 收码邮箱固定为账号注册邮箱，用户改不了；手机号别名那种假邮箱不算 */
+function expAccountEmail(){
+  var e=(SESSION&&SESSION.user&&SESSION.user.email)||'';
+  if(e&&!/@phone\.fangchan\.app$/i.test(e)) return e;
+  var c=lsGet('fcr_em')||'';
+  if(c&&!/@phone\.fangchan\.app$/i.test(c)) return c;
+  return '';
+}
 function gateExport(kind){
-  var em=(SESSION&&SESSION.user&&SESSION.user.email)||'';
-  if(!em){ toast('先登录再导出'); return; }
+  if(!SESSION){ toast('先登录再导出'); return; }
   EXPORT_GATE={kind:kind};
   exportPwSheet();
 }
 var EXP_VERIFIED=false, EXP_EMAIL='';
 function exportPwSheet(msg){
+  var em=expAccountEmail();
+  EXP_EMAIL=em;
   openSheet('<div class="sh"><span class="t">导出前确认身份</span></div>'+
     '<div class="bd">'+
       '<div class="hint" id="epMsg" style="margin:0 0 12px">客户资料很敏感，导出前要验证一次。</div>'+
-      '<div style="position:relative;margin-bottom:6px">'+
-        '<input class="lk-in" id="epEm" type="email" inputmode="email" autocomplete="email" placeholder="填写要收验证码的邮箱" style="margin-top:0;padding-right:96px">'+
-        '<span id="epBadge" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:600;display:none"></span>'+
-      '</div>'+
-      '<div id="epEmHint" style="font-size:12px;line-height:1.5;margin:0 0 12px"></div>'+
       '<input class="lk-in" id="epPw" type="password" autocomplete="current-password" placeholder="请输入登录密码" style="margin-top:0">'+
-      '<button class="primary" id="epGo" style="margin-top:12px;margin-bottom:10px">下一步</button>'+
+      '<button class="primary" id="epGo" style="margin-top:12px;margin-bottom:8px">导出</button>'+
+      '<div style="text-align:center;margin:0 0 12px"><a class="lk-a" id="epForgot" href="forgot.html" target="_blank" rel="noopener">忘记密码？</a></div>'+
       '<button class="ghost" id="epCancel">取消</button>'+
     '</div>');
   var inp=document.getElementById('epPw'), go=document.getElementById('epGo'),
-      msgEl=document.getElementById('epMsg'), cancel=document.getElementById('epCancel'),
-      emIn=document.getElementById('epEm'), badge=document.getElementById('epBadge'),
-      emHint=document.getElementById('epEmHint');
+      msgEl=document.getElementById('epMsg'), cancel=document.getElementById('epCancel');
   function bad(s){ msgEl.style.color='var(--danger)'; msgEl.textContent=s; }
-  function paint(verified){
-    EXP_VERIFIED=!!verified;
-    badge.style.display='inline';
-    if(verified){
-      badge.style.color='#16a34a'; badge.textContent='✓ 已认证';
-      emHint.style.color='var(--muted)'; emHint.textContent='';
-    } else {
-      badge.style.color='#f59e0b'; badge.textContent='未认证';
-      emHint.style.color='#f59e0b'; emHint.textContent='未认证，验证通过后自动记为已认证';
-    }
-  }
-  setTimeout(function(){ try{ (emIn.value?inp:emIn).focus(); }catch(e){} },250);
-  if(sb&&sb.rpc){
-    sb.rpc('profile_get').then(function(r){
-      var d=(r&&r.data)||{}, authEmail=d.auth_email||'';
-      var prof=d.email||'';
-      var shown=prof||(/@phone\.fangchan\.app$/i.test(authEmail)?'':authEmail);
-      emIn.value=shown;
-      paint(!!(d.verified_at&&prof&&prof.toLowerCase()===shown.toLowerCase()));
-    }).catch(function(){ paint(false); });
-  }
-  emIn.addEventListener('input',function(){ paint(false); });
+  function ok(s){ msgEl.style.color=''; msgEl.textContent=s; }
+  setTimeout(function(){ try{ inp.focus(); }catch(e){} },250);
   cancel.addEventListener('click',function(){ EXPORT_GATE=null; closeSheet(); });
   inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); go.click(); } });
   go.addEventListener('click',function(){
     var pw=(inp.value||'');
-    var em=(emIn.value||'').trim().toLowerCase();
-    if(!em||em.indexOf('@')<2||em.indexOf('.')<0){ bad('填一个能收信的邮箱'); return; }
-    if(/@phone\.fangchan\.app$/i.test(em)){ bad('这不是真实邮箱，换一个'); return; }
     if(!pw){ bad('请输入登录密码'); return; }
     var authEm=(SESSION&&SESSION.user&&SESSION.user.email)||'';
-    go.disabled=true; msgEl.style.color=''; msgEl.textContent='正在校验…';
+    if(!authEm){ bad('先登录再导出'); return; }
+    go.disabled=true; ok('正在校验…');
     var saved=null;
     sb.auth.getSession().then(function(g){
       saved=(g&&g.data)?g.data.session:null;
@@ -2767,7 +2856,7 @@ function exportPwSheet(msg){
     }).then(function(r){
       if(r&&r.error){
         if(saved){ try{ sb.auth.setSession({access_token:saved.access_token,refresh_token:saved.refresh_token}); }catch(e){} }
-        go.disabled=false; bad('密码不对，再试一次'); return null;
+        go.disabled=false; bad('密码不对'); return null;
       }
       if(saved){
         return sb.auth.setSession({access_token:saved.access_token,refresh_token:saved.refresh_token}).then(function(){ return true; });
@@ -2775,85 +2864,15 @@ function exportPwSheet(msg){
       return true;
     }).then(function(okay){
       if(!okay) return;
-      try{ sb.rpc('profile_set_email',{p_email:em}); }catch(e){}
-      EXP_EMAIL=em;
-      closeSheet();
-      exportCodeSheet(em);
-    }).catch(function(){
-      go.disabled=false; bad('网络出错，再试一次');
-    });
-  });
-}
-function exportCodeSheet(em){
-  em=em||EXP_EMAIL||((SESSION&&SESSION.user&&SESSION.user.email)||'');
-  openSheet('<div class="sh"><span class="t">输入邮箱验证码</span></div>'+
-    '<div class="bd">'+
-      '<div class="hint" id="ecMsg" style="margin:0 0 12px">正在发送验证码…</div>'+
-      '<input class="lk-in" id="ecCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="请输入6位验证码" style="margin-top:0;text-align:center;letter-spacing:6px;font-size:20px">'+
-      '<button class="primary" id="ecGo" style="margin-top:12px;margin-bottom:10px">确认导出</button>'+
-      '<button class="ghost" id="ecResend" style="margin-bottom:10px">重新发送（60s）</button>'+
-      '<button class="lk-a" id="ecBack" style="display:block;margin:0 auto">返回</button>'+
-    '</div>');
-  var inp=document.getElementById('ecCode'), go=document.getElementById('ecGo'),
-      rs=document.getElementById('ecResend'), msgEl=document.getElementById('ecMsg'),
-      back=document.getElementById('ecBack');
-  function bad(s){ msgEl.style.color='var(--danger)'; msgEl.textContent=s; }
-  function ok(s){ msgEl.style.color=''; msgEl.textContent=s; }
-  function countdown(){
-    var left=60;
-    if(EXP_CD){ clearInterval(EXP_CD); EXP_CD=null; }
-    var paint=function(){
-      if(left<=0){ rs.disabled=false; rs.textContent='重新发送'; if(EXP_CD){ clearInterval(EXP_CD); EXP_CD=null; } return; }
-      rs.disabled=true; rs.textContent='重新发送（'+left+'s）'; left--;
-    };
-    paint(); EXP_CD=setInterval(paint,1000);
-  }
-  function send(){
-    rs.disabled=true;
-    sb.rpc('export_otp_request',{p_email:em}).then(function(r){
-      var d=(r&&r.data)||{};
-      if(!d.ok){
-        if(d.reason==='norealemail'){ bad('这个账号还没绑真实邮箱，先去「我的 → 我的账号」补一个再来导出'); return; }
-        bad('验证码发不出去，稍后再试'); rs.disabled=false; return;
-      }
-      ok('验证码已发送到 '+maskEmail(em)+'，10 分钟内有效');
-      countdown();
-    }).catch(function(){ rs.disabled=false; bad('网络出错，稍后再试'); });
-  }
-  setTimeout(function(){ try{ inp.focus(); }catch(e){} },250);
-  inp.addEventListener('input',function(){
-    inp.value=inp.value.replace(/[^0-9]/g,'').slice(0,6);
-    if(inp.value.length===6){ go.click(); }
-  });
-  inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); go.click(); } });
-  rs.addEventListener('click',function(){ if(rs.disabled) return; ok('正在重新发送…'); send(); });
-  back.addEventListener('click',function(){
-    if(EXP_CD){ clearInterval(EXP_CD); EXP_CD=null; }
-    closeSheet(); exportPwSheet();
-  });
-  go.addEventListener('click',function(){
-    var code=(inp.value||'').replace(/[^0-9]/g,'');
-    if(code.length!==6){ bad('请输入 6 位验证码'); return; }
-    go.disabled=true; ok('正在验证…');
-    sb.rpc('export_otp_verify',{p_code:code}).then(function(r){
-      var d=(r&&r.data)||{};
-      if(!d.ok){
-        go.disabled=false;
-        if(d.reason==='locked'){ bad('错误次数太多，验证码作废了，点「重新发送」再来'); return; }
-        if(d.reason==='expired'){ bad('验证码过期了，点「重新发送」再来'); return; }
-        bad('验证码不对');
-        inp.value=''; try{ inp.focus(); }catch(e){}
-        return;
-      }
-      try{ sb.rpc('profile_mark_verified',{p_email:em}); lsSet('fcr_em',em); lsSet('fcr_em_verified','1'); EM_FETCHED_AT=Date.now(); }catch(e){}
-      if(EXP_CD){ clearInterval(EXP_CD); EXP_CD=null; }
+      go.disabled=false;
       closeSheet();
       var k=EXPORT_GATE?EXPORT_GATE.kind:'json';
       EXPORT_GATE=null;
       runExport(k);
-    }).catch(function(){ go.disabled=false; bad('网络出错，再试一次'); });
+    }).catch(function(){
+      go.disabled=false; bad('网络出错，再试一次');
+    });
   });
-  send();
 }
 function runExport(kind){
   if(kind==='csv'){ exportCsv(true); return; }
@@ -3233,7 +3252,7 @@ function lkWho(){
     function lkRenderWho(){
       var w=lkWho(), acct=w.email||w.phone||'';
       var n=document.getElementById('lkName'), s=document.getElementById('lkSub'), a=document.getElementById('lkAva');
-      if(n) n.textContent=acct?(w.email?acct:acct.replace(/^(\d{3})\d{4}(\d{4})$/,'$1****$2')):'本机使用';
+        if(n) n.textContent=acct?maskAcct(acct):'本机使用';
       if(s) s.textContent=acct?'点「登录」继续，或「切换账号」换一个':'客户资料存在你自己的账号里，换台手机登录也能看到';
       if(a) a.textContent=acct?(w.email?String(w.email).charAt(0).toUpperCase():'客'):'客';
     }
@@ -3286,11 +3305,17 @@ function lkResolveAcc(u){
     return r.data;
   });
 }
-function maskEmail(s){
-  s=String(s||'');
-  var at=s.indexOf('@'); if(at<1) return s;
-  return s.charAt(0)+'***'+s.slice(at);
+/* 第 20 条：界面上任何位置出现账号（邮箱或手机号）一律只显示后四位 */
+function maskAcct(s){
+  s=String(s||'').trim();
+  if(!s) return '';
+  var at=s.indexOf('@');
+  var base=at>0?s.slice(0,at):s.replace(/[^0-9]/g,'');
+  if(!base) return '';
+  if(base.length<=4) return base.replace(/./g,'*');
+  return '****'+base.slice(-4);
 }
+function maskEmail(s){ return maskAcct(s); }
 function lkRemember(em,ph){
   try{
     if(em&&em.indexOf('@phone.fangchan.app')<0) localStorage.setItem('crm_last_email',em);
