@@ -2366,7 +2366,7 @@ if (els.tipLeave) els.tipLeave.addEventListener('click', function (e) {
   if (e.target === els.tipLeave) closeTipLeave();
 });
 if (els.tipCopy) els.tipCopy.addEventListener('click', function () {
-  var url = 'https://ifdian.net/a/jackyshao11';
+      var url = lastDonateUrl;
   function done() {
     if (els.tipCopied) els.tipCopied.hidden = false;
     if (els.tipCopy) els.tipCopy.textContent = '已复制 ✓';
@@ -2389,11 +2389,17 @@ function legacyCopy(text, done) {
 /* 打赏一律在新标签页打开：当前页不动、音频不停。
    以前是原地跳转，声音会被掐断；window.open 被拦（部分安卓 WebView、iOS 独立 PWA）
    才退回「复制链接 / 新标签页打开」面板，绝不原地导航。 */
-var DONATE_URL = 'https://ifdian.net/a/jackyshao11';
+var DONATE_URL = 'https://afdian.com/a/jackyshao11';
+    /* 两个入口：世界 / 海外 走 PayPal，大陆 走爱发电。备用 ko-fi 在按钮下面一行。 */
+    var lastDonateUrl = DONATE_URL;
 function openDonateNewTab(e) {
-  if (e) e.preventDefault();
-  var w = null;
-  try { w = window.open(DONATE_URL, '_blank'); } catch (err) { w = null; }
+      if (e && e.preventDefault) e.preventDefault();
+      var host = (e && e.currentTarget) || null;
+      var url = (host && host.dataset && host.dataset.donate) || (host && host.getAttribute && host.getAttribute('href')) || DONATE_URL;
+      if (!url || url.charAt(0) === '#') url = DONATE_URL;
+      lastDonateUrl = url;
+      var w = null;
+      try { w = window.open(url, '_blank'); } catch (err) { w = null; }
   if (w) {
     /* 断掉 opener 引用，等价于 noopener，但保留「是否真的开出来了」的判断 */
     try { w.opener = null; } catch (err) {}
@@ -2401,9 +2407,9 @@ function openDonateNewTab(e) {
   }
   openTipLeave();
 }
-[els.sponsorStrip, document.getElementById('tipGoModal')].forEach(function (el) {
-  if (el) el.addEventListener('click', openDonateNewTab);
-});
+    [].slice.call(document.querySelectorAll('.sponsor-row .ss-btn')).concat([document.getElementById('tipGoModal')]).forEach(function (el) {
+      if (el) el.addEventListener('click', openDonateNewTab);
+    });
 /* 点了「仍然跳转」就正常离开，播放意图已存（rememberWant），回来有续播提示 */
 /* 页脚「鸣谢」入口：直接打开面板并滚到鸣谢区，让赞助方的名字在站内可见 */
 var thanksLink = document.getElementById('thanksLink');
@@ -2476,7 +2482,9 @@ window.addEventListener('resize', function () { moveNeedle(true); vuResize(); vu
        2026-12 起移除「试听 30 分钟 + 付费激活码」，收听完全免费、无需登录。
        页面上只保留无对价的打赏入口：打赏不换取任何功能或内容。 */
         var PAY = {
-          afdian: 'https://ifdian.net/a/jackyshao11'
+          afdian: 'https://afdian.com/a/jackyshao11',
+          paypal: 'https://www.paypal.com/paypalme/jackyshao',
+          kofi: 'https://ko-fi.com/jackyshao'
         };
 
 var pay = {

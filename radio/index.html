@@ -104,56 +104,32 @@ svg{display:block}
     .topbar.scrolled .brand,
     .topbar.scrolled .top-meta{display:none}
         .topbar.scrolled .mini{display:flex;flex:1 1 100%}
-    /* 表头下的第二表头：透明的赞助条 */
-    .sponsor-strip{
-      order:3;flex:0 0 100%;max-width:100%;box-sizing:border-box;overflow:hidden;
-      display:flex;align-items:center;gap:10px;
-      margin-top:9px;padding:8px 12px;border-radius:12px;
-      border:1px solid rgba(255,158,64,.55);
-      background:rgba(255,158,64,.07);
-      box-shadow:0 0 0 1px rgba(255,158,64,.3),0 0 14px -3px rgba(255,158,64,.45),inset 0 0 16px -10px rgba(255,158,64,.9);
-      animation:ssPulse 2.8s ease-in-out infinite;
-      -webkit-backdrop-filter:blur(10px) saturate(140%);
-      backdrop-filter:blur(10px) saturate(140%);
-      cursor:pointer;text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent;
-      transition:background .2s var(--ease),border-color .2s var(--ease);
-    }
-    @keyframes ssPulse{
-      0%,100%{box-shadow:0 0 0 1px rgba(255,158,64,.26),0 0 10px -4px rgba(255,158,64,.32),inset 0 0 16px -10px rgba(255,158,64,.7);border-color:rgba(255,158,64,.4)}
-      50%{box-shadow:0 0 0 1px rgba(255,158,64,.62),0 0 22px 0 rgba(255,158,64,.5),inset 0 0 18px -7px rgba(255,158,64,1);border-color:rgba(255,158,64,.75)}
-    }
-    .sponsor-strip:hover,.sponsor-strip:active{background:rgba(255,158,64,.14);border-color:rgba(255,158,64,.9);animation-play-state:paused;
-      box-shadow:0 0 0 1px rgba(255,158,64,.75),0 0 26px 1px rgba(255,158,64,.55),inset 0 0 18px -7px rgba(255,158,64,1)}
-    @media (prefers-reduced-motion: reduce){ .sponsor-strip{animation:none} }
-    .sponsor-strip .ss-text{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
-    .sponsor-strip .ss-cn{font:600 15.5px/1.3 inherit;color:var(--ink);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        @media (max-width:380px){ .ctl-btn{width:54px;height:54px} .btn-row{gap:2px}  .sponsor-strip .ss-cn{font-size:14.5px} .sponsor-strip .ss-en{font-size:10.5px} .sponsor-strip .ss-cta{font-size:14px;padding:9px 14px;min-height:44px} .sponsor-strip{gap:9px;padding:8px 11px} }
-    .sponsor-strip .ss-en{font:400 12px/1.25 var(--font-mono);color:var(--muted);letter-spacing:.03em;white-space:normal;overflow:visible;text-overflow:clip}
-    /* 长文案（服务器 + 域名）允许折行，中文主句略收字号保证一行排得下 */
-    .sponsor-strip .ss-cn{white-space:normal;overflow:visible;text-overflow:clip;font-size:14.5px;line-height:1.3;letter-spacing:0;text-wrap:balance}
-    .sponsor-strip .ss-en{font-size:11px;line-height:1.35}
-    @media (max-width:380px){ .sponsor-strip .ss-cn{font-size:13.5px} .sponsor-strip .ss-en{font-size:10px} }
-    .sponsor-strip .ss-cta{
-      flex-shrink:0;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-      min-height:44px;box-sizing:border-box;
-      font:700 14px/1 var(--font-mono);letter-spacing:.04em;color:#14110D;
-      background:var(--amber);padding:9px 16px;border-radius:9px;white-space:nowrap;text-align:center;
-      box-shadow:0 0 14px -6px rgba(255,158,64,.85);
-    }
-    .sponsor-strip .ss-cta-cn{font:700 17px/1 var(--font-mono);letter-spacing:.02em;color:#14110D}
-    .sponsor-strip .ss-cta-en{font:400 10.5px/1 var(--font-mono);letter-spacing:.05em;color:#14110D;opacity:.62}
-        /* 上滑迷你态：赞助条保留，压成一行 */
-        .topbar.scrolled .sponsor-strip{margin:7px 0 0;padding:6px 12px;border-radius:12px}
-        .ss-cn-sm{display:none}
-        .topbar.scrolled .sponsor-strip .ss-text{flex-direction:column;align-items:flex-start;gap:1px;overflow:visible}
-        .topbar.scrolled .sponsor-strip .ss-cn{font-size:15px;line-height:1.25}
-        .topbar.scrolled .sponsor-strip .ss-en{font-size:11.5px;line-height:1.25}
-
-        .ss-en-sm{display:none}
-
-        .topbar.scrolled .sponsor-strip .ss-cta{padding:9px 14px;border-radius:8px;font-size:14px;letter-spacing:0;min-height:44px}
-        .topbar.scrolled .sponsor-strip{flex:0 0 100%;opacity:1;visibility:visible}
-        .sponsor-strip[hidden]{display:none!important}
+    /* 表头下的第二表头：两个小打赏按钮（世界 / 大陆）+ 备用 ko-fi */
+        .sponsor-wrap{order:3;flex:0 0 100%;display:flex;flex-direction:column;gap:5px;margin-top:9px}
+        .sponsor-row{display:flex;gap:8px;width:100%}
+        .sponsor-row .ss-btn{
+          flex:1 1 0;min-width:0;min-height:42px;box-sizing:border-box;
+          display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+          padding:6px 8px;border-radius:10px;text-decoration:none;color:inherit;
+          border:1px solid rgba(255,158,64,.5);background:rgba(255,158,64,.08);
+          box-shadow:0 0 0 1px rgba(255,158,64,.18),0 0 12px -6px rgba(255,158,64,.55);
+          -webkit-backdrop-filter:blur(8px) saturate(130%);backdrop-filter:blur(8px) saturate(130%);
+          -webkit-tap-highlight-color:transparent;
+          transition:background .18s var(--ease),border-color .18s var(--ease),transform .12s var(--ease);
+        }
+        .sponsor-row .ss-btn:active{transform:scale(.97);background:rgba(255,158,64,.16);border-color:rgba(255,158,64,.85)}
+        .ss-btn .ss-cn{font:700 13px/1.15 var(--font-mono);letter-spacing:.03em;color:var(--amber);white-space:nowrap}
+        .ss-btn .ss-en{font:400 9px/1.1 var(--font-mono);letter-spacing:.04em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+        @media (max-width:360px){ .ss-btn .ss-cn{font-size:12px} .ss-btn .ss-en{font-size:8.5px} }
+        .sponsor-wrap .ss-alt{margin:0;text-align:center;font:400 10px/1.3 var(--font-mono);color:var(--muted);letter-spacing:.02em}
+        .sponsor-wrap .ss-alt a{color:var(--amber);text-decoration:none;border-bottom:1px dotted rgba(255,158,64,.6)}
+        @media (prefers-reduced-motion: reduce){ .sponsor-row .ss-btn{transition:none} }
+        .topbar.scrolled .sponsor-wrap{margin-top:6px;gap:4px}
+        .topbar.scrolled .sponsor-row .ss-btn{min-height:36px;padding:4px 8px}
+        .topbar.scrolled .ss-btn .ss-cn{font-size:12px}
+        .topbar.scrolled .ss-btn .ss-en{font-size:8.5px}
+        .topbar.scrolled .ss-alt{display:none}
+        .sponsor-wrap[hidden]{display:none!important}
         .mini{
           display:none;flex:1;flex-direction:column;gap:4px;min-width:0;
         }
@@ -736,13 +712,18 @@ window.addEventListener('appinstalled', function () {
       </div>
       <div class="mini-sub" id="miniSub">选择电台后显示国家 / 编码</div>
     </div>
-    <a class="sponsor-strip" id="sponsorStrip" href="https://ifdian.net/a/jackyshao11" target="_blank" rel="noopener noreferrer" aria-label="服务器 + 域名一年约 500 元，打赏随意，点击前往爱发电 · Server &amp; domain: ~¥500/year. Tap to tip on Afdian.">
-      <span class="ss-text">
-            <span class="ss-cn">服务器 + 域名一年约 500 元，打赏随意。</span>
-                <span class="ss-en">Server &amp; domain: ~¥500/year. Any tip is appreciated.</span>
-      </span>
-      <span class="ss-cta"><span class="ss-cta-cn">打赏 ↗</span><span class="ss-cta-en">Support</span></span>
-    </a>
+    <div class="sponsor-wrap" id="sponsorStrip">
+          <div class="sponsor-row">
+            <a class="ss-btn" id="ssWorld" href="https://www.paypal.com/paypalme/jackyshao" target="_blank" rel="noopener noreferrer" data-donate="https://www.paypal.com/paypalme/jackyshao" aria-label="海外打赏：PayPal，备用 ko-fi.com/jackyshao">
+              <span class="ss-cn">海外打赏 PayPal</span>
+              <span class="ss-en">备用 ko-fi.com/jackyshao</span>
+            </a>
+            <a class="ss-btn" id="ssCn" href="https://afdian.com/a/jackyshao11" target="_blank" rel="noopener noreferrer" data-donate="https://afdian.com/a/jackyshao11" aria-label="国内打赏：爱发电，微信 / 支付宝">
+              <span class="ss-cn">国内打赏 爱发电</span>
+              <span class="ss-en">微信 · 支付宝</span>
+            </a>
+          </div>
+        </div>
   </header>
 
   <main>
@@ -889,7 +870,7 @@ window.addEventListener('appinstalled', function () {
       <div class="tip">
         <p class="tip-title">打赏支持</p>
             <p class="tip-note">打赏走爱发电，金额随意、纯自愿，不换取任何功能。也可以在那边留言提需求。</p>
-        <a class="sup-submit" id="tipGoModal" href="https://ifdian.net/a/jackyshao11" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px">去爱发电支持 · Support on Afdian</a>
+        <a class="sup-submit" id="tipGoModal" href="https://afdian.com/a/jackyshao11" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px">去爱发电支持 · Support on Afdian</a>
       </div>
 
       <div class="tip" style="margin-top:14px">
@@ -939,7 +920,7 @@ window.addEventListener('appinstalled', function () {
       <p class="guide-lead">打赏在新标签页打开，<b>这一页不动、收音机继续响</b>。</p>
       <p class="guide-lead" style="margin-top:8px">浏览器把新窗口拦掉了？点下面的按钮，或者<b>长按复制链接</b>，粘到 Safari 里打开。</p>
       <div class="tip" style="margin-top:12px">
-        <a class="sup-submit" id="tipGo" href="https://ifdian.net/a/jackyshao11" target="_blank" rel="noopener noreferrer"
+        <a class="sup-submit" id="tipGo" href="https://afdian.com/a/jackyshao11" target="_blank" rel="noopener noreferrer"
            style="display:block;text-align:center;text-decoration:none">新标签页打开 · Open in new tab</a>
         <button class="sup-submit" id="tipCopy" type="button" style="margin-top:10px;background:transparent;border:1px solid var(--line);color:var(--muted)">复制赞助链接 · Copy link</button>
         <p class="tip-note" id="tipCopied" style="margin-top:8px;color:var(--amber)" hidden>已复制，粘贴到浏览器打开就行</p>
@@ -990,7 +971,7 @@ window.addEventListener('appinstalled', function () {
         <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=124" defer></script>
+<script src="./src/main.js?v=126" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;
