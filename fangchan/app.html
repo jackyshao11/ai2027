@@ -490,7 +490,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261204.84'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261204.85'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:'',theme:'auto',accent:'#1f6feb',bgStyle:'plain'};
@@ -1071,6 +1071,15 @@ function clearMasks(){
       var uid=(s&&s.user)?s.user.id:'';
       if(!s){
         SESSION=null; loginUid=''; loginBusy=false; SYNC_STATE='off';
+        if(ev==='SIGNED_OUT'){
+          /* 真的被登出了（不是启动时还没拿到会话）：回登录界面 */
+          try{ stopPolling(); rtStop(); }catch(e){}
+          try{ localStorage.removeItem('crm_last_email'); localStorage.removeItem('crm_last_phone'); }catch(e){}
+          LAST_EMAIL='';
+          try{ renderList(); }catch(e){}
+          if(window.lockShow){ window.lockShow(); if(window.lkErr) window.lkErr('已退出登录，重新登录后本机数据会自动同步'); }
+          return;
+        }
         if(tab==='me') renderList();
         return;
       }
@@ -1274,6 +1283,25 @@ function lastInfo(c){
 
 /* ---------- 主导航 ---------- */
 var tab='clients', filter='all', q='', curId=null;
+/* 退出登录：清会话和本机身份键，然后回到登录/注册界面（不删本机客户数据） */
+function doLogout(){
+  try{ if(sb&&sb.auth) sb.auth.signOut(); }catch(e){}
+  try{ stopPolling(); rtStop(); }catch(e){}
+  SESSION=null; loginUid=''; loginBusy=false; SYNC_STATE='off';
+  /* 记住上次用的账号只为预填，不算「已登录」 */
+  try{
+    var le=localStorage.getItem('crm_last_email'), lp=localStorage.getItem('crm_last_phone');
+    if(le) localStorage.setItem('crm_prev_email',le);
+    if(lp) localStorage.setItem('crm_prev_phone',lp);
+    localStorage.removeItem('crm_last_email'); localStorage.removeItem('crm_last_phone');
+  }catch(e){}
+  LAST_EMAIL='';
+  tab='clients'; filter='all'; q='';
+  try{ renderTabs(); }catch(e){}
+  try{ renderList(); }catch(e){}
+  if(window.lockShow){ window.lockShow(); if(window.lkErr) window.lkErr('已退出登录，重新登录后本机数据会自动同步'); }
+  try{ toast('已退出登录'); }catch(e){}
+}
 var histStack=[];
 
 function go(route,push){
@@ -2684,9 +2712,7 @@ document.addEventListener('click',function(e){
   if(t.id==='cloudGo'){ location.href='index.html?login=1'; return; }
   if(t.id==='cloudOut'){
     askConfirm('退出登录？本机客户数据会留着，下次登录同一个账号就能看到。','退出登录',function(){
-      if(sb) sb.auth.signOut();
-      stopPolling(); rtStop();
-      SESSION=null; SYNC_STATE='off'; renderList(); toast('已退出，数据仍在本机');
+      doLogout();
     });
     return;
   }
@@ -3263,6 +3289,8 @@ function lkOpen(){
   var el=document.getElementById('lock'); if(el) el.classList.remove('on');
   try{ if(document.activeElement) document.activeElement.blur(); }catch(e){}
 }
+/* 退出登录后要能回到登录/注册界面，所以把这三个挂到 window 给外层用 */
+window.lockShow=lockShow; window.lkView=lkView; window.lkErr=lkErr;
 function lkView(v){
   if(['auth','login','reg'].indexOf(v)<0) v='auth';
   LK_VIEW=v; lkErr('');
@@ -3279,7 +3307,7 @@ function lkView(v){
   if(v==='login'){
     var lu=document.getElementById('lkLUser'), lp=document.getElementById('lkLPass');
     if(lp){ lp.value=''; lp.type='password'; var e1=lp.parentNode.querySelector('.lk-eye'); if(e1) e1.className='lk-eye'; }
-        if(lu&&!lu.value){ var le='',lp0=''; try{ le=localStorage.getItem('crm_last_email')||''; lp0=localStorage.getItem('crm_last_phone')||''; }catch(e){} if(le&&le.indexOf('@phone.fangchan.app')<0) lu.value=le; else if(lp0&&lp0.indexOf('@')<0) lu.value=lp0; }
+        if(lu&&!lu.value){ var le='',lp0=''; try{ le=localStorage.getItem('crm_last_email')||localStorage.getItem('crm_prev_email')||''; lp0=localStorage.getItem('crm_last_phone')||localStorage.getItem('crm_prev_phone')||''; }catch(e){} if(le&&le.indexOf('@phone.fangchan.app')<0) lu.value=le; else if(lp0&&lp0.indexOf('@')<0) lu.value=lp0; }
     setTimeout(function(){ try{ if(lu&&!lu.value) lu.focus(); else if(lp) lp.focus(); }catch(e){} },220);
   }
   if(v==='reg'){
