@@ -480,7 +480,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261204.61'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261204.62'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:''};
@@ -1557,6 +1557,15 @@ function openDetail(id){
     '<div class="pcard">'+
       '<div class="ttl">跟进记录 <span class="c" style="color:var(--ink3);font-weight:500">'+fus.length+'</span><span class="sp"></span>'+
         '<button id="addFu">＋ 记录</button></div>'+
+      '<div id="fuInline" class="hidden" style="border-top:1px solid var(--line);padding-top:14px;margin-bottom:2px">'+
+        '<div class="f"><label>跟进日期</label><input id="fuDate" type="date" value="'+today()+'"></div>'+
+        '<div class="f"><label>方式</label><div class="seg" data-seg="way">'+
+          ['电话','微信','带看','面谈','短信'].map(function(w,i){ return '<button data-v="'+w+'" class="'+(i===0?'on':'')+'">'+w+'</button>'; }).join('')+'</div></div>'+
+        '<div class="f"><label>聊了什么 / 客户反馈</label><textarea id="fuText"></textarea></div>'+
+        '<div class="f"><label>结果（选填）</label><div class="seg" data-seg="result">'+
+          ['有意向','考虑中','再跟进','已拒绝'].map(function(r){ return '<button data-v="'+r+'">'+r+'</button>'; }).join('')+'</div></div>'+
+        '<button class="primary" id="fuSaveInline" data-id="'+c.id+'" style="margin-bottom:14px">保存跟进</button>'+
+      '</div>'+
       (fus.length?'<div class="tl">'+fus.map(function(f){
         return '<div class="it"><div class="m"><span>'+esc(f.date)+'</span>'+(f.way?'<span class="w">'+esc(f.way)+'</span>':'')+'</div>'+
           (f.text?'<div class="x">'+esc(f.text)+'</div>':'')+
@@ -1582,6 +1591,7 @@ function openDetail(id){
   page.innerHTML=h;
   page.classList.add('on');
   page.scrollTop=0;
+  bindSegs();
   document.getElementById('tabs').style.display='none';
   document.getElementById('fab').style.display='none';
 }
@@ -1638,10 +1648,16 @@ function openEdit(id){
 
       '<div class="f"><label>预算</label><textarea id="bOne" rows="2">'+esc(budgetOne(c))+'</textarea></div>'+
 
-      (isNew?'<div class="f"><label>第一次沟通（选填）</label><div class="seg" data-seg="way">'+
-        ['电话','微信','带看','面谈'].map(function(w,i){ return '<button data-v="'+w+'" class="'+(i===0?'on':'')+'">'+w+'</button>'; }).join('')+'</div>'+
-        '<textarea id="f_fu"></textarea>'+
-        '<div class="hint" style="margin-top:6px">填了就存成第一条跟进，不填也行</div></div>':'')+
+      (isNew?'<button class="morebtn" id="fuBtn" type="button">第一次沟通（选填）▾</button>'+
+        '<div id="fuWrap" class="hidden">'+
+          '<div class="f"><label>跟进日期</label><input id="f_fuDate" type="date" value="'+today()+'"></div>'+
+          '<div class="f"><label>沟通方式</label><div class="seg" data-seg="way">'+
+            ['电话','微信','带看','面谈'].map(function(w,i){ return '<button data-v="'+w+'" class="'+(i===0?'on':'')+'">'+w+'</button>'; }).join('')+'</div></div>'+
+          '<div class="f"><label>聊了什么 / 客户反馈</label><textarea id="f_fu"></textarea></div>'+
+          '<div class="f"><label>结果（选填）</label><div class="seg" data-seg="furesult">'+
+            ['有意向','考虑中','再跟进','已拒绝'].map(function(r){ return '<button data-v="'+r+'">'+r+'</button>'; }).join('')+'</div></div>'+
+          '<div class="hint" style="margin:-2px 0 12px">填了就存成第一条跟进，不填也行</div>'+
+        '</div>':'')+
       '<button class="morebtn" id="moreBtn">更多（选填）▾</button>'+
       '<div id="moreWrap">'+
         '<div class="f"><label>户型（可多选）</label><div class="tags" id="layoutTags">'+layoutBtns+'</div></div>'+
@@ -1689,6 +1705,13 @@ function openEdit(id){
       b.classList.toggle('on');
     });
   });
+  var fub=document.getElementById('fuBtn'), fuw=document.getElementById('fuWrap');
+  if(fub&&fuw){
+    fub.addEventListener('click',function(){
+      var hid=fuw.classList.toggle('hidden');
+      fub.textContent='第一次沟通（选填）'+(hid?' ▾':' ▴');
+    });
+  }
   bindLayoutFold();
   document.getElementById('tagAddBtn').addEventListener('click',function(){
     var v=document.getElementById('tagAdd').value.trim(); if(!v) return;
@@ -1929,7 +1952,16 @@ document.addEventListener('click',function(e){
   if(t.id==='editNeeds'||t.id==='barNeeds'||t.id==='toNeeds'){
     var bid=(t.getAttribute('data-id'))||curId; go({k:'needs',id:bid}); return;
   }
-  if(t.id==='addFu'||t.id==='barFu'){ openFu(curId); return; }
+      if(t.id==='addFu'||t.id==='barFu'){
+        var fw2=document.getElementById('fuInline');
+        if(fw2){
+          fw2.classList.remove('hidden');
+          fw2.scrollIntoView({block:'center'});
+          var fta=document.getElementById('fuText');
+          if(fta) setTimeout(function(){ try{ fta.focus({preventScroll:true}); }catch(e){} },280);
+        } else { openFu(curId); }
+        return;
+      }
   if(t.id==='barDel'){
     var cc=byId(curId); if(!cc) return;
     askConfirm('把「'+(cc.name||'未命名')+'」移到回收站？资料不会立刻消失，可以在「我的 → 回收站」恢复。','移到回收站',function(){
@@ -1954,6 +1986,20 @@ document.addEventListener('click',function(e){
     c4.houses=c4.houses||[];
     c4.houses.push({id:uid(),name:nm,tag:segVal('htag')||'已看'});
     save(); closeSheet(); openDetail(c4.id); toast('已添加房源');
+    return;
+  }
+  if(t.id==='fuSaveInline'){
+    var ci=t.getAttribute('data-id'), cx=byId(ci||curId); if(!cx) return;
+    var dEl=document.getElementById('fuDate'), tEl=document.getElementById('fuText');
+    var txt=(tEl&&tEl.value||'').trim();
+    if(!txt){ if(tEl){ tEl.classList.add('bad'); tEl.scrollIntoView({block:'center'}); } toast('写一句聊了什么'); return; }
+    var dt=(dEl&&dEl.value)||today();
+    cx.followups=cx.followups||[];
+    cx.followups.push({id:uid(),date:dt,way:segVal('way')||'电话',text:txt,result:segVal('result')||'',at:Date.now()});
+    audit('followup_add','followup',cx.id,cx.followups[cx.followups.length-1].id,null,{date:dt,result:segVal('result')||'',text:txt});
+    cx.updated=Date.now();
+    logEvent('follow_add'); save();
+    openDetail(cx.id); toast('跟进已保存');
     return;
   }
   if(t.id==='fuSave'){
@@ -2010,7 +2056,10 @@ document.addEventListener('click',function(e){
         budgetMin:0,budgetMax:0,budgetTxt:'',size:'',floor:''});
       Object.keys(data).forEach(function(k){ nc[k]=data[k]; });
       var fuEl=document.getElementById('f_fu'), fuTxt=fuEl?fuEl.value.trim():'';
-      if(fuTxt){ nc.followups=[{id:uid(),date:today(),way:segVal('way')||'电话',text:fuTxt,result:'',at:Date.now()}]; }
+      if(fuTxt){
+        var fudEl=document.getElementById('f_fuDate');
+        nc.followups=[{id:uid(),date:(fudEl&&fudEl.value)||today(),way:segVal('way')||'电话',text:fuTxt,result:segVal('furesult')||'',at:Date.now()}];
+      }
       ST.clients.unshift(nc); save(); logEvent('client_new');
       curId=nc.id; closePage(); tab='clients'; filter='all'; renderTabs(); renderList();
       /* 先把背后的列表刷成最新的，再进详情/需求页；返回栈只有 列表 → 当前页 */
