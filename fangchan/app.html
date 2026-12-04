@@ -1648,16 +1648,6 @@ function openEdit(id){
 
       '<div class="f"><label>预算</label><textarea id="bOne" rows="2">'+esc(budgetOne(c))+'</textarea></div>'+
 
-      (isNew?'<button class="morebtn" id="fuBtn" type="button">第一次沟通（选填）▾</button>'+
-        '<div id="fuWrap" class="hidden">'+
-          '<div class="f"><label>跟进日期</label><input id="f_fuDate" type="date" value="'+today()+'"></div>'+
-          '<div class="f"><label>沟通方式</label><div class="seg" data-seg="way">'+
-            ['电话','微信','带看','面谈'].map(function(w,i){ return '<button data-v="'+w+'" class="'+(i===0?'on':'')+'">'+w+'</button>'; }).join('')+'</div></div>'+
-          '<div class="f"><label>聊了什么 / 客户反馈</label><textarea id="f_fu"></textarea></div>'+
-          '<div class="f"><label>结果（选填）</label><div class="seg" data-seg="furesult">'+
-            ['有意向','考虑中','再跟进','已拒绝'].map(function(r){ return '<button data-v="'+r+'">'+r+'</button>'; }).join('')+'</div></div>'+
-          '<div class="hint" style="margin:-2px 0 12px">填了就存成第一条跟进，不填也行</div>'+
-        '</div>':'')+
       '<button class="morebtn" id="moreBtn">更多（选填）▾</button>'+
       '<div id="moreWrap">'+
         '<div class="f"><label>户型（可多选）</label><div class="tags" id="layoutTags">'+layoutBtns+'</div></div>'+
@@ -1668,6 +1658,16 @@ function openEdit(id){
           '<div class="addtag"><input id="tagAdd"><button id="tagAddBtn">添加</button></div></div>'+
         '<div class="f"><label>状态</label><div class="seg" data-seg="status">'+
           STATUS.map(function(s){ return '<button data-v="'+s+'" class="'+(c.status===s?'on':'')+'">'+s+'</button>'; }).join('')+'</div></div>'+
+      (isNew?'<button class="morebtn" id="fuBtn" type="button">第一次沟通（选填）▾</button>'+
+        '<div id="fuWrap" class="hidden">'+
+          '<div class="f"><label>跟进日期</label><input id="f_fuDate" type="date" value="'+today()+'"></div>'+
+          '<div class="f"><label>沟通方式</label><div class="seg" data-seg="way">'+
+            ['电话','微信','带看','面谈'].map(function(w,i){ return '<button data-v="'+w+'" class="'+(i===0?'on':'')+'">'+w+'</button>'; }).join('')+'</div></div>'+
+          '<div class="f"><label>聊了什么 / 客户反馈</label><textarea id="f_fu"></textarea></div>'+
+          '<div class="f"><label>结果（选填）</label><div class="seg" data-seg="furesult">'+
+            ['有意向','考虑中','再跟进','已拒绝'].map(function(r){ return '<button data-v="'+r+'">'+r+'</button>'; }).join('')+'</div></div>'+
+          '<div class="hint" style="margin:-2px 0 12px">填了就存成第一条跟进，不填也行</div>'+
+        '</div>':'')+
       '</div>'+
 
       '<button class="primary" id="saveEdit" data-id="'+(id||'')+'">'+(isNew?'保存客户':'保存修改')+'</button>'+
