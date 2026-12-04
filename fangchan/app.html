@@ -487,7 +487,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261204.81'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261204.82'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:'',theme:'auto',accent:'#1f6feb',bgStyle:'plain'};
@@ -1190,6 +1190,25 @@ function renderTabs(){
   document.getElementById('tabs').style.display='flex';
   document.getElementById('fab').style.display = (tab==='clients')?'grid':'none';
 }
+/* 邮箱认证状态：本地缓存，同步渲染「我的」页和导出浮层 */
+var EM_FETCHED_AT=0;
+function emBadgeHtml(){
+  try{ refreshEmProfile(); }catch(e){}
+  var v=lsGet('fcr_em_verified')==='1', e=lsGet('fcr_em')||'';
+  var tail=e?'<span style="color:var(--muted);font-size:12px"> '+esc(maskEmail(e))+'</span>':'';
+  if(v) return '<span style="color:#16a34a;font-weight:600">✓ 已认证</span>'+tail;
+  return '<span style="color:#f59e0b;font-weight:600">未认证</span>'+tail;
+}
+function refreshEmProfile(force){
+  if(!sb||!sb.rpc) return;
+  if(!force && Date.now()-EM_FETCHED_AT<60000) return;
+  EM_FETCHED_AT=Date.now();
+  sb.rpc('profile_get').then(function(r){
+    var d=(r&&r.data)||{};
+    lsSet('fcr_em', d.email||'');
+    lsSet('fcr_em_verified', d.verified_at?'1':'');
+  }).catch(function(){});
+}
 function renderList(){
   swOpen=null;
   if(tab==='clients') app.innerHTML=viewClients();
@@ -1726,7 +1745,8 @@ function viewMe(){ maybeAutoGeo();
   return '<div class="top"><div class="r1"><h1>我的</h1></div></div><div class="list">'+
     '<div class="sec">我的账号</div>'+
     '<div class="card">'+
-      '<div class="kv"><div class="k">当前账号</div><div class="v">'+esc(acctTxt())+'</div></div>'+
+          '<div class="kv"><div class="k">当前账号</div><div class="v">'+esc(acctTxt())+'</div></div>'+
+          '<div class="kv"><div class="k">邮箱认证</div><div class="v">'+emBadgeHtml()+'</div></div>'+
       '<div class="hint">邮箱用于找回密码；注册和登录都支持手机号或邮箱 + 密码。客户资料只存在你自己账号里，换台手机登录同一个账号就能看到。</div>'+
       (SESSION ? '<button class="ghost" id="pwdBtn" style="margin-top:12px">修改密码</button>' : '')+
       (SESSION
@@ -2559,17 +2579,14 @@ document.addEventListener('click',function(e){
     });
     return;
   }
-  if(t.id==='clearExp'){
-    askConfirm('先导出一份备份，再清空本机全部客户数据？','导出并清空',function(){
-      exportJson();
-      setTimeout(function(){ ST.clients=[]; ST.audit=[]; save(); renderList(); toast('已导出并清空'); },600);
-    });
-    return;
-  }
+      if(t.id==='clearExp'){
+        gateExport('clear');
+        return;
+      }
   if(t.id==='cloudNow'){ toast('同步中…'); pushDoc(); snapshotDaily(true); return; }
   if(t.id==='pwdBtn'){ pwdSheet(); return; }
-  if(t.id==='expJson'){ exportJson(); return; }
-  if(t.id==='expCsv'){ exportCsv(); return; }
+      if(t.id==='expJson'){ gateExport('json'); return; }
+      if(t.id==='expCsv'){ gateExport('csv'); return; }
   if(t.id==='impBtn'){ document.getElementById('impFile').click(); return; }
 
   if(t.id==='clear'){
@@ -2684,12 +2701,175 @@ function download(name,text,type){
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   setTimeout(function(){ URL.revokeObjectURL(a.href); },3000);
 }
-function exportJson(){
+/* ---------- 导出二次认证：密码 + 邮箱验证码 ---------- */
+var EXPORT_GATE=null, EXP_CD=null;
+function gateExport(kind){
+  var em=(SESSION&&SESSION.user&&SESSION.user.email)||'';
+  if(!em){ toast('先登录再导出'); return; }
+  EXPORT_GATE={kind:kind};
+  exportPwSheet();
+}
+var EXP_VERIFIED=false, EXP_EMAIL='';
+function exportPwSheet(msg){
+  openSheet('<div class="sh"><span class="t">导出前确认身份</span></div>'+
+    '<div class="bd">'+
+      '<div class="hint" id="epMsg" style="margin:0 0 12px">客户资料很敏感，导出前要验证一次。</div>'+
+      '<div style="position:relative;margin-bottom:6px">'+
+        '<input class="lk-in" id="epEm" type="email" inputmode="email" autocomplete="email" placeholder="填写要收验证码的邮箱" style="margin-top:0;padding-right:96px">'+
+        '<span id="epBadge" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:600;display:none"></span>'+
+      '</div>'+
+      '<div id="epEmHint" style="font-size:12px;line-height:1.5;margin:0 0 12px"></div>'+
+      '<input class="lk-in" id="epPw" type="password" autocomplete="current-password" placeholder="请输入登录密码" style="margin-top:0">'+
+      '<button class="primary" id="epGo" style="margin-top:12px;margin-bottom:10px">下一步</button>'+
+      '<button class="ghost" id="epCancel">取消</button>'+
+    '</div>');
+  var inp=document.getElementById('epPw'), go=document.getElementById('epGo'),
+      msgEl=document.getElementById('epMsg'), cancel=document.getElementById('epCancel'),
+      emIn=document.getElementById('epEm'), badge=document.getElementById('epBadge'),
+      emHint=document.getElementById('epEmHint');
+  function bad(s){ msgEl.style.color='var(--danger)'; msgEl.textContent=s; }
+  function paint(verified){
+    EXP_VERIFIED=!!verified;
+    badge.style.display='inline';
+    if(verified){
+      badge.style.color='#16a34a'; badge.textContent='✓ 已认证';
+      emHint.style.color='var(--muted)'; emHint.textContent='';
+    } else {
+      badge.style.color='#f59e0b'; badge.textContent='未认证';
+      emHint.style.color='#f59e0b'; emHint.textContent='未认证，验证通过后自动记为已认证';
+    }
+  }
+  setTimeout(function(){ try{ (emIn.value?inp:emIn).focus(); }catch(e){} },250);
+  if(sb&&sb.rpc){
+    sb.rpc('profile_get').then(function(r){
+      var d=(r&&r.data)||{}, authEmail=d.auth_email||'';
+      var prof=d.email||'';
+      var shown=prof||(/@phone\.fangchan\.app$/i.test(authEmail)?'':authEmail);
+      emIn.value=shown;
+      paint(!!(d.verified_at&&prof&&prof.toLowerCase()===shown.toLowerCase()));
+    }).catch(function(){ paint(false); });
+  }
+  emIn.addEventListener('input',function(){ paint(false); });
+  cancel.addEventListener('click',function(){ EXPORT_GATE=null; closeSheet(); });
+  inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); go.click(); } });
+  go.addEventListener('click',function(){
+    var pw=(inp.value||'');
+    var em=(emIn.value||'').trim().toLowerCase();
+    if(!em||em.indexOf('@')<2||em.indexOf('.')<0){ bad('填一个能收信的邮箱'); return; }
+    if(/@phone\.fangchan\.app$/i.test(em)){ bad('这不是真实邮箱，换一个'); return; }
+    if(!pw){ bad('请输入登录密码'); return; }
+    var authEm=(SESSION&&SESSION.user&&SESSION.user.email)||'';
+    go.disabled=true; msgEl.style.color=''; msgEl.textContent='正在校验…';
+    var saved=null;
+    sb.auth.getSession().then(function(g){
+      saved=(g&&g.data)?g.data.session:null;
+      return sb.auth.signInWithPassword({email:authEm,password:pw});
+    }).then(function(r){
+      if(r&&r.error){
+        if(saved){ try{ sb.auth.setSession({access_token:saved.access_token,refresh_token:saved.refresh_token}); }catch(e){} }
+        go.disabled=false; bad('密码不对，再试一次'); return null;
+      }
+      if(saved){
+        return sb.auth.setSession({access_token:saved.access_token,refresh_token:saved.refresh_token}).then(function(){ return true; });
+      }
+      return true;
+    }).then(function(okay){
+      if(!okay) return;
+      try{ sb.rpc('profile_set_email',{p_email:em}); }catch(e){}
+      EXP_EMAIL=em;
+      closeSheet();
+      exportCodeSheet(em);
+    }).catch(function(){
+      go.disabled=false; bad('网络出错，再试一次');
+    });
+  });
+}
+function exportCodeSheet(em){
+  em=em||EXP_EMAIL||((SESSION&&SESSION.user&&SESSION.user.email)||'');
+  openSheet('<div class="sh"><span class="t">输入邮箱验证码</span></div>'+
+    '<div class="bd">'+
+      '<div class="hint" id="ecMsg" style="margin:0 0 12px">正在发送验证码…</div>'+
+      '<input class="lk-in" id="ecCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="请输入6位验证码" style="margin-top:0;text-align:center;letter-spacing:6px;font-size:20px">'+
+      '<button class="primary" id="ecGo" style="margin-top:12px;margin-bottom:10px">确认导出</button>'+
+      '<button class="ghost" id="ecResend" style="margin-bottom:10px">重新发送（60s）</button>'+
+      '<button class="lk-a" id="ecBack" style="display:block;margin:0 auto">返回</button>'+
+    '</div>');
+  var inp=document.getElementById('ecCode'), go=document.getElementById('ecGo'),
+      rs=document.getElementById('ecResend'), msgEl=document.getElementById('ecMsg'),
+      back=document.getElementById('ecBack');
+  function bad(s){ msgEl.style.color='var(--danger)'; msgEl.textContent=s; }
+  function ok(s){ msgEl.style.color=''; msgEl.textContent=s; }
+  function countdown(){
+    var left=60;
+    if(EXP_CD){ clearInterval(EXP_CD); EXP_CD=null; }
+    var paint=function(){
+      if(left<=0){ rs.disabled=false; rs.textContent='重新发送'; if(EXP_CD){ clearInterval(EXP_CD); EXP_CD=null; } return; }
+      rs.disabled=true; rs.textContent='重新发送（'+left+'s）'; left--;
+    };
+    paint(); EXP_CD=setInterval(paint,1000);
+  }
+  function send(){
+    rs.disabled=true;
+    sb.rpc('export_otp_request',{p_email:em}).then(function(r){
+      var d=(r&&r.data)||{};
+      if(!d.ok){
+        if(d.reason==='norealemail'){ bad('这个账号还没绑真实邮箱，先去「我的 → 我的账号」补一个再来导出'); return; }
+        bad('验证码发不出去，稍后再试'); rs.disabled=false; return;
+      }
+      ok('验证码已发送到 '+maskEmail(em)+'，10 分钟内有效');
+      countdown();
+    }).catch(function(){ rs.disabled=false; bad('网络出错，稍后再试'); });
+  }
+  setTimeout(function(){ try{ inp.focus(); }catch(e){} },250);
+  inp.addEventListener('input',function(){
+    inp.value=inp.value.replace(/[^0-9]/g,'').slice(0,6);
+    if(inp.value.length===6){ go.click(); }
+  });
+  inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); go.click(); } });
+  rs.addEventListener('click',function(){ if(rs.disabled) return; ok('正在重新发送…'); send(); });
+  back.addEventListener('click',function(){
+    if(EXP_CD){ clearInterval(EXP_CD); EXP_CD=null; }
+    closeSheet(); exportPwSheet();
+  });
+  go.addEventListener('click',function(){
+    var code=(inp.value||'').replace(/[^0-9]/g,'');
+    if(code.length!==6){ bad('请输入 6 位验证码'); return; }
+    go.disabled=true; ok('正在验证…');
+    sb.rpc('export_otp_verify',{p_code:code}).then(function(r){
+      var d=(r&&r.data)||{};
+      if(!d.ok){
+        go.disabled=false;
+        if(d.reason==='locked'){ bad('错误次数太多，验证码作废了，点「重新发送」再来'); return; }
+        if(d.reason==='expired'){ bad('验证码过期了，点「重新发送」再来'); return; }
+        bad('验证码不对');
+        inp.value=''; try{ inp.focus(); }catch(e){}
+        return;
+      }
+      try{ sb.rpc('profile_mark_verified',{p_email:em}); lsSet('fcr_em',em); lsSet('fcr_em_verified','1'); EM_FETCHED_AT=Date.now(); }catch(e){}
+      if(EXP_CD){ clearInterval(EXP_CD); EXP_CD=null; }
+      closeSheet();
+      var k=EXPORT_GATE?EXPORT_GATE.kind:'json';
+      EXPORT_GATE=null;
+      runExport(k);
+    }).catch(function(){ go.disabled=false; bad('网络出错，再试一次'); });
+  });
+  send();
+}
+function runExport(kind){
+  if(kind==='csv'){ exportCsv(true); return; }
+  if(kind==='clear'){
+    exportJson(true);
+    setTimeout(function(){ ST.clients=[]; ST.audit=[]; save(); renderList(); toast('已导出（身份已验证）并清空'); },600);
+    return;
+  }
+  exportJson(true);
+}
+function exportJson(verified){
   ST.lastBackup=new Date().toISOString(); save();
   download('客户管家备份-'+today()+'.json', JSON.stringify({version:2,exportedAt:ST.lastBackup,clients:ST.clients},null,2));
-  renderList(); toast('备份已导出');
+  renderList(); toast(verified?'已导出（身份已验证）':'备份已导出');
 }
-function exportCsv(){
+function exportCsv(verified){
       var head=['姓名','手机号','微信','微信二维码','状态','预算','户型','面积','楼层','关注点','最后跟进','跟进次数','最近跟进','备注'];
   function q2(v){ v=String(v==null?'':v).replace(/"/g,'""'); return '"'+v+'"'; }
   var rows=[head.map(q2).join(',')];
@@ -2702,7 +2882,7 @@ function exportCsv(){
   });
   ST.lastBackup=new Date().toISOString(); save();
   download('客户清单-'+today()+'.csv','\ufeff'+rows.join('\r\n'),'text/csv;charset=utf-8');
-  renderList(); toast('CSV 已导出');
+      renderList(); toast(verified?'已导出（身份已验证）':'CSV 已导出');
 }
 
 /* ---------- 草稿：正在填的内容，发版/切走都不丢 ---------- */
