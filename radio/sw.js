@@ -1,11 +1,11 @@
 /* 复古收音机 RX-1978 — Service Worker（外壳预缓存 + 页面网络优先 + 静态资源 SWR） */
-var VERSION = 'rx1978-v163';
+var VERSION = 'rx1978-v164';
 var CATALOG = './src/stations.js?v=90';
 var HTML_TIMEOUT = 900;   /* 页面导航最多等网络这么久，超时用本地副本 */
 var SHELL = [
   './',
   './index.html',
-  './src/main.js?v=163',
+  './src/main.js?v=164',
   './manifest.webmanifest',
   './icons/apple-touch-icon-180-v159.png',
   './icons/icon-192-v159.png',
@@ -87,6 +87,37 @@ function netFirstHTML(e) {
   });
 }
 
+function netFirstAsset(e) {
+  var hitP = caches.match(e.request);
+  var netP = fetch(e.request, { cache: 'no-cache' }).then(function (resp) {
+    if (resp && resp.ok) {
+      var copy = resp.clone();
+      caches.open(VERSION).then(function (c) { return c.put(e.request, copy); }).catch(function () {});
+      return resp;
+    }
+    return null;
+  }).catch(function () { return null; });
+
+  return new Promise(function (resolve) {
+    var settled = false;
+    var timer = setTimeout(function () {
+      if (settled) return;
+      settled = true;
+      hitP.then(function (hit) {
+        if (hit) { resolve(hit); return; }
+        netP.then(function (r) { resolve(r || offlineResponse()); });
+      }).catch(function () { resolve(offlineResponse()); });
+    }, HTML_TIMEOUT);
+
+    netP.then(function (resp) {
+      if (settled || !resp) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(resp);
+    });
+  });
+}
+
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
   var url;
@@ -116,20 +147,11 @@ self.addEventListener('fetch', function (e) {
     return;
   }
 
-  /* 脚本与样式：地址都带 ?v= 版本号，缓存优先 + 后台更新 */
+  /* 脚本与样式：网络优先，HTML_TIMEOUT 之内拿不到才回退缓存。
+     车机那种精简浏览器开关无常，缓存优先对它就是灾难：页面新了脚本还是旧的。
+     本地有副本兜底，断网照样能开。 */
   if (/\.(js|css)$/.test(url.pathname)) {
-    e.respondWith(
-      caches.match(e.request).then(function (hit) {
-        var net = fetch(e.request).then(function (resp) {
-          if (resp && resp.ok) {
-            var copy = resp.clone();
-            caches.open(VERSION).then(function (c) { return c.put(e.request, copy); }).catch(function () {});
-          }
-          return resp;
-        }).catch(function () { return hit; });
-        return hit || net;
-      })
-    );
+    e.respondWith(netFirstAsset(e));
     return;
   }
 
