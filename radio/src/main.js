@@ -333,6 +333,10 @@ function setAudioSession() {
   } catch (e) {}
 }
 
+/* 页面一加载就把音频会话定成 playback：iOS 16.4+ 只有这个类别允许
+   锁屏/切后台继续出声，默认 auto 会被系统降级成 ambient —— 一锁屏就静音。 */
+try { setAudioSession(); } catch (e) {}
+
 function applyVolume() {
   var v = Math.max(0, Math.min(1, state.volume / 100));
   try { els.player.volume = v; } catch (e) {}
@@ -517,17 +521,66 @@ function attachHls(url, audio, viaProxy) {
   });
 }
 
+/* ── 轻量续播 ──────────────────────────
+   熄屏回来最忌讳的就是"重建"。同一个 audio 元素、同一个 src，
+   只要之前是用户点出来的，系统允许它自己接着放，一声都不用等人点；
+   可一旦我们换 src、清 MSE、重装元素，系统就要求再给一次手势，
+   屏幕上就弹出"点击继续"。所以回前台第一件事是按下播放键，不是重连。 */
+function trySoftPlay() {
+  if (!wantPlay || !state.current) return false;
+  var a = els.player;
+  if (!a.paused) return true;
+  /* 真的没数据（断网、源挂了）按了也没用，交给重连 */
+  if (a.error || a.readyState === 0) return false;
+  logEv('轻推续播');
+  startAudio(a);
+  return true;
+}
+
+/* 亮屏后自动续播：连按几次，前面几次常常正好卡在系统还没交还
+   音频焦点的空档上，多试几下就能接上，不需要用户去点屏幕。
+   8 次（约 3 秒）还是不行才挂提示，那也是真没辙了。 */
+var kickTimer = null;
+function kickResume() {
+  if (kickTimer) { clearTimeout(kickTimer); kickTimer = null; }
+  var tries = 0;
+  function step() {
+    if (!wantPlay || !state.current) return;
+    var a = els.player;
+    if (!a.paused && !a.error) { pausedHidden = false; return; }
+    if (++tries > 8) {
+      pausedHidden = false;
+      if (a.paused && !a.error) showResumePill(state.current);
+      return;
+    }
+    try {
+      var q = a.play();
+      if (q && q.catch) q.catch(function () {});
+    } catch (e) {}
+    kickTimer = setTimeout(step, 400);
+  }
+  step();
+}
+
 function startAudio(audio) {
   setAudioSession();
   var p = audio.play();
   if (p && p.catch) p.catch(function (err) {
     // 原生 HLS 试播被拒是预期内的（下面会转 hls.js），别当场判死
     if (!err || err.name === 'AbortError' || nativeProbe) return;
+    /* 熄屏状态下被拦，别在这里纠缠：iOS 锁屏时反复 play() 会让
+       WebKit 把这条音频会话判死，亮屏后就再也接不上了 —— 之前
+       "熄屏就停、亮屏要点击继续" 主要就是这个。这里只记一笔，
+       等回到前台再一次性续播。 */
+    if (err.name === 'NotAllowedError' && document.hidden) {
+      pausedHidden = true;
+      return;
+    }
     /* 安卓 Chrome 的后台/熄屏恢复常被自动播放策略拦住（NotAllowedError）。
        这种情况自动重连也没用，挂一个续播提示，随便点一下屏幕就继续。 */
     if (err.name === 'NotAllowedError') {
       needGesture = true;
-      setStatus('tuning', '轻点一下继续 TAP TO RESUME');
+      setStatus('tuning', '已暂停 · 轻点一下继续');
       if (state.current) showResumePill(state.current);
       /* 不认输：熄屏时安卓/ iOS 常在"刚失去音频焦点"那一刻拒绝 play()，
          焦点一回来就能播。每 2.5 秒再试，最多 12 次；一出声就停。 */
@@ -552,6 +605,8 @@ function schedulePlayRetry() {
   playRetryTries = 0;
   playRetryTimer = setInterval(function () {
     if (!wantPlay || !state.current) { stopPlayRetry(); return; }
+    /* 熄屏时一次都不试：锁屏下反复 play() 反而把会话弄死 */
+    if (document.hidden) return;
     var a = els.player;
     if (!a.paused) { stopPlayRetry(); return; }
     if (++playRetryTries > 12) { stopPlayRetry(); return; }
@@ -589,6 +644,11 @@ function schedulePlayRetry() {
       /* 保活音轨只属于后台。前台绝不开：两条音源同时抢音频焦点，
          主播放反而会被系统判成"重复播放"而掐掉。 */
       if (isIOS || !wantPlay || !state.playing || !document.hidden) return;
+      /* 只有 MSE（hls.js 靠 JS 灌分片）才需要这条音轨顶着。
+         直连流由浏览器自己的媒体管线放，熄屏照样出声；
+         这时候再叠一条静音音轨纯属多余，还可能被系统当成
+         第二个媒体会话抢焦点，反倒把主播放按停。 */
+      if (!hls) return;
       try {
         if (!kaAudio) {
           kaAudio = new Audio();
@@ -719,7 +779,15 @@ var needGesture = false;
 document.addEventListener('pointerdown', function () {
   if (!needGesture) return;
   needGesture = false;
-  if (wantPlay && state.current && !recovering) hardReconnect('gesture');
+  if (!wantPlay || !state.current || recovering) return;
+  /* 有了手势，先试最便宜的一招：直接按下现有元素。
+     以前这里无条件 hardReconnect，等于换 src 重来一遍，
+     要重新等首缓冲，反而更慢。 */
+  if (trySoftPlay()) {
+    setTimeout(function () { if (wantPlay && state.current && !streamAlive()) hardReconnect('gesture'); }, 1200);
+    return;
+  }
+  hardReconnect('gesture');
 }, true);
 
     els.player.addEventListener('playing', function () {
@@ -752,11 +820,19 @@ els.player.addEventListener('pause', function () {
   state.playing = false;
   /* 重连时会主动 pause 一下，那不是"用户要停"：界面别切成待机 */
   if (recovering && wantPlay) return;
-  if (wantPlay) {
-    /* 用户想听，系统却把播放掐了（来电、通知音、锁屏回收、Siri）——
-       这就是"收音机自己暂停了"。先不拆链路：play() 轻推一次，
-       打断结束后这一下就能续上；2.6 秒还起不来再重建连接。 */
-    setStatus('tuning', '续播中 RESUMING…');
+      if (wantPlay) {
+        /* 熄屏期间被系统暂停：什么都别做。
+           锁屏下 play() 会被拒，而且反复试会让 WebKit 把会话判死，
+           亮屏后就只剩"点击继续"。亮屏时统一一次性续播（见 visible）。 */
+        if (document.hidden) {
+          pausedHidden = true;
+          logEv('熄屏暂停·待亮屏续播');
+          return;
+        }
+        /* 用户想听，系统却把播放掐了（来电、通知音、锁屏回收、Siri）——
+           这就是"收音机自己暂停了"。先不拆链路：play() 轻推一次，
+           打断结束后这一下就能续上；2.6 秒还起不来再重建连接。 */
+        setStatus('tuning', '续播中 RESUMING…');
     syncMiniPlay(true);
     logEv('系统暂停·续播');
     softResumeTries = 0;
@@ -784,6 +860,8 @@ els.player.addEventListener('pause', function () {
    iOS 只要不用 Web Audio 接管，音频元素在锁屏时会继续播。
    wantPlay 记录"用户想听"，系统在后台把播放掐掉时用它来自动续上。 */
 var wantPlay = false;
+/* 熄屏期间被系统按停过：亮屏时要主动接上，而不是等人点 */
+var pausedHidden = false;
 
 /* ── 屏幕唤醒锁 ────────────────────────
    安卓 PWA（从主屏幕图标打开、standalone）里熄屏后 Chrome 会冻结页面，
@@ -854,6 +932,14 @@ function verifyAliveThenFix(why, waitMs) {
       return;
     }
     logEv('无推进·' + why);
+    /* 只是被系统按了暂停（最常见）就别重建：按一下就好。
+       换 src 会丢掉用户手势的许可，亮屏后才弹"点击继续"。 */
+    if (a.paused && trySoftPlay()) {
+      setTimeout(function () {
+        if (wantPlay && state.current && !streamAlive()) hardReconnect(why);
+      }, 1200);
+      return;
+    }
     hardReconnect(why);
     setTimeout(function () {
       if (wantPlay && state.current && !streamAlive()) showResumePill(state.current);
@@ -863,6 +949,17 @@ function verifyAliveThenFix(why, waitMs) {
 
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState === 'visible') {
+    /* 亮屏这一瞬间是系统给的最后一次机会：先把音频会话类别重新按死在
+       playback（锁屏期间有时会被系统降级成 ambient，降级的表现就是
+       "一锁屏就没声、亮屏后要人点一下"），再同步按播放键。 */
+    setAudioSession();
+    needGesture = false;
+    /* 第一步，同步按播放键。亮屏这一瞬间系统还会给一次机会，
+       等下面那些定时器跑完（1.2 秒后）就过期了，只能要手势。 */
+    if (wantPlay && state.current) {
+      trySoftPlay();
+      kickResume();
+    }
     // 回前台把缓冲目标调回正常值，别一直占着几百兆内存
     if (hls) {
           try { hls.config.maxBufferLength = LIVE_BUFFER; hls.config.maxMaxBufferLength = LIVE_BUFFER * 3; } catch (e) {}
@@ -1042,9 +1139,11 @@ function scheduleRescue(why) {
     if (!wantPlay || !state.current) return;
     if (streamAlive()) return;
     if (document.hidden) {
-      /* 后台不拆链路，把缓冲放大让 hls 多灌几分钟 */
+      /* 后台不拆链路，把缓冲放大让 hls 多灌几分钟。
+         注意别在锁屏时去 play()：被拒一次没关系，反复被拒会让
+         WebKit 把这条音频会话判死，亮屏后就只能"点击继续"。 */
       if (!isIOS && hls) { try { hls.config.maxBufferLength = BG_BUFFER; hls.startLoad(); } catch (e) {} }
-      try { var q = els.player.play(); if (q && q.catch) q.catch(function () {}); } catch (e) {}
+      pausedHidden = true;
       return;
     }
     resurrectIfStalled(why);
@@ -1144,9 +1243,11 @@ function hardReconnect(why) {
         logEv('后台加大缓冲');
       } catch (e) {}
     }
-    try { var pp = audio.play(); if (pp && pp.catch) pp.catch(function () {}); } catch (e) {}
-    return;
-  }
+        /* 这里原来还会 play() 一下。锁屏下这一下必被拒，且反复被拒会让
+           WebKit 判死整条会话，所以后台什么都不做，亮屏时 kickResume 接。 */
+        pausedHidden = true;
+        return;
+      }
   pendingRecover = false;
 
   recoverTimer = setTimeout(function () {
@@ -1865,8 +1966,8 @@ function buildMineTools() {
 }
 
 /* 「我的」最下面一行：手动查新版本。平时是后台静默换版，这个按钮给个确定的说法。 */
-var APP_VERSION = 'v181';
-var APP_BUILD = '20261205.181';
+var APP_VERSION = 'v182';
+var APP_BUILD = '20261205.182';
 
 function buildCheckRow() {
   var b = document.createElement('button');
@@ -2423,14 +2524,20 @@ function renderChips() {
             if (state.group === '我的' && !isIOS) els.stationList.appendChild(buildShellRow());
             return;
   }
-      // 分片渲染：先出 40 条，余下在浏览器空闲时追加，避免长任务卡住首屏
+      /* 渲染节奏：首屏先出 120 条，之后滚到底再补 120 条。
+         以前是空闲时把 1193 条全塞进 DOM——行里带左滑结构，整页一千多个节点，
+         帧率直接掉到个位数，滚起来就是"黏"。现在只渲染看得见的部分，
+         追加永远在列表末尾，不会像占位符那样把已经滚到的位置顶跑。 */
+      var FIRST = 120, MORE = 120;
       var i = 0, n = list.length;
+      if (listObserver) { try { listObserver.disconnect(); } catch (e) {} listObserver = null; }
       function step() {
-        var lim = Math.min(i + 40, n);
+        var lim = Math.min(i + (i ? MORE : FIRST), n);
         var frag = document.createDocumentFragment();
         for (; i < lim; i++) frag.appendChild(buildRow(list[i], i));
         els.stationList.appendChild(frag);
-        if (i < n) schedule(step);
+        renderListActive();
+        if (i < n) { appendSentinel(step); }
         else {
           renderListActive();
           els.stationList.appendChild(buildAddRow());
@@ -2686,6 +2793,25 @@ function renderAll() {
    熄屏 / 切后台后系统可能冻结页面：分片渲染没跑完、注入的 stations.js 被掐断，
    亮屏回来就只剩播放条、目录整块空白。这里只做"补"，不做无谓重建：
    数据没回来就重新拉，条数不齐才重渲染，齐了只同步高亮。 */
+var listObserver = null;
+function appendSentinel(next) {
+  var s = document.createElement('div');
+  s.className = 'list-sentinel';
+  s.style.cssText = 'height:1px;width:100%';
+  els.stationList.appendChild(s);
+  if (!('IntersectionObserver' in window)) { s.remove(); setTimeout(next, 60); return; }
+  listObserver = new IntersectionObserver(function (ent) {
+    for (var k = 0; k < ent.length; k++) {
+      if (!ent[k].isIntersecting) continue;
+      listObserver.disconnect(); listObserver = null;
+      s.remove();
+      next();
+      return;
+    }
+  }, { rootMargin: '600px 0px' });
+  listObserver.observe(s);
+}
+
 function listRowsHave() {
   return els.stationList.querySelectorAll('.row').length;
 }
