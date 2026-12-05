@@ -3154,7 +3154,7 @@ var isStandalone = (window.navigator.standalone === true) ||
 /* 华为鸿蒙（HarmonyOS NEXT / OpenHarmony）、部分国产浏览器的 UA 里根本没有 "Android"，
    只认 /Android/ 会把这些机器当成桌面机，apk 按钮就不出。宁可多认几个关键字。 */
 var isAndroid = /Android|OpenHarmony|HarmonyOS|HuaweiBrowser|HeyTapBrowser/i.test(navigator.userAgent);
-    var APK_URL = 'https://radio.aigroup2027.com/app/RX1978-radio-v2.2.apk';
+    var APK_URL = 'https://radio.aigroup2027.com/app/RX1978-radio-v2.3.apk';
 
 /* 安卓 Chrome / Edge / 桌面 Chrome 会把安装事件交给我们，可真正一键安装 */
 var bip = window.__bip || null;
@@ -3446,7 +3446,7 @@ function downloadApk() {
   try {
     var a = document.createElement('a');
     a.href = APK_URL;
-        a.download = 'RX1978-radio-v2.2.apk';
+        a.download = 'RX1978-radio-v2.3.apk';
     a.rel = 'noopener';
     a.target = '_blank';
     document.body.appendChild(a);
@@ -4292,7 +4292,10 @@ function updWatch(reg) {
   });
   if (reg.waiting && navigator.serviceWorker.controller) updMarkPending();
 }
-if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
+    /* 安卓壳（RX1978App）里不注册 SW：壳自身有原生保活，不需要离线缓存，
+       而 SW 的缓存优先会把旧页面永久钉死在 WebView 里，清不掉。 */
+    var inAndroidShell = /RX1978App\//.test(navigator.userAgent);
+    if ('serviceWorker' in navigator && /^https?:/.test(location.protocol) && !inAndroidShell) {
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('./sw.js').then(function (reg) {
       updReg = reg;
