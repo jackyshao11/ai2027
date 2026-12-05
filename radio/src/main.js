@@ -301,7 +301,10 @@ function applyVolume() {
 var nativeHlsOK = (function () {
   try {
     var a = document.createElement('audio');
-    return !!a.canPlayType('application/vnd.apple.mpegurl') && !!a.canPlayType('application/x-mpegURL');
+    /* 只要任一种 MIME 声明能播就算原生可用（安卓部分机型只认其中一种写法）。
+       原生优先：解码交给系统媒体管线，熄屏、切后台、蓝牙都更稳；
+       原生真放不出来（playNative 的 2.5 秒探针失败）再降级 hls.js。 */
+    return !!(a.canPlayType('application/vnd.apple.mpegurl') || a.canPlayType('application/x-mpegURL'));
   } catch (e) { return false; }
 })();
 
@@ -579,6 +582,7 @@ document.addEventListener('pointerdown', function () {
       /* 只有在前台才把缓冲目标复原。以前这里是 bug：后台每来一次 playing 就把目标
          缩回 60 秒，等于把刚放大的 180 秒缓冲扔掉，安卓熄屏一被限速就断。 */
       if (hls && !document.hidden) { try { hls.config.maxBufferLength = LIVE_BUFFER; } catch (e) {} }
+      requestWakeLock();
   if (softTimer) { clearTimeout(softTimer); softTimer = null; }
   try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; } catch (e) {}
   setStatus('live', '直播 ON AIR');
@@ -606,7 +610,7 @@ els.player.addEventListener('pause', function () {
     softResume();
     return;
   }
-  if (!wantPlay) { rememberWant(false); hideResumePill(); }
+  if (!wantPlay) { rememberWant(false); hideResumePill(); releaseWakeLock(); }
   try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; } catch (e) {}
   setStatus('', '待机 STANDBY');
   notifyNative(false);
@@ -627,6 +631,41 @@ els.player.addEventListener('pause', function () {
    iOS 只要不用 Web Audio 接管，音频元素在锁屏时会继续播。
    wantPlay 记录"用户想听"，系统在后台把播放掐掉时用它来自动续上。 */
 var wantPlay = false;
+
+/* ── 屏幕唤醒锁 ────────────────────────
+   安卓 PWA（从主屏幕图标打开、standalone）里熄屏后 Chrome 会冻结页面，
+   MSE 的解码分片就没人往里灌了 —— 这就是"播一会儿自己停"的根。
+   播放中申请 screen wake lock，屏幕不灭，页面就不会被冻结；用户手动锁屏
+   或切走时系统会回收锁，回前台时按 visibilitychange 再申请一次。 */
+var wakeLockSentinel = null;
+var wantWakeLock = false;
+
+function requestWakeLock() {
+  wantWakeLock = true;
+  try {
+    if (!('wakeLock' in navigator) || document.hidden) return;
+    if (wakeLockSentinel && !wakeLockSentinel.released) return;
+    navigator.wakeLock.request('screen').then(function (sent) {
+      wakeLockSentinel = sent;
+      logEv('唤醒锁已拿到');
+      try {
+        sent.addEventListener('release', function () {
+          wakeLockSentinel = null;
+          /* 系统回收（来电、省电、切后台）不算用户不要了，回前台再要一次 */
+          if (wantWakeLock && !document.hidden && state.playing) {
+            setTimeout(function () { if (wantWakeLock && !document.hidden) requestWakeLock(); }, 800);
+          }
+        });
+      } catch (e) {}
+    }, function () { logEv('唤醒锁被拒'); });
+  } catch (e) {}
+}
+
+function releaseWakeLock() {
+  wantWakeLock = false;
+  try { if (wakeLockSentinel) wakeLockSentinel.release(); } catch (e) {}
+  wakeLockSentinel = null;
+}
 
 try {
   els.player.setAttribute('playsinline', '');
@@ -663,6 +702,7 @@ document.addEventListener('visibilitychange', function () {
     // 页面被冻结过：目录可能没渲染完 / 锁屏元数据可能被系统丢掉，都补一遍
     ensureList();
     refreshMediaSession();
+    if (state.playing && wantPlay) { requestWakeLock(); resurrectIfStalled(); }
     return;
   }
   /* 进后台：安卓 MSE 靠页面 JS 一分片一分片拉数据，熄屏后 Chrome 把定时器限速到
@@ -720,6 +760,50 @@ els.player.addEventListener('loadeddata', markProgress);
 els.player.addEventListener('waiting', function () {
   if (wantPlay) logEv('缓冲中 readyState=' + els.player.readyState);
 });
+/* 安卓 PWA 熄屏后常见的三种"静默死亡"：stalled（有连接没数据）、
+   suspend（系统把管线挂起）、emptied（省电策略把缓冲清了）。
+   以前它们不发 error、也不一定触发 timeupdate 停止，全靠看门狗事后发现。
+   现在事件一响就记一笔并排一次救援，恢复得更早。 */
+els.player.addEventListener('stalled', function () {
+  if (wantPlay) { logEv('stalled'); scheduleRescue('stalled'); }
+});
+els.player.addEventListener('suspend', function () {
+  if (wantPlay && state.playing) { logEv('suspend'); scheduleRescue('suspend'); }
+});
+els.player.addEventListener('emptied', function () {
+  if (wantPlay) { logEv('emptied'); scheduleRescue('emptied'); }
+});
+
+var rescueTimer = null;
+function scheduleRescue(why) {
+  if (!wantPlay || !state.current) return;
+  if (rescueTimer) clearTimeout(rescueTimer);
+  /* 给 3.5 秒自己恢复的机会：ICE 流偶尔一个空档就自己接上了，
+     别为了几百毫秒的小停顿去拆链路 */
+  rescueTimer = setTimeout(function () {
+    rescueTimer = null;
+    if (!wantPlay || !state.current) return;
+    if (streamAlive()) return;
+    if (document.hidden) {
+      /* 后台不拆链路，把缓冲放大让 hls 多灌几分钟 */
+      if (!isIOS && hls) { try { hls.config.maxBufferLength = BG_BUFFER; hls.startLoad(); } catch (e) {} }
+      try { var q = els.player.play(); if (q && q.catch) q.catch(function () {}); } catch (e) {}
+      return;
+    }
+    resurrectIfStalled(why);
+  }, 3500);
+}
+
+/* 断了就把同一电台重新拉起来：优先小修（hls 重新拉流），不行再整条重建。
+   hardReconnect 内部带递增退避，不会一下子把请求打爆。 */
+function resurrectIfStalled(why) {
+  if (!wantPlay || !state.current) return;
+  if (streamAlive()) return;
+  if (!recovering) {
+    if (tryHlsRevive()) { logEv('小修 ' + (why || '')); return; }
+    hardReconnect(why || 'resurrect');
+  }
+}
 
 /* MSE 卡住时别急着整条重建：让 hls 重新拉分片、跳到直播边缘，
    多数情况一两秒就回来了，听感上只是微微一停，而不是"卡死后重连十几秒"。 */
@@ -869,7 +953,7 @@ setInterval(function () {
   if (!a.paused) {
     if (a.currentTime !== lastCT) { lastCT = a.currentTime; ctFrozenSince = 0; }
     else if (!ctFrozenSince) ctFrozenSince = Date.now();
-        if (ctFrozenSince && Date.now() - ctFrozenSince > 9000) {
+        if (ctFrozenSince && Date.now() - ctFrozenSince > 8000) {
           ctFrozenSince = 0; lastCT = -1;
           if (!recovering && tryHlsRevive()) return;
           if (!recovering) hardReconnect('frozen');
@@ -1442,7 +1526,7 @@ function buildMineTools() {
 }
 
 /* 「我的」最下面一行：手动查新版本。平时是后台静默换版，这个按钮给个确定的说法。 */
-var APP_VERSION = 'v167';
+var APP_VERSION = 'v168';
 var APP_BUILD = '20261205.36';
 
 function buildCheckRow() {
