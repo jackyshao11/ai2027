@@ -224,6 +224,33 @@ function stopStream(keepElement) {
   try { els.player.load(); } catch (e) {}
 }
 
+/* 同一台电台在库里常常有两个入口：一个 m3u8（只能走 MSE），一个直连 mp3/aac。
+   小米/红米这类机器走 MSE 熄屏必断，所以只要库里能找到同名的直连源就优先用它，
+   只有实在没有直连源才回落到 HLS。 */
+function normName(s) {
+  return String(s || '').toLowerCase().replace(/[\s\-_\.·|（）()\[\]【】/]/g, '');
+}
+function directTwin(station) {
+  if (!station || !station.name) return null;
+  var key = normName(station.name);
+  if (!key) return null;
+  var list = DB.stations || [];
+  for (var i = 0; i < list.length; i++) {
+    var s = list[i];
+    if (!s || !s.url || /\.m3u8($|\?)/i.test(s.url)) continue;
+    if (normName(s.name) === key) return s;
+  }
+  return null;
+}
+function resolvePlayUrl(station) {
+  var url = playableUrl(station.url);
+  if (/\.m3u8($|\?)/.test(url) && !nativeHlsOK) {
+    var twin = directTwin(station);
+    if (twin) { logEv('直连源优先'); return playableUrl(twin.url); }
+  }
+  return url;
+}
+
 function play(station, autoplay) {
   if (!station) return;
   if (payBlocked()) { openLock(); return; }
@@ -239,7 +266,7 @@ function play(station, autoplay) {
   notifyNativeNow(station);
   if (!autoplay) { setStatus('', '待机 STANDBY'); return; }
 
-  var url = playableUrl(station.url);
+  var url = resolvePlayUrl(station);
   var isHls = /\.m3u8($|\?)/.test(url);
   // 只有交给 hls.js（MSE）时才需要把元素彻底清空；原生播放只换 src
   stopStream(isHls ? nativeHlsOK : true);
@@ -540,7 +567,9 @@ function schedulePlayRetry() {
       return 'data:audio/wav;base64,' + btoa(s);
     }
     function startKeepAlive() {
-      if (isIOS || !wantPlay || !state.playing) return;
+      /* 保活音轨只属于后台。前台绝不开：两条音源同时抢音频焦点，
+         主播放反而会被系统判成"重复播放"而掐掉。 */
+      if (isIOS || !wantPlay || !state.playing || !document.hidden) return;
       try {
         if (!kaAudio) {
           kaAudio = new Audio();
@@ -565,10 +594,13 @@ function schedulePlayRetry() {
     }
     function stopKeepAlive() {
       if (kaTimer) { clearInterval(kaTimer); kaTimer = null; }
-      if (kaAudio && !kaAudio.paused) {
-        try { kaAudio.pause(); } catch (e) {}
-        logEv('保活音轨 关');
-      }
+      if (!kaAudio) return;
+      var wasOn = !kaAudio.paused;
+      try { kaAudio.pause(); } catch (e) {}
+      /* 卸干净，别留一个还挂着的音频元素占着音频焦点 */
+      try { kaAudio.removeAttribute('src'); kaAudio.load(); } catch (e) {}
+      kaAudio = null;
+      if (wasOn) logEv('保活音轨 关');
     }
 
 /* 事件日志：断流这种"过一会儿才犯"的毛病，事后没记录就只能靠猜。
@@ -785,29 +817,56 @@ function streamAlive() {
   return (Date.now() - lastProgressAt) < 5000;
 }
 
+/* 只信 currentTime：回前台先观察 1.2 秒，真在推进就一根手指都不动。
+   以前这里无条件重建，亮屏那一瞬间把还在响的流掐掉，自己把自己弄停了。 */
+var hiddenAt = 0;
+function verifyAliveThenFix(why, waitMs) {
+  if (!wantPlay || !state.current) return;
+  var a = els.player;
+  var ct0 = a.currentTime;
+  mediaGraceUntil = Date.now() + (waitMs || 1200) + 1200;
+  setTimeout(function () {
+    if (!wantPlay || !state.current) return;
+    var moved = (!a.paused && a.readyState >= 2 && !a.error && a.currentTime > ct0 + 0.15);
+    if (moved) {
+      lastProgressAt = Date.now();
+      pendingRecover = false;
+      if (hiddenAt && Date.now() - hiddenAt > 20000) logEv('熄屏回来正常');
+      return;
+    }
+    logEv('无推进·' + why);
+    hardReconnect(why);
+    setTimeout(function () {
+      if (wantPlay && state.current && !streamAlive()) showResumePill(state.current);
+    }, 4000);
+  }, waitMs || 1200);
+}
+
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState === 'visible') {
     // 回前台把缓冲目标调回正常值，别一直占着几百兆内存
     if (hls) {
           try { hls.config.maxBufferLength = LIVE_BUFFER; hls.config.maxMaxBufferLength = LIVE_BUFFER * 3; } catch (e) {}
     }
-    // 回到前台：多半是熄屏/切后台时连接已经被系统掐断，直接重建一次连接
-    if (wantPlay && (pendingRecover || !streamAlive())) {
-      hardReconnect(!els.player.paused && els.player.readyState < 2 ? 'limbo' : 'visible');
-    }
-    /* 外链（爱发电）回到站内：连接可能被系统彻底掐死、重连也没回来。
-       4 秒后还没出声，就用续播提示兜一下，别让人对着静音猜。
-       安卓上界面可能显示在播却没声，这里同样按「没声」处理。 */
-    setTimeout(function () {
-      if (wantPlay && state.current && !streamAlive()) showResumePill(state.current);
-    }, 4000);
-    // 页面被冻结过：目录可能没渲染完 / 锁屏元数据可能被系统丢掉，都补一遍
-    ensureList();
-    refreshMediaSession();
+        /* 回前台：先让开音频焦点，再"看"再决定修不修。
+           保活音轨立刻停掉并卸干净，绝不让它和主播放抢通道。 */
     stopKeepAlive();
-    if (state.playing && wantPlay) { requestWakeLock(); resurrectIfStalled(); }
+    /* 冻结过一段时间，看门狗手里的"进度时间戳"必然是旧的。
+       先把时钟对齐并给 3 秒宽限，否则它会在观察窗内抢先判死、把还在响的流拆了。 */
+    lastProgressAt = Date.now();
+    lastCT = els.player.currentTime;
+    ctFrozenSince = 0;
+    mediaGraceUntil = Date.now() + 3000;
+    // 真被冻结过，目录可能没渲染完；只在空的时候补，正常就别动 DOM
+    if (els.stationList && !els.stationList.children.length) ensureList();
+    // 锁屏元数据被系统丢了才补，正常不动
+    try {
+      if ('mediaSession' in navigator && !navigator.mediaSession.metadata) refreshMediaSession();
+    } catch (e) {}
+    verifyAliveThenFix('visible', 1200);
     return;
   }
+  hiddenAt = Date.now();
   /* 进后台：安卓 MSE 靠页面 JS 一分片一分片拉数据，熄屏后 Chrome 把定时器限速到
      一分钟一次。不主动把缓冲目标放大，撑不过一分钟就断。以前只有"断了重连"时才放大，
      属于事后补救；这里在刚进后台就放大，多数情况根本不会断。 */
@@ -833,9 +892,7 @@ window.addEventListener('pageshow', function (e) {
   refreshMediaSession();
   /* 各平台统一：从 bfcache 回来（iOS 返回、安卓 PWA 从后台回来、鸿蒙、
      微信内置浏览器、车机都一样）——想听却没声就直接拉起来 */
-  if (wantPlay && state.current && !streamAlive()) {
-    setTimeout(function () { if (wantPlay && !streamAlive()) resurrectIfStalled('pageshow'); }, 1200);
-  }
+  if (wantPlay && state.current) verifyAliveThenFix('pageshow', 1400);
 });
 
 /* ── 断流自愈 ──────────────────────────
@@ -1019,7 +1076,7 @@ function hardReconnect(why) {
   if (recoverTimer) { clearTimeout(recoverTimer); recoverTimer = null; }
 
   var s = state.current;
-  var url = playableUrl(s.url);
+  var url = resolvePlayUrl(s);
   var audio = els.player;
 
   /* iOS 锁屏/切后台时系统不让页面重建媒体连接，
@@ -1095,9 +1152,12 @@ function hardReconnect(why) {
    所以直接盯播放位置。iOS 被来电、切走、网络抖动打断后就是这个死样子。 */
 var lastCT = -1;
 var ctFrozenSince = 0;
+var mediaGraceUntil = 0;
 
 setInterval(function () {
   if (!wantPlay || !state.current) { lastCT = -1; ctFrozenSince = 0; return; }
+  /* 刚从后台回来：给观察窗让路，别抢在 currentTime 实测之前就重连 */
+  if (mediaGraceUntil && Date.now() < mediaGraceUntil) return;
   var a = els.player;
   /* 僵尸态：元素没 paused、锁屏卡片上还有暂停键，却从来没拿到过数据（00:00 / 00:00）。
      iOS 后台重建连接、或系统把媒体管线回收后会一直停在这里，光换 src 救不回来。 */
@@ -1681,7 +1741,7 @@ function buildMineTools() {
 }
 
 /* 「我的」最下面一行：手动查新版本。平时是后台静默换版，这个按钮给个确定的说法。 */
-var APP_VERSION = 'v171';
+var APP_VERSION = 'v172';
 var APP_BUILD = '20261205.41';
 
 function buildCheckRow() {
