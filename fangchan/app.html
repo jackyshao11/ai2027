@@ -491,7 +491,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261205.2'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261205.3'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:'',theme:'auto',accent:'#1f6feb',bgStyle:'plain'};
@@ -1974,11 +1974,11 @@ function viewMe(){ maybeAutoGeo();
       '<div class="kv"><div class="k">版本</div><div class="v">'+esc(BUILD)+'</div></div>'+
       '<button class="ghost" id="chkUpd" style="margin-top:0">检查更新</button>'+
       '<div class="hint">数据只存在你自己账号里，客户资料不上传给任何第三方。</div>'+
-    '<div class="sec" style="margin-top:14px">支持作者</div>'+
-    '<div class="hint">免费、无广告、没会员。觉得好用可以请我喝杯茶，纯自愿，不影响任何功能。</div>'+
+    '<div class="sec" style="margin-top:14px">支持作者 · Support</div>'+
+    '<div class="hint">免费、无广告、没会员。觉得好用可以请我喝杯茶，纯自愿，不影响任何功能。<br>Free, no ads, no subscription. If it saves you time, you can buy me a coffee — totally optional, nothing gets locked.</div>'+
     '<div style="display:flex;gap:8px;margin-top:8px">'+
-      '<a class="ghost" href="https://afdian.com/a/jackyshao11" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none;font-size:13px">爱发电 · 国内</a>'+
-      '<a class="ghost" href="https://ko-fi.com/jackyshao" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none;font-size:13px">Ko-fi · 海外</a>'+
+      '<a class="ghost" href="https://afdian.com/a/jackyshao11" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none;font-size:13px">爱发电 · Afdian（国内）</a>'+
+      '<a class="ghost" href="https://ko-fi.com/jackyshao" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none;font-size:13px">Ko-fi（海外 · Overseas）</a>'+
     '</div>'+
       '<div class="kv"><div class="k">联系邮箱</div><div class="v"><a href="mailto:382183282@qq.com">点这里发邮件</a></div></div>'+
       '<div class="hint">加到主屏可全屏使用，离线也能记；有反馈直接发这个邮箱。</div>'+
