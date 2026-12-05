@@ -1431,8 +1431,8 @@ function buildMineTools() {
 }
 
 /* 「我的」最下面一行：手动查新版本。平时是后台静默换版，这个按钮给个确定的说法。 */
-var APP_VERSION = 'v164';
-var APP_BUILD = '20261205.33';
+var APP_VERSION = 'v166';
+var APP_BUILD = '20261205.36';
 
 function buildCheckRow() {
   var b = document.createElement('button');
@@ -1455,8 +1455,16 @@ function buildCheckRow() {
 
 /* 彻底重来：清空所有缓存、注销旧 SW，再重新载入。
    安卓车机这类精简浏览器经常把 SW 的缓存写盘掐断，导致新版本死活换不上，只能整锅倒掉重来。 */
-function hardRefresh() {
-  var go = function () { location.reload(); };
+function hardRefresh(ver) {
+  /* 没有 SW 的环境（微信内置浏览器、老车机 WebView）也能换：用 ?v=线上 build 重新进一次，
+     地址变了本地缓存就绕过去了。有 SW 的先清缓存注销再走同一条路。 */
+  var bust = ver ? ('?v=' + encodeURIComponent(ver)) : '';
+  var go = function () {
+    if (bust) {
+      try { location.replace(location.pathname + bust); return; } catch (e) {}
+    }
+    location.reload();
+  };
   if (!window.caches) { go(); return; }
   caches.keys().then(function (keys) {
     return Promise.all(keys.map(function (k) { return caches.delete(k); }));
@@ -1493,7 +1501,9 @@ function checkForUpdate(btn) {
     if (!newer && !waiting) { done('已经是最新版 ' + APP_VERSION + '，放心听'); return; }
     if (updPlaying()) { updMarkPending(); done('有新版本了，这一首播完自动换上'); return; }
     done('发现新版本 ' + ((remote && remote.version) || '') + '，正在换上…');
-    setTimeout(hardRefresh, 300);
+    /* 微信内置浏览器里 SW 常被拦，换完再提示一句手动刷新兜底 */
+    if (inAppBrowser) showToast('微信里若还是旧版，点右上角「…」→「刷新」');
+    setTimeout(function () { hardRefresh(remote && remote.build); }, inAppBrowser ? 1400 : 300);
   });
 }
 
@@ -2391,8 +2401,15 @@ els.vol.addEventListener('input', function () {
 /* ── 安装引导（iOS PWA） ─────────────── */
 var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+/* 安装态判断：三路都认——iOS 的 navigator.standalone、各平台通用的 display-mode，
+   以及安卓从桌面图标启动时带出来的 android-app:// referrer。只认 iOS 会漏掉安卓/鸿蒙/车机。 */
+function matchDisplayMode(m) {
+  try { return !!(window.matchMedia && window.matchMedia('(display-mode: ' + m + ')').matches); }
+  catch (e) { return false; }
+}
 var isStandalone = (window.navigator.standalone === true) ||
-  (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  matchDisplayMode('standalone') || matchDisplayMode('fullscreen') || matchDisplayMode('minimal-ui') ||
+  (typeof document.referrer === 'string' && document.referrer.indexOf('android-app://') === 0);
 /* 华为鸿蒙（HarmonyOS NEXT / OpenHarmony）、部分国产浏览器的 UA 里根本没有 "Android"，
    只认 /Android/ 会把这些机器当成桌面机，apk 按钮就不出。宁可多认几个关键字。 */
 var isAndroid = /Android|OpenHarmony|HarmonyOS|HuaweiBrowser|HeyTapBrowser/i.test(navigator.userAgent);
@@ -2417,27 +2434,25 @@ function instSnoozed() {
 function syncInstallUI() {
   var foot = els.iosGuideBtn;
     if (foot) {
-      /* 安卓即使已经存到桌面也留着这个入口：里面是 App 版下载 */
-      foot.hidden = isStandalone && !isAndroid;
-      var lbl = bip ? '一键保存到主屏幕'
-        : (isStandalone && isAndroid) ? '下载安卓 App（熄屏不断流）'
-        : '保存到手机主屏幕';
+      /* 全平台一致：已经装到桌面就不显示这个入口，文案也只有一个版本 */
+      foot.hidden = isStandalone;
+      var lbl = bip ? '一键保存到主屏幕' : '保存到手机主屏幕';
       foot.setAttribute('aria-label', lbl);
       foot.setAttribute('title', lbl);
       var t = document.getElementById('iosGuideBtnText');
-      if (t) t.textContent = bip ? '一键保存' : (isStandalone && isAndroid) ? '装 App 版' : '存到桌面';
+      if (t) t.textContent = bip ? '一键保存' : '存到桌面';
     }
   var w = els.instWrap;
   /* 续播提示在时，安装气泡让位，底部只留一层浮层 */
   var pillUp = resumePill && !resumePill.hidden;
-  /* 安卓即使已经存到桌面也留这个浮球：它给的是能熄屏不断流的 App 版 */
-  if (w) w.hidden = (isStandalone && !isAndroid) || instSnoozed() || !!pillUp;
-  /* 浮球上的字跟着机型走：安卓说「下载安卓 App」，苹果说「存到桌面」 */
+  /* 全平台一致：装到桌面、被收起、或被续播提示挤开就隐藏，判断条件不分机型 */
+  if (w) w.hidden = isStandalone || instSnoozed() || !!pillUp;
+  /* 气泡文案全平台统一，安卓 / 鸿蒙 / 车机 / 微信里都是同一句 */
   if (w) {
     var zhEl = w.querySelector('.inst-zh'), enEl = w.querySelector('.inst-en');
-    var fabLabel = isAndroid ? '下载安卓 App（熄屏不断流）' : '将电台网页保存到手机主屏幕';
-    if (zhEl) zhEl.textContent = isAndroid ? '下载安卓 App，熄屏不断流' : '将电台网页保存到手机主屏幕';
-    if (enEl) enEl.textContent = isAndroid ? 'Install Android App (.apk)' : 'Add Radio to Home Screen';
+    var fabLabel = '将电台网页保存到手机主屏幕';
+    if (zhEl) zhEl.textContent = fabLabel;
+    if (enEl) enEl.textContent = 'Add Radio to Home Screen';
     var fabBtn = document.getElementById('instFab');
     if (fabBtn) { fabBtn.setAttribute('aria-label', fabLabel); w.setAttribute('aria-label', fabLabel); }
   }
@@ -2588,10 +2603,11 @@ function renderGuide() {
   if (cta) cta.hidden = !bip;
   /* 安卓专用：网页存到桌面只是薄壳，熄屏会被系统限速；App 版有前台服务和唤醒锁。
      只在安卓显示，苹果用户看不到这个按钮。 */
-  var apk = document.getElementById('guideApk');
-  if (apk) apk.hidden = isIOS;   /* 非 iOS 一律给 apk，UA 认不出来也能装 */
-  var apkLink = document.getElementById('guideApkLink');
-  if (apkLink) apkLink.hidden = isIOS;
+      var apk = document.getElementById('guideApk');
+      /* 微信 / QQ 这类内置浏览器里点 apk 下载必然失败，那里只给「在浏览器打开」的提示 */
+      if (apk) apk.hidden = isIOS || inAppBrowser;
+      var apkLink = document.getElementById('guideApkLink');
+      if (apkLink) apkLink.hidden = isIOS || inAppBrowser;
 }
 window.addEventListener('rx-bip', function () { bip = window.__bip; syncInstallUI(); });
 window.addEventListener('rx-installed', function () { bip = null; syncInstallUI(); });
@@ -2658,10 +2674,10 @@ if (els.instWrap) {
   els.instWrap.addEventListener('click', function (e) {
     var t = e.target;
     if (t && t.closest && t.closest('#instFabX')) return;
-    if (isAndroid) { downloadApk(); return; }
-    if (isIOS) { openGuide(); return; }
-    if (doInstall()) return;
-    openGuide();
+        /* 全平台同一套动作：系统能给一键安装就一键装，给不了就弹图文指引。
+           安卓、鸿蒙、车机、微信内置浏览器都走这条，不再有「安卓直接下 apk」的分叉。 */
+        if (bip && doInstall()) return;
+        openGuide();
   });
 }
 if (els.instFabX) els.instFabX.addEventListener('click', function (e) {
@@ -3501,7 +3517,7 @@ if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
           if (!v || !v.build || v.build === APP_BUILD) return;
           sessionStorage.setItem(KEY, v.build);
           if (updPlaying()) return;
-          hardRefresh();
+          hardRefresh(v.build);
         })
         .catch(function () {});
     }, 1500);
