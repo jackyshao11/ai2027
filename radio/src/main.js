@@ -1171,15 +1171,29 @@ function showToast(text, undoLabel, undoFn) {
 
 /* 当前目录下「添加电台」应该进哪个分类 */
 function addTarget() {
-  if (state.group === '收藏' || state.group === '我的') {
-    return { grp: '我的', cc: 'CUSTOM', country: '我的电台', label: '我的' };
+  /* 自己加的电台一律进「我的」：不管当前在哪国目录里点添加，
+     都不会被塞进那个国家，找的时候永远在「我的」这一个地方 */
+  return { grp: '我的', cc: 'CUSTOM', country: '我的电台', label: '我的' };
+}
+
+/* 兜底：切到「我的」分组，让「＋ 我的」选框亮起来，并滚到刚存的那台 */
+function focusMyGroup(url) {
+  if (state.group !== '我的' || state.cc) {
+    state.group = '我的'; state.cc = null;
+    renderAll();
   }
-  var c = null, i;
-  if (state.cc) {
-    for (i = 0; i < DB.countries.length; i++) if (DB.countries[i].cc === state.cc) { c = DB.countries[i]; break; }
-  }
-  var label = c ? (c.zh || state.cc) : state.group;
-  return { grp: state.group, cc: state.cc || 'CUSTOM', country: label, label: label };
+  if (!url) return;
+  requestAnimationFrame(function () {
+    var rows = els.stationList.querySelectorAll('.row');
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].dataset && rows[i].dataset.url === url) {
+        rows[i].classList.add('row-new');
+        try { rows[i].scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+        setTimeout(function () { rows[i].classList.remove('row-new'); }, 1600);
+        break;
+      }
+    }
+  });
 }
 
 /* 删除：收藏里删收藏，自己的台删记录，预置台只隐藏（可撤销/可恢复） */
@@ -1351,6 +1365,17 @@ function initCustomUI() {
 
   var whereEl = document.getElementById('addWhere');
 
+  /* iOS Safari 只认「用户手势内」的 focus，setTimeout 里的会被无视，
+     所以同步给一次，再逐帧补几次直到光标真的进去 */
+  function focusUrl() {
+    try { urlEl.focus({ preventScroll: true }); } catch (e) { try { urlEl.focus(); } catch (e2) {} }
+    var tries = 0;
+    (function again() {
+      if (document.activeElement === urlEl || tries++ > 8) return;
+      requestAnimationFrame(again);
+    })();
+  }
+
   function open() {
     editingUrl = null;
     state.addTarget = addTarget();
@@ -1359,7 +1384,7 @@ function initCustomUI() {
     if (msgEl) msgEl.hidden = true;
     nameEl.value = ''; urlEl.value = '';
     modal.hidden = false;
-    setTimeout(function () { try { urlEl.focus(); } catch (e) {} }, 80);
+    focusUrl();
   }
 
   /* 编辑：预填台名和地址，保存回写原来那条 */
@@ -1391,6 +1416,8 @@ function initCustomUI() {
                     : addCustomStation(nameEl.value, urlEl.value, state.addTarget || addTarget());
     if (!r.ok) { msg(r.msg, false); return; }
     close();
+    /* 存完直接落在「我的」里，刚加的那台高亮一下 */
+    if (!editing) focusMyGroup(r.station && r.station.url);
     /* 新增存完直接试听（播不出来就是地址有问题）；编辑只在地址变了时重播，
        单纯改名不该把正在听的台打断 —— 那是 updateCustomStation 里处理的。 */
     if (!editing) play(r.station, true);
