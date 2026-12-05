@@ -548,11 +548,11 @@ function kickResume() {
     if (!wantPlay || !state.current) return;
     var a = els.player;
     if (!a.paused && !a.error) { pausedHidden = false; return; }
-    if (++tries > 8) {
-      pausedHidden = false;
-      if (a.paused && !a.error) showResumePill(state.current);
-      return;
-    }
+        if (++tries > 8) {
+          pausedHidden = false;
+          if (a.paused && !a.error) { showResumePill(state.current); armGestureResume(); }
+          return;
+        }
     try {
       var q = a.play();
       if (q && q.catch) q.catch(function () {});
@@ -562,8 +562,54 @@ function kickResume() {
   step();
 }
 
-function startAudio(audio) {
-  setAudioSession();
+    /* ── 任意一点即续播 ─────────────────────
+       熄屏回来时，不管是系统先弹一个"点击继续"，还是我们自己挂的
+       "点一下继续播放"浮层，都得先去找那个按钮，很烦。这里把整个页面
+       当成一个大按钮：只要有一次真实触摸/点击/按键，就当作用户手势，
+       立刻把暂停着的流接上。平时不待命，不干扰任何正常操作。 */
+    var gestureArmed = false, gestureOnce = null, gestureDisarmHooked = false;
+    function disarmGestureResume() {
+      gestureArmed = false;
+      if (!gestureOnce) return;
+      document.removeEventListener('pointerdown', gestureOnce, true);
+      document.removeEventListener('touchstart', gestureOnce, true);
+      document.removeEventListener('keydown', gestureOnce, true);
+      gestureOnce = null;
+    }
+    function armGestureResume() {
+      if (gestureArmed) return;
+      gestureArmed = true;
+      gestureOnce = function (ev) {
+        if (!wantPlay || !state.current) { disarmGestureResume(); return; }
+        var a = els.player;
+        if (!a || !a.paused) { disarmGestureResume(); return; }
+        /* 点在播放/暂停这类开关上就交给它自己，别抢 */
+        var t = ev && ev.target;
+        if (t && t.closest && t.closest('[aria-pressed]')) return;
+        logEv('任意点续播');
+        hideResumePill();
+        setStatus('tuning', '调谐中');
+        trySoftPlay();
+        setTimeout(function () {
+          if (wantPlay && state.current && els.player.paused) kickResume();
+          else disarmGestureResume();
+        }, 30);
+      };
+      document.addEventListener('pointerdown', gestureOnce, true);
+      document.addEventListener('touchstart', gestureOnce, true);
+      document.addEventListener('keydown', gestureOnce, true);
+      /* 一出声就一定撤掉，别一直挂在 document 上。这个监听只挂一次，
+         不能每次待命都加一条，不然熄屏几次就积一串。 */
+      if (!gestureDisarmHooked) {
+        gestureDisarmHooked = true;
+        els.player.addEventListener('playing', function () {
+          if (gestureArmed) disarmGestureResume();
+        });
+      }
+    }
+
+    function startAudio(audio) {
+      setAudioSession();
   var p = audio.play();
   if (p && p.catch) p.catch(function (err) {
     // 原生 HLS 试播被拒是预期内的（下面会转 hls.js），别当场判死
@@ -579,9 +625,10 @@ function startAudio(audio) {
     /* 安卓 Chrome 的后台/熄屏恢复常被自动播放策略拦住（NotAllowedError）。
        这种情况自动重连也没用，挂一个续播提示，随便点一下屏幕就继续。 */
     if (err.name === 'NotAllowedError') {
-      needGesture = true;
-      setStatus('tuning', '已暂停 · 轻点一下继续');
-      if (state.current) showResumePill(state.current);
+          needGesture = true;
+          setStatus('tuning', '已暂停 · 轻点一下继续');
+          if (state.current) showResumePill(state.current);
+          armGestureResume();
       /* 不认输：熄屏时安卓/ iOS 常在"刚失去音频焦点"那一刻拒绝 play()，
          焦点一回来就能播。每 2.5 秒再试，最多 12 次；一出声就停。 */
       schedulePlayRetry();
@@ -1966,8 +2013,8 @@ function buildMineTools() {
 }
 
 /* 「我的」最下面一行：手动查新版本。平时是后台静默换版，这个按钮给个确定的说法。 */
-var APP_VERSION = 'v182';
-var APP_BUILD = '20261205.182';
+var APP_VERSION = 'v183';
+var APP_BUILD = '20261205.183';
 
 function buildCheckRow() {
   var b = document.createElement('button');
