@@ -1431,8 +1431,8 @@ function buildMineTools() {
 }
 
 /* 「我的」最下面一行：手动查新版本。平时是后台静默换版，这个按钮给个确定的说法。 */
-var APP_VERSION = 'v162';
-var APP_BUILD = '20261205.31';
+var APP_VERSION = 'v163';
+var APP_BUILD = '20261205.32';
 
 function buildCheckRow() {
   var b = document.createElement('button');
@@ -1451,6 +1451,22 @@ function buildCheckRow() {
   b.appendChild(idx); b.appendChild(main);
   b.addEventListener('click', function () { checkForUpdate(b); });
   return b;
+}
+
+/* 彻底重来：清空所有缓存、注销旧 SW，再重新载入。
+   安卓车机这类精简浏览器经常把 SW 的缓存写盘掐断，导致新版本死活换不上，只能整锅倒掉重来。 */
+function hardRefresh() {
+  var go = function () { location.reload(); };
+  if (!window.caches) { go(); return; }
+  caches.keys().then(function (keys) {
+    return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+  }).then(function () {
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+      return navigator.serviceWorker.getRegistrations().then(function (rs) {
+        return Promise.all(rs.map(function (r) { try { r.unregister(); } catch (e) {} }));
+      });
+    }
+  }).then(function () { setTimeout(go, 400); }).catch(function () { go(); });
 }
 
 function checkForUpdate(btn) {
@@ -1476,8 +1492,8 @@ function checkForUpdate(btn) {
     var waiting = !!(updReg && updReg.waiting);
     if (!newer && !waiting) { done('已经是最新版 ' + APP_VERSION + '，放心听'); return; }
     if (updPlaying()) { updMarkPending(); done('有新版本了，这一首播完自动换上'); return; }
-    if (waiting) { updApply(); done('发现新版本，正在换上…'); return; }
-    done('发现新版本 ' + ((remote && remote.version) || '') + '，稍后自动换上');
+    done('发现新版本 ' + ((remote && remote.version) || '') + '，正在换上…');
+    setTimeout(hardRefresh, 300);
   });
 }
 
@@ -3458,6 +3474,26 @@ if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
 
 })();
 
+
+/* ── 打开页面顺手核对一次版本：线上 build 和本地不一样就整锅刷新一次 ──
+   每次会话最多一次，避免死循环；正在播就先不动，别打断人家听电台。 */
+(function () {
+  var KEY = 'rx1978-hardrefresh';
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      if (sessionStorage.getItem(KEY)) return;
+      fetch('./version.json?cb=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (v) {
+          if (!v || !v.build || v.build === APP_BUILD) return;
+          sessionStorage.setItem(KEY, v.build);
+          if (updPlaying()) return;
+          hardRefresh();
+        })
+        .catch(function () {});
+    }, 1500);
+  });
+})();
 
 /* ── 语言：非中文环境把打赏区切成英文 ── */
 (function () {
