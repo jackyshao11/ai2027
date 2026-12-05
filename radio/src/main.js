@@ -2068,12 +2068,36 @@ var vuCtx = els.vu.getContext('2d');
 var bars = [], vuRunning = false;
 for (var bi = 0; bi < 26; bi++) bars.push(0);
 
+/* 每根柱子一条渐变，尺寸变了才重建。以前是每帧每根柱子创建一条
+   createLinearGradient —— 26 条 × 60 帧 = 每秒 1560 次，iPhone 上
+   这份 CPU 跟音频解码、蓝牙编码抢时间，蓝牙连着车机就卡。
+   现在渐变只建一次，亮度改用 globalAlpha 调节，效果一样，开销几乎为零。 */
+var vuGrads = null, vuGradH = 0, vuLast = 0;
+var VU_FRAME_MS = 50;   // 20fps，够顺，CPU 只有原来的三分之一
+
 function vuResize() {
   var dpr = window.devicePixelRatio || 1;
   var r = els.vu.getBoundingClientRect();
   els.vu.width = Math.round(r.width * dpr);
   els.vu.height = Math.round(r.height * dpr);
   vuCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  vuGrads = null;
+  vuBuildGrads();
+}
+
+function vuBuildGrads() {
+  var w = els.vu.clientWidth, h = els.vu.clientHeight;
+  if (!w || !h) return;
+  if (vuGrads && vuGradH === h) return;
+  var n = bars.length, gap = 3, bw = (w - gap * (n - 1)) / n;
+  vuGrads = [];
+  for (var i = 0; i < n; i++) {
+    var g = vuCtx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(255,190,110,1)');
+    g.addColorStop(1, 'rgba(205,123,31,1)');
+    vuGrads.push(g);
+  }
+  vuGradH = h;
 }
 
 function vuKick() {
@@ -2083,6 +2107,15 @@ function vuKick() {
 }
 
 function vuFrame() {
+  /* 节流到 20fps：省下来的算力留给音频解码和蓝牙编码 */
+  var nowMs = performance.now();
+  if (nowMs - vuLast < VU_FRAME_MS) {
+    if (state.playing) requestAnimationFrame(vuFrame); else vuRunning = false;
+    return;
+  }
+  vuLast = nowMs;
+  if (document.hidden) { vuRunning = false; return; }
+  vuBuildGrads();
   var w = els.vu.clientWidth, h = els.vu.clientHeight;
   vuCtx.clearRect(0, 0, w, h);
   var n = bars.length, gap = 3, bw = (w - gap * (n - 1)) / n;
@@ -2097,11 +2130,10 @@ function vuFrame() {
     bars[i] += (target - bars[i]) * (state.playing ? 0.35 : 0.08);
     var bh = Math.max(1.5, bars[i] * (h - 8));
     var x = i * (bw + gap), y = h - 4 - bh;
-    var g = vuCtx.createLinearGradient(0, y, 0, h);
-    g.addColorStop(0, 'rgba(255,190,110,' + (0.25 + bars[i] * 0.75) + ')');
-    g.addColorStop(1, 'rgba(205,123,31,' + (0.2 + bars[i] * 0.6) + ')');
-    vuCtx.fillStyle = g;
+    vuCtx.fillStyle = vuGrads[i];
+    vuCtx.globalAlpha = 0.22 + bars[i] * 0.74;
     vuCtx.fillRect(x, y, bw, bh);
+    vuCtx.globalAlpha = 1;
   }
   if (state.playing || bars.some(function (v) { return v > 0.02; })) {
     requestAnimationFrame(vuFrame);
