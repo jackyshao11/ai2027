@@ -18,7 +18,7 @@
 <meta property="og:image" content="./icons/icon-512-v159.png">
         <link rel="manifest" href="./manifest.webmanifest?v=160">
         <!-- 关键资源提前抢跑：外壳脚本高优先级，电台数据与首屏并行下载 -->
-        <link rel="preload" href="./src/main.js?v=170" as="script" fetchpriority="high">
+        <link rel="preload" href="./src/main.js?v=171" as="script" fetchpriority="high">
         <link rel="preload" href="./src/stations.js?v=90" as="script">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32-v159.png">
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/favicon-192-v159.png">
@@ -776,6 +776,18 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
     /* 刚加进「我的」的那一台，闪一下让眼睛接住 */
     .row.row-new{background:rgba(240,138,30,.14);box-shadow:inset 3px 0 0 var(--amber)}
     [hidden]{display:none!important}
+
+    /* ── 低端机模式（自动，小米/红米中低端、车机、老安卓）─────────
+       毛玻璃的 blur 是在 GPU 上逐帧算的，低端 SoC 一边软解 AAC 一边糊 22px，
+       界面就会一顿一顿，主线程一堵音频也跟着卡。这里把模糊降到几乎为 0，
+       用稍微不透明的底色补回观感；高配机上完全不生效，玻璃质感原样保留。 */
+    .lite .app, .lite .frame, .lite .card, .lite .sheet, .lite .overlay,
+    .lite .overlay-panel, .lite .mini, .lite .hdr, .lite .bar{
+      -webkit-backdrop-filter:blur(2px) saturate(120%)!important;
+      backdrop-filter:blur(2px) saturate(120%)!important;
+    }
+    .lite .glass, .lite .dial-wrap{ -webkit-backdrop-filter:none!important; backdrop-filter:none!important; }
+    .lite *{ box-shadow:none!important; }
 </style>
 <script>
 /* 尽早捕获安装事件，供 Footer 的「一键安装」使用 */
@@ -1119,7 +1131,7 @@ window.addEventListener('appinstalled', function () {
         <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=170" defer></script>
+<script src="./src/main.js?v=171" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;

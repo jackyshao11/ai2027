@@ -391,6 +391,8 @@ var nativeProbe = false;
       }
     }
 
+var hlsInfo = { levels: 0, bps: '-', codec: '-' };
+
 function attachHls(url, audio, viaProxy) {
   if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
   hls = new window.Hls({
@@ -408,10 +410,16 @@ function attachHls(url, audio, viaProxy) {
         maxStarvationDelay: 4,
         maxLoadingDelay: 4,
         maxBufferHole: 0.5,
-        backBufferLength: 30,
+    
         liveSyncDurationCount: 2,
         maxLiveSyncPlaybackRate: 1.2,
     lowLatencyMode: false,
+    /* 分片解析放到 Web Worker：小米这类 4 核机上，主线程一被解析占住，
+       音频就跟着顿。音频流不需要超大缓冲，按字节数再兜一道上限。 */
+    enableWorker: true,
+    maxBufferSize: LOW_END ? 12 * 1000 * 1000 : 30 * 1000 * 1000,
+    maxMaxBufferSize: LOW_END ? 24 * 1000 * 1000 : 60 * 1000 * 1000,
+    backBufferLength: LOW_END ? 10 : 20,
     manifestLoadingMaxRetry: 6,
     levelLoadingMaxRetry: 6,
     fragLoadingMaxRetry: 8,
@@ -421,7 +429,19 @@ function attachHls(url, audio, viaProxy) {
   });
   hls.loadSource(url);
   hls.attachMedia(audio);
-  hls.on(window.Hls.Events.MANIFEST_PARSED, function () { startAudio(audio); });
+  hls.on(window.Hls.Events.MANIFEST_PARSED, function () {
+    /* 记下码率/编码，诊断里直接看：AAC 高码率在低端 SoC 上软解很吃力 */
+    try {
+      var lv = hls.levels && hls.levels.length ? hls.levels : [];
+      var best = lv[0];
+      hlsInfo.levels = lv.length;
+      hlsInfo.bps = lv.map(function (x) { return Math.round((x.bitrate || 0) / 1000) + 'k'; }).join('/');
+      hlsInfo.codec = (best && best.attrs && (best.attrs.CODECS || (best.audioCodec))) || '-';
+      /* 低端机从最低码率起步，别一上来就让软解扛最高档 */
+      if (LOW_END && lv.length) { hls.startLevel = 0; hls.nextLevel = 0; }
+    } catch (e) {}
+    startAudio(audio);
+  });
   var netFails = 0;
   /* netFails 以前只加不减：一场几小时的收听里，网络抖四次就再也翻不了身，
      之后每一次小错都直接判死重连——听感就是"开了一会自己停顿"。
@@ -555,6 +575,18 @@ function schedulePlayRetry() {
    这里只留最近 10 条，长按频率窗能看到。 */
 var bootAt = Date.now();
 var evLog = [];
+    /* 省电模式/后台限制是小米这类机器最常见的元凶：开着省电几乎必然掐后台音频 */
+    var diagBattery = '未知';
+    function refreshBattery() {
+      try {
+        if (!navigator.getBattery) { diagBattery = '不支持查询'; return; }
+        navigator.getBattery().then(function (b) {
+          diagBattery = Math.round(b.level * 100) + '%' + (b.charging ? ' 充电中' : '') + (b.dischargingTime && b.dischargingTime < 3600 ? ' · 低电量模式' : '');
+        }, function () { diagBattery = '查询失败'; });
+      } catch (e) { diagBattery = '查询失败'; }
+    }
+    refreshBattery();
+
     /* 断流第一次到底是谁的锅：网络还是系统掐断？
        判据很直接——离线/解码报错/连缓冲都没有 = 网络；缓冲还在、只是播放头不动 = 系统。 */
     var lastStall = null;
@@ -812,8 +844,20 @@ window.addEventListener('pageshow', function (e) {
 /* 直播缓冲目标（秒）。以前后台一忙就把 hls.config 直接改成 240 秒，
    回前台也不还原 —— 安卓 hls.js 于是按 240 秒去灌 24 个分片，
    直播边缘反而追不上，表现为"听一会儿就断"。只在后台临时放大，回前台必须复原。 */
-    var LIVE_BUFFER = 60;
-    var BG_BUFFER = 180;
+    /* 低端机判定：小米/红米的中低端、车机、老安卓普遍 4 核以下或 3G 内存以下。
+       这类机器上 60 秒缓冲就是十几个分片在内存里，MSE 解码 + 主线程一起抖，
+       表现就是"播一会儿卡、界面也一顿一顿"。给它们小一点的缓冲、低一点的码率。 */
+    var LOW_END = (function () {
+      try {
+        var c = navigator.hardwareConcurrency || 4;
+        var m = navigator.deviceMemory || 4;
+        return c <= 4 || m <= 3;
+      } catch (e) { return false; }
+    })();
+    try { if (LOW_END) document.documentElement.classList.add('lite'); } catch (e) {}
+
+    var LIVE_BUFFER = LOW_END ? 22 : 40;
+    var BG_BUFFER = LOW_END ? 70 : 150;
 
 var lastProgressAt = Date.now();
 var recoverTimer = null;
@@ -1637,8 +1681,8 @@ function buildMineTools() {
 }
 
 /* 「我的」最下面一行：手动查新版本。平时是后台静默换版，这个按钮给个确定的说法。 */
-var APP_VERSION = 'v170';
-var APP_BUILD = '20261205.36';
+var APP_VERSION = 'v171';
+var APP_BUILD = '20261205.41';
 
 function buildCheckRow() {
   var b = document.createElement('button');
@@ -1657,6 +1701,72 @@ function buildCheckRow() {
   b.appendChild(idx); b.appendChild(main);
   b.addEventListener('click', function () { checkForUpdate(b); });
   return b;
+}
+
+/* 「我的」最后一行：断流自检。小米/红米这类机器 90% 的"播一会儿就停"
+   不是网站的问题，而是系统把浏览器当后台进程收掉了 —— 给一条能自己走的路径。 */
+function buildKeepAliveRow() {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'row row-check';
+  var idx = document.createElement('span');
+  idx.className = 'row-idx'; idx.textContent = '⏻';
+  var main = document.createElement('span');
+  main.className = 'row-main';
+  var nm = document.createElement('span');
+  nm.className = 'row-name'; nm.textContent = '后台保活自检';
+  var tg = document.createElement('span');
+  tg.className = 'row-tags'; tg.textContent = isIOS ? '低电量模式 / 锁屏' : '小米 · 省电策略';
+  main.appendChild(nm); main.appendChild(tg);
+  b.appendChild(idx); b.appendChild(main);
+  b.addEventListener('click', function () { showKeepAliveSteps(); });
+  return b;
+}
+
+function showKeepAliveSteps() {
+  var steps = isIOS ? [
+    '设置 → 电池：关掉「低电量模式」。低电量会让 Safari 后台放音被掐。',
+    '这个站是从桌面图标打开的，别在 Safari 里另开一个标签页同时播。',
+    '还停的话，长按频率窗 0.6 秒，轻点复制诊断发我。'
+  ] : [
+    '手机管家 → 应用管理 → 权限 → 后台管理：把这个浏览器改成「允许」或「无限制」。',
+    '设置 → 应用 → 应用管理 → 这个浏览器 → 省电策略：选「无限制」（别用智能省电）。',
+    '同一页打开「自启动」，允许它开机自启。',
+    '任务列表里把这个浏览器下拉锁定，别让它被一键清理扫掉。',
+    '设置 → WLAN → 高级：关闭「WLAN 休眠时保持连接」的省电开关。',
+    '如果还在停：长按频率窗 0.6 秒，轻点复制诊断发我，里面带码率、缓冲、省电状态。'
+  ];
+  var ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.setAttribute('role', 'dialog');
+  var p = document.createElement('div');
+  p.className = 'overlay-panel';
+  var hd = document.createElement('div');
+  hd.className = 'overlay-head';
+  var t = document.createElement('strong');
+  t.style.cssText = 'flex:1;font:500 15px/1.3 var(--font-display);letter-spacing:.02em';
+  t.textContent = '熄屏播一会儿就停？';
+  var cl = document.createElement('button');
+  cl.type = 'button'; cl.className = 'overlay-close'; cl.textContent = '关闭';
+  cl.addEventListener('click', function () { ov.remove(); });
+  hd.appendChild(t); hd.appendChild(cl);
+  var body = document.createElement('div');
+  body.className = 'guide';
+  var lead = document.createElement('p');
+  lead.className = 'guide-lead';
+  lead.textContent = isIOS ? '按顺序看一下，多数是系统省电掐了后台音频：' : '按顺序看一下，多数是系统省电把浏览器收掉了：';
+  body.appendChild(lead);
+  steps.forEach(function (s, i) {
+    var row = document.createElement('p');
+    row.className = 'guide-lead';
+    row.style.marginTop = '8px';
+    row.textContent = (i + 1) + '. ' + s;
+    body.appendChild(row);
+  });
+  p.appendChild(hd); p.appendChild(body);
+  ov.appendChild(p);
+  ov.addEventListener('click', function (ev) { if (ev.target === ov) ov.remove(); });
+  document.body.appendChild(ov);
 }
 
 /* 彻底重来：清空所有缓存、注销旧 SW，再重新载入。
@@ -2066,6 +2176,7 @@ function renderChips() {
     if (state.group === '我的') els.stationList.appendChild(buildMineTools());
         if (state.hidden.length) els.stationList.appendChild(buildRestoreRow());
         if (state.group === '我的') els.stationList.appendChild(buildCheckRow());
+        if (state.group === '我的') els.stationList.appendChild(buildKeepAliveRow());
         return;
   }
       // 分片渲染：先出 40 条，余下在浏览器空闲时追加，避免长任务卡住首屏
@@ -2082,6 +2193,7 @@ function renderChips() {
           if (state.group === '我的') els.stationList.appendChild(buildMineTools());
               if (state.hidden.length) els.stationList.appendChild(buildRestoreRow());
               if (state.group === '我的') els.stationList.appendChild(buildCheckRow());
+              if (state.group === '我的') els.stationList.appendChild(buildKeepAliveRow());
             }
       }
       step();
@@ -2392,12 +2504,14 @@ function vuKick() {
 }
 
 function vuFrame() {
-  /* 节流到 20fps：省下来的算力留给音频解码和蓝牙编码 */
+  /* 节流到 20fps：省下来的算力留给音频解码和蓝牙编码。
+     低端机再降到 12fps——小米这类机器上，可视化高频重绘本身就够它一顿。 */
   var nowMs = performance.now();
   if (nowMs - vuLast < VU_FRAME_MS) {
     if (state.playing) requestAnimationFrame(vuFrame); else vuRunning = false;
     return;
   }
+  if (nowMs - vuLast < (LOW_END ? 84 : 0)) { if (state.playing) requestAnimationFrame(vuFrame); else vuRunning = false; return; }
   vuLast = nowMs;
   if (document.hidden) { vuRunning = false; return; }
   vuBuildGrads();
@@ -3595,11 +3709,23 @@ function copyText(t) {
       function close() { if (box) { box.remove(); box = null; } }
       function open() {
         close();
+        refreshBattery();
         var a = els.player;
         var u = state.current ? state.current.url.replace(/^https?:\/\//, '') : '-';
         var rows = [
-          ['设备', isIOS ? 'iOS' : '安卓 / 桌面'],
+          ['设备', (isIOS ? 'iOS' : '安卓 / 桌面') + (LOW_END ? ' · 低端模式' : ' · 标准')],
+          ['机型', (navigator.userAgent.match(/\(([^)]+)\)/) || [])[1] ? (navigator.userAgent.match(/\(([^)]+)\)/)[1].slice(0, 42)) : '-'],
+          ['内存/核心', String(navigator.deviceMemory || '?') + 'G / ' + String(navigator.hardwareConcurrency || '?') + '核'],
+          ['独立窗口', window.matchMedia('(display-mode: standalone)').matches || navigator.standalone ? '是' : '否'],
+          ['省电', diagBattery],
           ['原生HLS', nativeHlsOK ? '支持' : '不支持'],
+          ['码率/编码', hlsInfo.levels ? (hlsInfo.bps + ' · ' + hlsInfo.codec) : '原生直连'],
+          ['缓冲', (function () {
+            try {
+              var b = els.player.buffered;
+              return b && b.length ? (b.end(b.length - 1) - els.player.currentTime).toFixed(1) + 's' : '0s';
+            } catch (e) { return '-'; }
+          })()],
           ['电台', state.current ? state.current.name : '-'],
           ['地址', u.length > 46 ? u.slice(0, 46) + '…' : u],
           ['paused', String(a.paused)],
@@ -3624,8 +3750,16 @@ function copyText(t) {
         ];
         box = document.createElement('div');
         box.className = 'selfcheck';
-        box.textContent = rows.map(function (r) { return r[0] + '  ' + r[1]; }).join('\n');
-        box.addEventListener('click', close);
+        var txt = rows.map(function (r) { return r[0] + '  ' + r[1]; }).join('\n');
+        box.textContent = txt + '\n\n轻点复制，发给我就能定位';
+        box.addEventListener('click', function () {
+          try {
+            var ua = navigator.userAgent + ' | ' + (navigator.userAgentData && navigator.userAgentData.platform || '');
+            navigator.clipboard.writeText('【RX-1978 诊断】' + APP_VERSION + '\nUA ' + ua + '\n' + txt)
+              .then(function () { showToast('诊断已复制，发我即可'); }, function () { showToast('长按选中文字复制'); });
+          } catch (e) { showToast('长按选中文字复制'); }
+          close();
+        });
         document.body.appendChild(box);
       }
       els.dialWindow.addEventListener('pointerdown', function () {
