@@ -1430,6 +1430,57 @@ function buildMineTools() {
   return box;
 }
 
+/* 「我的」最下面一行：手动查新版本。平时是后台静默换版，这个按钮给个确定的说法。 */
+var APP_VERSION = 'v162';
+var APP_BUILD = '20261205.31';
+
+function buildCheckRow() {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'row row-check';
+  b.id = 'checkUpdateRow';
+  var idx = document.createElement('span');
+  idx.className = 'row-idx'; idx.textContent = '⟳';
+  var main = document.createElement('span');
+  main.className = 'row-main';
+  var nm = document.createElement('span');
+  nm.className = 'row-name'; nm.textContent = '检查新版本';
+  var tg = document.createElement('span');
+  tg.className = 'row-tags'; tg.id = 'checkUpdateMeta'; tg.textContent = '当前 ' + APP_VERSION;
+  main.appendChild(nm); main.appendChild(tg);
+  b.appendChild(idx); b.appendChild(main);
+  b.addEventListener('click', function () { checkForUpdate(b); });
+  return b;
+}
+
+function checkForUpdate(btn) {
+  if (btn && btn.dataset.busy === '1') return;
+  if (btn) { btn.dataset.busy = '1'; btn.classList.add('busy'); }
+  var meta = document.getElementById('checkUpdateMeta');
+  if (meta) meta.textContent = '正在检查…';
+  var done = function (t) {
+    if (btn) { btn.dataset.busy = ''; btn.classList.remove('busy'); }
+    if (meta) meta.textContent = '当前 ' + APP_VERSION;
+    showToast(t);
+  };
+  var jobs = [];
+  if (updReg && typeof updReg.update === 'function') {
+    jobs.push(updReg.update().catch(function () {}));
+  }
+  jobs.push(fetch('./version.json?cb=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .catch(function () { return null; }));
+  Promise.all(jobs).then(function (res) {
+    var remote = res[1];
+    var newer = !!(remote && remote.build && remote.build !== APP_BUILD);
+    var waiting = !!(updReg && updReg.waiting);
+    if (!newer && !waiting) { done('已经是最新版 ' + APP_VERSION + '，放心听'); return; }
+    if (updPlaying()) { updMarkPending(); done('有新版本了，这一首播完自动换上'); return; }
+    if (waiting) { updApply(); done('发现新版本，正在换上…'); return; }
+    done('发现新版本 ' + ((remote && remote.version) || '') + '，稍后自动换上');
+  });
+}
+
 function exportM3U() {
   if (!state.custom.length) return { ok: false, msg: '还没有自己加的电台' };
   var lines = ['#EXTM3U'];
@@ -1781,8 +1832,9 @@ function renderChips() {
     els.stationList.appendChild(d);
     els.stationList.appendChild(buildAddRow());
     if (state.group === '我的') els.stationList.appendChild(buildMineTools());
-    if (state.hidden.length) els.stationList.appendChild(buildRestoreRow());
-    return;
+        if (state.hidden.length) els.stationList.appendChild(buildRestoreRow());
+        if (state.group === '我的') els.stationList.appendChild(buildCheckRow());
+        return;
   }
       // 分片渲染：先出 40 条，余下在浏览器空闲时追加，避免长任务卡住首屏
       var i = 0, n = list.length;
@@ -1796,8 +1848,9 @@ function renderChips() {
           renderListActive();
           els.stationList.appendChild(buildAddRow());
           if (state.group === '我的') els.stationList.appendChild(buildMineTools());
-          if (state.hidden.length) els.stationList.appendChild(buildRestoreRow());
-        }
+              if (state.hidden.length) els.stationList.appendChild(buildRestoreRow());
+              if (state.group === '我的') els.stationList.appendChild(buildCheckRow());
+            }
       }
       step();
     }
