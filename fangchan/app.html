@@ -491,7 +491,7 @@ input.bad,textarea.bad{border-color:var(--red)!important;background:#fff5f5}
 (function(){
 'use strict';
 var KEY='fcr_v2';
-var BUILD='20261204.86'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
+var BUILD='20261205.1'; /* 页面内置版本号，必须与 version.json 的 build 一致 */
 var ST={clients:[],lastBackup:null,settings:{},audit:[]};
 /* 设置：日期基准 / 城市 / 语言，随云同步一起带走 */
 var SET={tzMode:'auto',tzName:'',city:'',geo:null,lang:'zh',noAutoGrade:false,slogan:'',theme:'auto',accent:'#1f6feb',bgStyle:'plain'};
@@ -3089,7 +3089,10 @@ function showUpdBar(build,stuck){
   pendingBuild=build||pendingBuild;
   var bar=document.getElementById('updBar');
   if(!bar){ bar=document.createElement('div'); bar.id='updBar'; bar.className='updbar'; document.body.appendChild(bar); }
-  bar.innerHTML=stuck
+  var tried=Number(lsGet('fcr_upd_tries')||'0');
+  if(stuck&&tried>=2){
+    bar.innerHTML='<span>清过缓存还是旧版，把浏览器所有标签页关掉，重新打开一次就好</span><button data-upd="later">知道了</button>';
+  }else bar.innerHTML=stuck
     ? (isIOSShell()
         ? '<span>新版本已下载，但主屏壳还没换过来，请完全关闭 App（上滑划掉）后重新打开</span><button data-upd="nuke">强制刷新</button><button data-upd="later">知道了</button>'
         : '<span>新版本已就绪，点「强制刷新」清理旧缓存</span><button data-upd="nuke">强制刷新</button><button data-upd="later">知道了</button>')
@@ -3117,7 +3120,7 @@ function nukeAndReload(build){
     }
   }catch(e){}
   Promise.all(jobs).catch(function(){}).then(function(){
-    try{ lsSet('fcr_upd_tried',build||'x'); }catch(e){}
+    try{ lsSet('fcr_upd_tried',build||'x'); lsSet('fcr_upd_tries',String(Number(lsGet('fcr_upd_tries')||'0')+1)); }catch(e){}
     var u=location.pathname+'?v='+encodeURIComponent(build||'1')+'&nc='+Date.now();
     setTimeout(function(){ location.replace(u); },150);
     setTimeout(function(){ try{ document.documentElement.classList.remove('updOut'); }catch(e){} },6000);
@@ -3151,7 +3154,7 @@ function checkVersion(manual){
   if(manual) toast('正在检查更新…');
   return fetchVersion().then(function(v){
     if(!v||!v.build){ if(manual) toast('版本文件读不到，稍后再试'); return; }
-    if(v.build===BUILD){ lsDel('fcr_upd_tried'); hideUpdBar(); if(manual) toast('已是最新版本 '+BUILD); return; }
+    if(v.build===BUILD){ lsDel('fcr_upd_tried'); lsDel('fcr_upd_tries'); hideUpdBar(); if(manual) toast('已是最新版本 '+BUILD); return; }
     pendingBuild=v.build;
     var el=document.activeElement, typing=el&&/^(input|textarea)$/i.test(el.tagName||'');
     if(manual){ showUpdBar(v.build); return; }
