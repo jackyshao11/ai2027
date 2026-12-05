@@ -2403,6 +2403,17 @@ var bip = window.__bip || null;
 var inAppBrowser = /MicroMessenger|QQ\/|Weibo|AlipayClient|DingTalk|FBAN|FBAV|Instagram/.test(navigator.userAgent);
 var isSafari = /^((?!chrome|android|crios|fxios|edgios).)*safari/i.test(navigator.userAgent);
 
+/* 右下角「存到桌面」气泡：✕ 只做一阵子静音，不再永久关闭。
+   老版本点过 ✕ 的用户浏览器里存着 rx1978.instFabOff=true，这里顺手回退成显示。 */
+function instSnoozed() {
+  if (loadJSON('rx1978.instFabOff', false) === true) {
+    saveJSON('rx1978.instFabOff', false);
+    saveJSON('rx1978.instFabOffUntil', 0);
+    return false;
+  }
+  var until = loadJSON('rx1978.instFabOffUntil', 0) || 0;
+  return until > Date.now();
+}
 function syncInstallUI() {
   var foot = els.iosGuideBtn;
     if (foot) {
@@ -2420,7 +2431,7 @@ function syncInstallUI() {
   /* 续播提示在时，安装气泡让位，底部只留一层浮层 */
   var pillUp = resumePill && !resumePill.hidden;
   /* 安卓即使已经存到桌面也留这个浮球：它给的是能熄屏不断流的 App 版 */
-  if (w) w.hidden = (isStandalone && !isAndroid) || loadJSON('rx1978.instFabOff', false) === true || !!pillUp;
+  if (w) w.hidden = (isStandalone && !isAndroid) || instSnoozed() || !!pillUp;
   /* 浮球上的字跟着机型走：安卓说「下载安卓 App」，苹果说「存到桌面」 */
   if (w) {
     var zhEl = w.querySelector('.inst-zh'), enEl = w.querySelector('.inst-en');
@@ -2656,8 +2667,10 @@ if (els.instWrap) {
 if (els.instFabX) els.instFabX.addEventListener('click', function (e) {
   e.preventDefault();
   e.stopPropagation();
-  saveJSON('rx1978.instFabOff', true);
+  saveJSON('rx1978.instFabOff', false);
+  saveJSON('rx1978.instFabOffUntil', Date.now() + 7 * 24 * 3600 * 1000);
   if (els.instWrap) els.instWrap.hidden = true;
+  showToast('先收起，7 天后再提醒');
 });
 if (els.iosGuideClose) els.iosGuideClose.addEventListener('click', closeGuide);
 var guideDoneBtn = document.getElementById('guideDone');

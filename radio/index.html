@@ -18,7 +18,7 @@
 <meta property="og:image" content="./icons/icon-512-v159.png">
         <link rel="manifest" href="./manifest.webmanifest?v=160">
         <!-- 关键资源提前抢跑：外壳脚本高优先级，电台数据与首屏并行下载 -->
-        <link rel="preload" href="./src/main.js?v=164" as="script" fetchpriority="high">
+        <link rel="preload" href="./src/main.js?v=165" as="script" fetchpriority="high">
         <link rel="preload" href="./src/stations.js?v=90" as="script">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32-v159.png">
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/favicon-192-v159.png">
@@ -1112,7 +1112,7 @@ window.addEventListener('appinstalled', function () {
         <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=164" defer></script>
+<script src="./src/main.js?v=165" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;
