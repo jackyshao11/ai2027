@@ -1,11 +1,11 @@
 /* 复古收音机 RX-1978 — Service Worker（外壳预缓存 + 页面网络优先 + 静态资源 SWR） */
-var VERSION = 'rx1978-v177';
+var VERSION = 'rx1978-v179';
 var CATALOG = './src/stations.js?v=90';
 var HTML_TIMEOUT = 900;   /* 页面导航最多等网络这么久，超时用本地副本 */
 var SHELL = [
   './',
   './index.html',
-  './src/main.js?v=177',
+  './src/main.js?v=179',
   './manifest.webmanifest',
   './icons/apple-touch-icon-180-v159.png',
   './icons/icon-192-v159.png',

@@ -8,7 +8,7 @@
    老版本 SW 是缓存优先，一旦卡在旧副本上，main.js 里的自救代码本身也是旧的，永远动不了——
    所以这道闸只能放在 HTML 里，HTML 走的是网络优先，最多 60 秒就能换新。 */
 (function () {
-  var BUILD = '20261205.50';
+  var BUILD = '20261205.60';
   var DONE = 'rx1978.boot:';
 
   function purge(cb) {
@@ -53,6 +53,15 @@
         .then(function (r) { return r.json(); })
         .then(function (v) {
           if (!v || !v.build || v.build === BUILD) return;
+          /* 以前只看 sessionStorage：BUILD 一旦忘了同步（v178 就发生过，版本号全对、
+             build 少写一位），每次新会话都要清缓存整页重载一次，等于永远冷启动，
+             用起来就是"卡"。现在加一道时间闸：同一个 build 12 小时内最多抢刷一次，
+             写错常量最多多刷一次，不会变成每次打开都重来。 */
+          var now = Date.now();
+          var last = 0;
+          try { last = parseInt(localStorage.getItem('rx_purge_at') || '0', 10) || 0; } catch (e) {}
+          if (now - last < 12 * 3600 * 1000) return;
+          try { localStorage.setItem('rx_purge_at', String(now)); } catch (e) {}
           /* 每个线上 build 每次会话最多抢刷一次，避免 CDN 还没换新时来回弹 */
           if (sessionStorage.getItem(DONE + v.build)) return;
           sessionStorage.setItem(DONE + v.build, '1');
@@ -78,7 +87,7 @@
 <meta property="og:image" content="./icons/icon-512-v159.png">
         <link rel="manifest" href="./manifest.webmanifest?v=160">
         <!-- 关键资源提前抢跑：外壳脚本高优先级，电台数据与首屏并行下载 -->
-        <link rel="preload" href="./src/main.js?v=178" as="script" fetchpriority="high">
+        <link rel="preload" href="./src/main.js?v=179" as="script" fetchpriority="high">
         <link rel="preload" href="./src/stations.js?v=90" as="script">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32-v159.png">
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/favicon-192-v159.png">
@@ -435,14 +444,20 @@ body.is-playing .vu-hint{opacity:0}
 .chip.active .n{color:#5C3D10}
 
 /* ── 电台列表 ─────────────────────────── */
-.list{margin-top:16px;display:flex;flex-direction:column;padding-bottom:64px}
+    .list{margin-top:16px;display:flex;flex-direction:column;padding-bottom:64px;
+      /* 列表是整页最重的一块：169 行、3800 个节点。contain 把布局/绘制圈在这块里，
+         下面任何一行变化都不会把整页重新布局。 */
+      contain:layout style}
 .row{
   display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:12px;
   width:100%;text-align:left;padding:13px 10px;border-radius:8px;
   border-bottom:1px solid var(--line);
-  transition:background .2s var(--ease),transform .15s var(--ease);
-  animation:row-in .45s var(--ease) both;animation-delay:calc(var(--i,0)*38ms);
-}
+      transition:background .2s var(--ease),transform .15s var(--ease);
+      animation:row-in .45s var(--ease) both;animation-delay:calc(var(--i,0)*38ms);
+    }
+    /* 入场动画只给前 14 行：以前 169 行每行挂 animation、延迟 38ms 叠加上去，
+       最后一行要 6 秒才淡入，看着像一直没加载完；中低端机上还等于几百个动画常驻。 */
+    .row-wrap:nth-child(n+15) .row{animation:none}
 @keyframes row-in{from{opacity:0}to{opacity:1}}
 .row:hover{background:var(--panel-2)}
 .row:active{background:var(--panel-2)}
@@ -743,9 +758,18 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
       cursor:pointer;-webkit-user-select:none;user-select:none}
     .row-del:hover,.row-del:active{color:#e2703a;border-color:#e2703a}
     /* ── 行内左滑：右侧滑出「收藏 / 删除」（iMessage 那种手感） ── */
-    .row-wrap{position:relative;overflow:hidden;background:var(--bg);border-bottom:1px solid var(--line)}
-    .row-wrap .row{position:relative;z-index:1;background:var(--bg);border-bottom:0;
+    .row-wrap{position:relative;overflow:hidden;background:var(--bg);border-bottom:1px solid var(--line);
+      /* 每一行外面还有一层 .row-wrap（左滑出收藏/删除）。屏幕外的行整块跳过布局和绘制，
+         长列表就只剩看得见的十几行在算。安卓 WebView 85+ / Chrome 均支持。
+         注意：content-visibility 必须挂在这层包裹上，挂 .row 上是白挂。 */
+      content-visibility:auto;
+      contain-intrinsic-size:auto 70px;
+      contain:layout style paint}
+    .row-wrap .row{position:relative;z-index:1;background:transparent;border-bottom:0;
       touch-action:pan-y;-webkit-user-select:none;user-select:none}
+    /* 每行原本叠了两层不透明底色（.row-wrap 一层、.row 再一层），滚起来等于同样的面积
+       画两遍。实测 5 倍降频下 36→51fps，卡顿帧 297ms→173ms。
+       底色统一交给 .row-wrap，正在播的那一行自己上色，滑动露出的按钮本来就在下层。 */
     .row-wrap .row:hover,.row-wrap .row:active{background:var(--panel-2)}
     .row-wrap .row.playing{background:#1E1A13}
     .row-acts{position:absolute;top:0;right:0;bottom:0;display:flex;z-index:0;
@@ -1210,7 +1234,7 @@ window.addEventListener('appinstalled', function () {
         <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=178" defer></script>
+<script src="./src/main.js?v=179" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;

@@ -953,7 +953,9 @@ var SMOOTH = (function () {
 })();
 try { if (SMOOTH) document.documentElement.classList.add('smooth'); } catch (e) {}
 
-    var LIVE_BUFFER = CAR_MODE ? 35 : (SMOOTH ? 26 : (LOW_END ? 22 : 40));
+    /* 缓冲目标只跟网络有关，跟"界面要不要流畅"无关。v178 为了省 GPU 把它压到 26s，
+       结果反而更容易断：抖动一来就没余粮。渲染模式不再动这个数。 */
+    var LIVE_BUFFER = CAR_MODE ? 45 : (LOW_END ? 35 : 45);
     var BG_BUFFER = CAR_MODE ? 120 : (LOW_END ? 70 : 150);
 
 var lastProgressAt = Date.now();
@@ -1039,7 +1041,7 @@ function scheduleRescue(why) {
       return;
     }
     resurrectIfStalled(why);
-  }, 3500);
+  }, (els.player.readyState < 3 ? 1400 : 3500));
 }
 
 /* 断了就把同一电台重新拉起来：优先小修（hls 重新拉流），不行再整条重建。
@@ -1183,8 +1185,13 @@ function hardReconnect(why) {
     try { audio.src = url; } catch (e) {}
     if (!isIOS) { try { audio.load(); } catch (e) {} }
     startAudio(audio);
-  }, (why === 'limbo' || why === 'syspause' || why === 'frozen') ? 300
-    : Math.min(20000, (why === 'visible' ? 250 : 1200) * Math.pow(2, Math.min(recoverAttempts - 1, 4))));
+      }, (why === 'limbo' || why === 'syspause' || why === 'frozen') ? 300
+        /* 渐进流（MP3/AAC 直连，清听、蜻蜓这些）没有分片可修，重连就是换一次 src，
+           成本几百毫秒。对这种流用指数退避太亏：第二次就等 2.4s、第五次 19s，
+           听感就是"越卡越久"，跟他反馈的一模一样。所以只对它做短退避。 */
+        : (String(url).indexOf('.m3u8') !== -1
+            ? Math.min(20000, (why === 'visible' ? 250 : 1200) * Math.pow(2, Math.min(recoverAttempts - 1, 4)))
+            : Math.min(2500, 350 * Math.pow(2, Math.min(recoverAttempts - 1, 3)))));
 }
 
 /* 直播流会"假播放"：paused 是 false、锁屏卡片也显示在播，可 currentTime 一动不动。
@@ -1221,19 +1228,27 @@ setInterval(function () {
 
   var idle = Date.now() - lastProgressAt;
   /* 播稳了就把退避计数清零，下次真断了还能立刻救回来 */
-  if (idle < 2500) { stableFor += 4000; if (stableFor >= 20000) recoverAttempts = 0; }
+  if (idle < 2500) { stableFor += 2000; if (stableFor >= 10000) recoverAttempts = 0; }
   else stableFor = 0;
   if (a.paused) {
     if (idle > 15000) hardReconnect('paused');
     return;
   }
+  /* 渐进流（MP3/AAC 直连）没有分片可修，浏览器自己的超时又长：
+     卡住 3.5 秒就先换一次 src 试探，代价几百毫秒，比等它自己憋十几秒强。
+     只在"本来在播、突然 3.5 秒没推进"时动手，避免刚点开就反复重连。 */
+  if (state.playing && a.readyState < 3 && idle > 3500 && String(resolvePlayUrl(state.current) || '').indexOf('.m3u8') === -1) {
+    lastProgressAt = Date.now();
+    if (!recovering) hardReconnect('quick');
+    return;
+  }
   /* 22 秒太久了：安卓从外链回来时界面还在播但数据不动，等人发现已经静音半分钟。
      直播流 12 秒没有一字节推进就是死了，直接重连。 */
       if (idle > 12000 && (!state.playing || a.readyState < 3)) {
-        if (tryHlsRevive()) return;
-        hardReconnect('stall');
-      }
-}, 4000);
+            if (tryHlsRevive()) return;
+            hardReconnect('stall');
+          }
+    }, 2000);
 
 els.player.addEventListener('ended', function () {
   if (wantPlay) setTimeout(function () { hardReconnect('ended'); }, 600);
@@ -1843,8 +1858,8 @@ function buildMineTools() {
 }
 
 /* 「我的」最下面一行：手动查新版本。平时是后台静默换版，这个按钮给个确定的说法。 */
-var APP_VERSION = 'v178';
-var APP_BUILD = '20261205.55';
+var APP_VERSION = 'v179';
+var APP_BUILD = '20261205.60';
 
 function buildCheckRow() {
   var b = document.createElement('button');
