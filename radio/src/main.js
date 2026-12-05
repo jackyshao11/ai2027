@@ -282,8 +282,10 @@ function play(station, autoplay) {
     pipelineWhy = directTwin(station) ? '浏览器不支持原生 HLS' : '浏览器不支持原生 HLS，库里也没有同名直连源';
   }
   // 只有交给 hls.js（MSE）时才需要把元素彻底清空；原生播放只换 src
-  stopStream(isHls ? nativeHlsOK : true);
-  lastProgressAt = Date.now();
+      stopStream(isHls ? nativeHlsOK : true);
+      lastProgressAt = Date.now();
+      playStartedAt = Date.now();
+      hasPlayed = false;
   setStatus('tuning', '调谐中 TUNING…');
   var audio = els.player;
   setAudioSession();
@@ -959,6 +961,10 @@ try { if (SMOOTH) document.documentElement.classList.add('smooth'); } catch (e) 
     var BG_BUFFER = CAR_MODE ? 120 : (LOW_END ? 70 : 150);
 
 var lastProgressAt = Date.now();
+/* 这次电台有没有真的出声过。没出过声 = 还在首缓冲，这时候看门狗绝不能拆链路：
+   网络慢的台要 5-10 秒才攒够，之前 3.5 秒就 reset src，等于永远起不来。 */
+var playStartedAt = Date.now();
+var hasPlayed = false;
 var recoverTimer = null;
 var recovering = false;
 var recoverAt = 0;          // recovering 是什么时候置上的，防止它卡死
@@ -977,6 +983,7 @@ function markProgress() {
   lastProgressAt = Date.now();
   try {
     var a = els.player;
+    if (!hasPlayed && !a.paused && (a.readyState >= 3 || a.currentTime > 0.3)) hasPlayed = true;
     if (a && !a.paused && a.currentTime > 0 && isFinite(a.currentTime)) lastPos = a.currentTime;
   } catch (e) {}
 }
@@ -1041,7 +1048,7 @@ function scheduleRescue(why) {
       return;
     }
     resurrectIfStalled(why);
-  }, (els.player.readyState < 3 ? 1400 : 3500));
+  }, hasPlayed ? (els.player.readyState < 3 ? 2500 : 3500) : Math.max(6000, 20000 - (Date.now() - playStartedAt)));
 }
 
 /* 断了就把同一电台重新拉起来：优先小修（hls 重新拉流），不行再整条重建。
@@ -1210,7 +1217,7 @@ setInterval(function () {
   var a = els.player;
   /* 僵尸态：元素没 paused、锁屏卡片上还有暂停键，却从来没拿到过数据（00:00 / 00:00）。
      iOS 后台重建连接、或系统把媒体管线回收后会一直停在这里，光换 src 救不回来。 */
-  if (!a.paused && a.readyState < 2 && Date.now() - lastProgressAt > 6000) {
+  if (!a.paused && a.readyState < 2 && Date.now() - lastProgressAt > (hasPlayed ? 8000 : 25000)) {
     if (!recovering) hardReconnect('limbo');
     return;
   }
@@ -1237,14 +1244,14 @@ setInterval(function () {
   /* 渐进流（MP3/AAC 直连）没有分片可修，浏览器自己的超时又长：
      卡住 3.5 秒就先换一次 src 试探，代价几百毫秒，比等它自己憋十几秒强。
      只在"本来在播、突然 3.5 秒没推进"时动手，避免刚点开就反复重连。 */
-  if (state.playing && a.readyState < 3 && idle > 3500 && String(resolvePlayUrl(state.current) || '').indexOf('.m3u8') === -1) {
+  if (hasPlayed && state.playing && a.readyState < 3 && idle > 5000 && String(resolvePlayUrl(state.current) || '').indexOf('.m3u8') === -1) {
     lastProgressAt = Date.now();
     if (!recovering) hardReconnect('quick');
     return;
   }
   /* 22 秒太久了：安卓从外链回来时界面还在播但数据不动，等人发现已经静音半分钟。
      直播流 12 秒没有一字节推进就是死了，直接重连。 */
-      if (idle > 12000 && (!state.playing || a.readyState < 3)) {
+      if (idle > (hasPlayed ? 12000 : 30000) && (!state.playing || a.readyState < 3)) {
             if (tryHlsRevive()) return;
             hardReconnect('stall');
           }
@@ -1858,8 +1865,8 @@ function buildMineTools() {
 }
 
 /* 「我的」最下面一行：手动查新版本。平时是后台静默换版，这个按钮给个确定的说法。 */
-var APP_VERSION = 'v179';
-var APP_BUILD = '20261205.60';
+var APP_VERSION = 'v180';
+var APP_BUILD = '20261205.180';
 
 function buildCheckRow() {
   var b = document.createElement('button');
