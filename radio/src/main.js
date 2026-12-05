@@ -315,12 +315,42 @@ var nativeProbe = false;
 
 /* 源站只给自家 App 发 CORS 头时，浏览器拉 m3u8 会被拦。
    同源走 EdgeOne 的 /api/p/ 反代一次即可（服务端没有跨域这回事）。 */
-function proxyUrl(abs) {
-  try {
-    if (abs.indexOf(location.origin + '/api/p/') === 0) return abs;
-    return location.origin + '/api/p/' + abs.replace(/^https?:\/\//, '');
-  } catch (e) { return abs; }
-}
+    function proxyUrl(abs) {
+      try {
+        if (abs.indexOf(location.origin + '/api/p/') === 0) return abs;
+        return location.origin + '/api/p/' + abs.replace(/^https?:\/\//, '');
+      } catch (e) { return abs; }
+    }
+
+    /* ── 连接加速：开机先把"上次那台"的路修好 ──
+       感觉慢，多半慢在 DNS + TLS 握手这几百毫秒，以及反代函数冷启动。
+       iOS 没有手势不许出声，但完全可以先握手：预连接源站，
+       需要反代的再打一发小请求把边缘函数叫醒。用户点播放时直接说上话。 */
+    var warmed = '';
+    function warmStation(s) {
+      if (!s || !s.url) return;
+      var h = '';
+      try { h = new URL(s.url).hostname; } catch (e) { return; }
+      if (!h || warmed === h) return;
+      warmed = h;
+      if (h !== location.hostname) {
+        [['preconnect', 'anonymous'], ['dns-prefetch', '']].forEach(function (p) {
+          var l = document.createElement('link');
+          l.rel = p[0];
+          l.href = 'https://' + h + '/';
+          if (p[1]) l.crossOrigin = p[1];
+          document.head.appendChild(l);
+        });
+      }
+      /* 只有走反代的源站才需要叫醒边缘函数：拉一次播放列表，很快返回，冷却也就有了 */
+      if (PR_HOSTS.indexOf(h) >= 0 && !nativeHlsOK) {
+        try {
+          fetch(proxyUrl(s.url), { mode: 'cors', cache: 'no-store' }).then(function (r) {
+            if (r && r.body && r.body.cancel) r.body.cancel();
+          }).catch(function () {});
+        } catch (e) {}
+      }
+    }
 
 function attachHls(url, audio, viaProxy) {
   if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
@@ -2873,6 +2903,17 @@ function copyText(t) {
       updateNow();
       updateFavBtn();
       renderListActive();
+      warmStation(last);
+    }
+    /* 桌面/安卓放 HLS 要先下 hls.js：闲下来先取回来，第一次点台不用再等脚本 */
+    if (!nativeHlsOK) {
+      setTimeout(function () {
+        try {
+          var hp = document.createElement('link');
+          hp.rel = 'prefetch'; hp.href = './src/vendor/hls.min.js';
+          document.head.appendChild(hp);
+        } catch (e) {}
+      }, 1000);
     }
     /* 离开时正在播（点赞助跳去爱发电、PWA 被系统回收重开）：给一键续播 */
     var wanted = '0';
@@ -2974,121 +3015,84 @@ function copyText(t) {
     })();
 
     /* ── Service Worker（PWA）────────────── */
-/* ── 版本更新：发现新版只挂提示条，用户点「立即更新」才刷新 ── */
-var BUILD = '20261205.2'; /* 必须与 version.json 的 build 一致 */
-var updReg = null, updPending = '', updNav = false;
-function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
-function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+/* ── 静默更新（最保守）：新版本只后台预缓存，播放中绝不激活；
+      停播静置一段时间、或下次打开页面时才无感换上，界面上不提示 ── */
+var updReg = null, updPending = false, updApplied = false;
+var updIdleSince = 0, updTimer = null;
+var UPD_IDLE_MS = 20000;   /* 停止播放后至少静置 20 秒才切换 */
+var UPD_RELOAD_DELAY = 6000; /* 暂停/结束 6 秒后才检查 */
 
-function updBarShow(build, stuck) {
-  if (build) updPending = build;
-  var bar = document.getElementById('updBar');
-  if (!bar) { bar = document.createElement('div'); bar.id = 'updBar'; document.body.appendChild(bar); }
-  var safe = String(updPending).replace(/[^0-9A-Za-z._-]/g, '');
-  bar.innerHTML = stuck
-    ? '<span>新版本还在，点「强制刷新」清掉旧缓存</span><button data-upd="nuke">强制刷新</button><button data-upd="later">知道了</button>'
-    : '<span>发现新版本 ' + safe + '</span><button data-upd="now">立即更新</button><button data-upd="later">稍后</button>';
-  bar.classList.add('on');
-  var t = document.getElementById('toast');
-  if (t) t.hidden = true;
-}
-function updBarHide() { var b = document.getElementById('updBar'); if (b) b.classList.remove('on'); }
-
-function updHardReload(build) {
-  if (updNav) return;
-  updNav = true;
-  lsSet('rx_upd_tried', build || '1');
-  setTimeout(function () {
-    location.replace(location.pathname + '?v=' + encodeURIComponent(build || String(Date.now())));
-  }, 160);
-}
-function updNuke(build) {
-  if (updNav) return;
-  updNav = true;
-  var jobs = [];
-  try {
-    if (navigator.serviceWorker.getRegistrations) {
-      jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
-        return Promise.all(rs.map(function (r) { return r.unregister(); }));
-      }).catch(function () {}));
-    }
-  } catch (e) {}
-  try {
-    if (window.caches) {
-      jobs.push(caches.keys().then(function (ks) {
-        return Promise.all(ks.map(function (k) { return caches.delete(k); }));
-      }).catch(function () {}));
-    }
-  } catch (e) {}
-  Promise.all(jobs).catch(function () {}).then(function () {
-    lsSet('rx_upd_tried', build || 'x');
-    location.replace(location.pathname + '?v=' + encodeURIComponent(build || '1') + '&nc=' + Date.now());
-  });
+function updPlaying() {
+  var a = document.getElementById('player');
+  return !!(a && !a.paused && !a.ended && a.readyState > 2);
 }
 function updApply() {
-  updBarHide();
-  var b = updPending || '';
-  if (b) { lsSet('rx_upd_to', b); lsSet('rx_upd_tried', b); }
-  var ctl = navigator.serviceWorker && navigator.serviceWorker.controller;
-  if (!ctl) { updHardReload(b); return; }
-  var done = false;
-  navigator.serviceWorker.addEventListener('controllerchange', function () {
-    if (done) return;
-    done = true;
-    setTimeout(function () { location.reload(); }, 150);
+  if (updApplied || !updReg || !updReg.waiting || !navigator.serviceWorker) return;
+  if (updPlaying()) return;           /* 播放中一次也不动 */
+  updApplied = true;
+  var ctl = navigator.serviceWorker.controller;
+  if (ctl) {
+    navigator.serviceWorker.addEventListener('controllerchange', function () { location.reload(); });
+  }
+  try { updReg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
+}
+function updTick() {
+  if (!updPending || updApplied) return;
+  if (updPlaying()) { updIdleSince = 0; return; }  /* 还在播就一直等 */
+  var now = Date.now();
+  if (!updIdleSince) updIdleSince = now;
+  if (now - updIdleSince < UPD_IDLE_MS) {
+    clearTimeout(updTimer);
+    updTimer = setTimeout(updTick, UPD_IDLE_MS - (now - updIdleSince));
+    return;
+  }
+  updApply();
+}
+function updMarkPending() {
+  updPending = true;
+  updTick();
+}
+function updWatch(reg) {
+  reg.addEventListener('updatefound', function () {
+    var w = reg.installing;
+    if (!w) return;
+    w.addEventListener('statechange', function () {
+      if (w.state === 'installed' && navigator.serviceWorker.controller) updMarkPending();
+    });
   });
-  if (updReg && updReg.waiting) { try { updReg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {} }
-  if (updReg && updReg.update) { try { updReg.update(); } catch (e) {} }
-  setTimeout(function () { if (!done) { done = true; updHardReload(b); } }, 3000);
-}
-function updCheck(manual) {
-  if (!/^https?:/.test(location.protocol)) return;
-  return fetch('./version.json?t=' + Date.now(), { cache: 'no-store' })
-    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function (v) {
-      if (!v || !v.build) return;
-      if (v.build === BUILD) { lsDel('rx_upd_tried'); updBarHide(); return; }
-      updPending = v.build;
-      if (lsGet('rx_upd_tried') === v.build) { updBarShow(v.build, true); return; }
-      var pb = lsGet('rx_upd_prompt_build'), pts = Number(lsGet('rx_upd_prompt_ts') || 0);
-      if (!manual && pb === v.build && Date.now() - pts < 3600000) return;
-      updBarShow(v.build);
-    })
-    .catch(function () {});
-}
-document.addEventListener('click', function (e) {
-  var b = e.target.closest ? e.target.closest('#updBar button[data-upd]') : null;
-  if (!b) return;
-  var act = b.getAttribute('data-upd');
-  if (act === 'now') { updApply(); return; }
-  if (act === 'nuke') { updNuke(updPending); return; }
-  lsSet('rx_upd_prompt_build', updPending || '');
-  lsSet('rx_upd_prompt_ts', String(Date.now()));
-  updBarHide();
-});
-if (lsGet('rx_upd_to')) {
-  lsDel('rx_upd_to');
-  setTimeout(function () { if (typeof showToast === 'function') showToast('已更新到最新版'); }, 700);
+  if (reg.waiting && navigator.serviceWorker.controller) updMarkPending();
 }
 if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('./sw.js').then(function (reg) {
       updReg = reg;
-      updCheck(false);
-      reg.addEventListener('updatefound', function () {
-        var w = reg.installing;
-        if (!w) return;
-        w.addEventListener('statechange', function () {
-          if (w.state === 'installed' && navigator.serviceWorker.controller) updCheck(false);
-        });
+      /* 下次打开：新版已经在等，直接换上（会瞬间重新载入一次） */
+      if (reg.waiting && navigator.serviceWorker.controller && !updPlaying()) {
+        updIdleSince = Date.now() - UPD_IDLE_MS;
+        updPending = true;
+        updTick();
+      }
+      updWatch(reg);
+      setInterval(function () {
+        if (!document.hidden) { try { reg.update(); } catch (e) {} }
+      }, 1800000);
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) return;
+        try { reg.update(); } catch (e) {}
+        updTick();
       });
-    }).catch(function () { updCheck(false); });
-    setInterval(function () { if (!document.hidden) updCheck(false); }, 1800000);
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) updCheck(false); });
-    window.addEventListener('online', function () { updCheck(false); });
+    }).catch(function () {});
+    ['pause', 'ended', 'emptied'].forEach(function (ev) {
+      document.addEventListener(ev, function (e) {
+        if (!e.target || e.target.id !== 'player') return;
+        updIdleSince = 0;
+        clearTimeout(updTimer);
+        updTimer = setTimeout(updTick, UPD_RELOAD_DELAY);
+      }, true);
+    });
   });
 }
+
 })();
 
 
