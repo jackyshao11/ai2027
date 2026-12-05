@@ -1831,8 +1831,8 @@ function buildMineTools() {
 }
 
 /* 「我的」最下面一行：手动查新版本。平时是后台静默换版，这个按钮给个确定的说法。 */
-var APP_VERSION = 'v176';
-var APP_BUILD = '20261205.43';
+var APP_VERSION = 'v177';
+var APP_BUILD = '20261205.50';
 
 function buildCheckRow() {
   var b = document.createElement('button');

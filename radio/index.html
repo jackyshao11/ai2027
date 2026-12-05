@@ -3,6 +3,66 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+/* 启动即自检版本：这一小段必须在 main.js 之前跑，因为它要抢在「旧脚本」之前把缓存掀掉。
+   老版本 SW 是缓存优先，一旦卡在旧副本上，main.js 里的自救代码本身也是旧的，永远动不了——
+   所以这道闸只能放在 HTML 里，HTML 走的是网络优先，最多 60 秒就能换新。 */
+(function () {
+  var BUILD = '20261205.50';
+  var DONE = 'rx1978.boot:';
+
+  function purge(cb) {
+    var jobs = [];
+    try {
+      if (window.caches && caches.keys) {
+        jobs.push(caches.keys().then(function (ks) {
+          return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+        }).catch(function () {}));
+      }
+    } catch (e) {}
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+          return Promise.all(rs.map(function (r) { try { r.unregister(); } catch (e) {} }));
+        }).catch(function () {}));
+      }
+    } catch (e) {}
+    Promise.all(jobs).then(cb, cb);
+  }
+
+  function go(ver) {
+    try { location.replace(location.pathname + '?v=' + encodeURIComponent(ver || Date.now())); }
+    catch (e) { location.reload(); }
+  }
+
+  try {
+    /* 手动急救入口：地址后面加 ?reset=1 就清缓存、注销 SW、再进一次 */
+    if (/[?&](reset|fresh)=1/.test(location.search)) {
+      if (sessionStorage.getItem(DONE + 'reset')) return;
+      sessionStorage.setItem(DONE + 'reset', '1');
+      purge(function () { go(); });
+      return;
+    }
+  } catch (e) {}
+
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      var p = document.getElementById('player');
+      if (p && !p.paused && p.currentTime > 0) return;   /* 正在听就先不打断 */
+      fetch('./version.json?cb=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (v) {
+          if (!v || !v.build || v.build === BUILD) return;
+          /* 每个线上 build 每次会话最多抢刷一次，避免 CDN 还没换新时来回弹 */
+          if (sessionStorage.getItem(DONE + v.build)) return;
+          sessionStorage.setItem(DONE + v.build, '1');
+          purge(function () { go(v.build); });
+        })
+        .catch(function () {});
+    }, 1200);
+  });
+})();
+</script>
 <meta name="theme-color" content="#3A281C">
 <meta name="description" content="复古收音机 RX-1978 —— 一台收录全球 45 个国家/地区、1229 个电台的网页收音机">
 <title>复古收音机 RX-1978</title>
@@ -18,7 +78,7 @@
 <meta property="og:image" content="./icons/icon-512-v159.png">
         <link rel="manifest" href="./manifest.webmanifest?v=160">
         <!-- 关键资源提前抢跑：外壳脚本高优先级，电台数据与首屏并行下载 -->
-        <link rel="preload" href="./src/main.js?v=176" as="script" fetchpriority="high">
+        <link rel="preload" href="./src/main.js?v=177" as="script" fetchpriority="high">
         <link rel="preload" href="./src/stations.js?v=90" as="script">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32-v159.png">
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/favicon-192-v159.png">
@@ -1140,7 +1200,7 @@ window.addEventListener('appinstalled', function () {
         <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=176" defer></script>
+<script src="./src/main.js?v=177" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;
