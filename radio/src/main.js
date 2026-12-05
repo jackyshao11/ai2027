@@ -1376,6 +1376,16 @@ function initCustomUI() {
     })();
   }
 
+  /* 台名框同样要同步聚焦：地址框是 url 键盘，打不出中文台名 */
+  function focusName() {
+    try { nameEl.focus({ preventScroll: true }); } catch (e) { try { nameEl.focus(); } catch (e2) {} }
+    var tries = 0;
+    (function again() {
+      if (document.activeElement === nameEl || tries++ > 8) return;
+      requestAnimationFrame(again);
+    })();
+  }
+
   function open() {
     editingUrl = null;
     state.addTarget = addTarget();
@@ -1384,7 +1394,7 @@ function initCustomUI() {
     if (msgEl) msgEl.hidden = true;
     nameEl.value = ''; urlEl.value = '';
     modal.hidden = false;
-    focusUrl();
+    focusName();
   }
 
   /* 编辑：预填台名和地址，保存回写原来那条 */
@@ -1397,7 +1407,7 @@ function initCustomUI() {
     nameEl.value = s.name || '';
     urlEl.value = s.url || '';
     modal.hidden = false;
-    setTimeout(function () { try { nameEl.focus(); nameEl.select(); } catch (e) {} }, 80);
+    focusName();
   }
 
   function close() { modal.hidden = true; editingUrl = null; setMode(false); }
