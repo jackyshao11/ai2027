@@ -1,15 +1,15 @@
 /* 复古收音机 RX-1978 — Service Worker（外壳预缓存 + 静态资源 SWR） */
-var VERSION = 'rx1978-v156';
+var VERSION = 'rx1978-v157';
     var CATALOG = './src/stations.js?v=90';
 var SHELL = [
   './',
   './index.html',
   './src/main.js',
   './manifest.webmanifest',
-  './icons/apple-touch-icon-180.png',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-512-maskable.png'
+  './icons/apple-touch-icon-180-v156.png',
+  './icons/icon-192-v156.png',
+  './icons/icon-512-v156.png',
+  './icons/icon-512-maskable-v156.png'
 ];
 
 self.addEventListener('install', function (e) {
