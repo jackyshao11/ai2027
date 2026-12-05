@@ -576,8 +576,9 @@ document.addEventListener('pointerdown', function () {
       softResumeTries = 0;
       pendingRecover = false;
       hlsRepairTries = 0;
-      /* 回前台把缓冲目标复原：后台放大过的 240 秒会让 hls.js 一直追不上直播边缘 */
-      if (hls) { try { hls.config.maxBufferLength = LIVE_BUFFER; } catch (e) {} }
+      /* 只有在前台才把缓冲目标复原。以前这里是 bug：后台每来一次 playing 就把目标
+         缩回 60 秒，等于把刚放大的 180 秒缓冲扔掉，安卓熄屏一被限速就断。 */
+      if (hls && !document.hidden) { try { hls.config.maxBufferLength = LIVE_BUFFER; } catch (e) {} }
   if (softTimer) { clearTimeout(softTimer); softTimer = null; }
   try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; } catch (e) {}
   setStatus('live', '直播 ON AIR');
@@ -664,7 +665,17 @@ document.addEventListener('visibilitychange', function () {
     refreshMediaSession();
     return;
   }
-  // 进入后台不再动音频链路：交给系统媒体管线继续解码，熄屏后也能接着出声
+  /* 进后台：安卓 MSE 靠页面 JS 一分片一分片拉数据，熄屏后 Chrome 把定时器限速到
+     一分钟一次。不主动把缓冲目标放大，撑不过一分钟就断。以前只有"断了重连"时才放大，
+     属于事后补救；这里在刚进后台就放大，多数情况根本不会断。 */
+  if (!isIOS && hls) {
+    try {
+      hls.config.maxBufferLength = BG_BUFFER;
+      hls.config.maxMaxBufferLength = BG_BUFFER * 2;
+      hls.startLoad();
+      logEv('后台缓冲放大 ' + BG_BUFFER + 's');
+    } catch (e) {}
+  }
 });
 
 window.addEventListener('online', function () {
@@ -1431,7 +1442,7 @@ function buildMineTools() {
 }
 
 /* 「我的」最下面一行：手动查新版本。平时是后台静默换版，这个按钮给个确定的说法。 */
-var APP_VERSION = 'v166';
+var APP_VERSION = 'v167';
 var APP_BUILD = '20261205.36';
 
 function buildCheckRow() {
