@@ -28,8 +28,11 @@ var state = {
   favs: loadJSON('rx1978.favs', []),
   custom: loadJSON('rx1978.custom', []),
   hidden: loadJSON('rx1978.hidden', []),   // 被用户删掉的预置电台（只存地址）
-  volume: loadJSON('rx1978.volume', 70)
-};
+      volume: loadJSON('rx1978.volume', 70),
+      mineQ: '',                                        // 「我的」里的搜索词
+      mineSort: loadJSON('rx1978.minesort', 'recent'),  // 最近播放 / 名称 / 手动
+      recent: loadJSON('rx1978.recent', [])             // 最近播过的自建台地址，最新的在前
+    };
 
 var els = {};
 ['dbBadge','footCount','dialWindow','dialScale','needle','freqReadout','statusLine','statusText',
@@ -60,9 +63,41 @@ function rememberWant(on) {
 }
 
 /* ── 列表数据 ─────────────────────────── */
+/* 「我的」多起来以后得能找、能排序：默认按最近播放，没听过的沉到后面 */
+function mineList() {
+  var list = state.custom.slice();
+  var q = String(state.mineQ || '').trim().toLowerCase();
+  if (q) {
+    list = list.filter(function (s) {
+      return (s.name + ' ' + s.url + ' ' + (s.country || '')).toLowerCase().indexOf(q) >= 0;
+    });
+  }
+  var so = state.mineSort || 'recent';
+  if (so === 'name') {
+    var coll = null;
+    try { coll = new Intl.Collator('zh-Hans-CN', { numeric: true }); } catch (e) {}
+    list.sort(function (a, b) {
+      return coll ? coll.compare(a.name, b.name) : String(a.name).localeCompare(String(b.name));
+    });
+  } else if (so === 'recent') {
+    var at = {};
+    state.recent.forEach(function (u, i) { if (!(u in at)) at[u] = i; });
+    list.sort(function (a, b) {
+      return (a.url in at ? at[a.url] : 999) - (b.url in at ? at[b.url] : 999);
+    });
+  }
+  return list;
+}
+
+function noteRecent(st) {
+  if (!st || !st.custom) return;
+  state.recent = [st.url].concat(state.recent.filter(function (u) { return u !== st.url; })).slice(0, 12);
+  saveJSON('rx1978.recent', state.recent);
+}
+
 function currentList() {
   if (state.group === '收藏') return state.favs;
-  if (state.group === '我的') return state.custom;
+  if (state.group === '我的') return mineList();
   var list = DB.stations;
   if (state.group !== '全部') list = list.filter(function (s) { return s.grp === state.group; });
   if (state.cc) list = list.filter(function (s) { return s.cc === state.cc; });
@@ -196,6 +231,7 @@ function play(station, autoplay) {
   var switching = !state.current || state.current.url !== station.url;
   state.current = station;
   saveJSON('rx1978.last', station);
+  noteRecent(station);
   updateNow();
   moveNeedle(false);
   renderListActive();
@@ -1330,6 +1366,148 @@ function buildAddRow() {
   return b;
 }
 
+/* ── 「我的」工具条 / 最近播放 / 备份按钮 ────── */
+function renderMineBar() {
+  var bar = document.getElementById('mineBar');
+  if (!bar) return;
+  var mine = state.group === '我的';
+  var need = mine && (state.custom.length >= 6 || !!state.mineQ);
+  bar.hidden = !need;
+  if (!mine) { var r0 = document.getElementById('mineRecent'); if (r0) r0.hidden = true; return; }
+
+  var sorts = document.getElementById('mineSorts');
+  if (sorts) {
+    Array.prototype.forEach.call(sorts.children, function (b) {
+      var on = b.getAttribute('data-sort') === (state.mineSort || 'recent');
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+  var inp = document.getElementById('mineSearch');
+  if (inp && inp.value !== (state.mineQ || '')) inp.value = state.mineQ || '';
+  var clr = document.getElementById('mineSearchClear');
+  if (clr) clr.hidden = !state.mineQ;
+  renderRecent();
+}
+
+function renderRecent() {
+  var box = document.getElementById('mineRecent');
+  if (!box) return;
+  box.innerHTML = '';
+  if (state.group !== '我的') { box.hidden = true; return; }
+  var picks = [];
+  state.recent.forEach(function (u) {
+    if (picks.length >= 5) return;
+    for (var i = 0; i < state.custom.length; i++) {
+      if (state.custom[i].url === u) { picks.push(state.custom[i]); break; }
+    }
+  });
+  if (picks.length < 2) { box.hidden = true; return; }
+  box.hidden = false;
+  var lb = document.createElement('span');
+  lb.className = 'mine-recent-label'; lb.textContent = '最近';
+  box.appendChild(lb);
+  picks.forEach(function (s) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mine-recent-chip' + (state.current && state.current.url === s.url ? ' playing' : '');
+    b.textContent = s.name;
+    b.addEventListener('click', function () { play(s, true); });
+    box.appendChild(b);
+  });
+}
+
+function buildMineTools() {
+  var box = document.createElement('div');
+  box.className = 'mine-tools';
+  [['export', '导出备份'], ['import', '导入备份'], ['m3u', '导出 M3U']].forEach(function (p) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'mine-tool';
+    b.setAttribute('data-tool', p[0]);
+    b.textContent = p[1];
+    box.appendChild(b);
+  });
+  return box;
+}
+
+function exportM3U() {
+  if (!state.custom.length) return { ok: false, msg: '还没有自己加的电台' };
+  var lines = ['#EXTM3U'];
+  state.custom.forEach(function (s) {
+    lines.push('#EXTINF:-1,' + s.name);
+    lines.push(s.url);
+  });
+  var txt = lines.join('\n') + '\n';
+  try {
+    var blob = new Blob([txt], { type: 'audio/x-mpegurl' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'rx1978-my-stations.m3u';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { try { URL.revokeObjectURL(a.href); } catch (e) {} }, 4000);
+    return { ok: true, msg: '已导出 ' + state.custom.length + ' 台，可拖进 VLC 或别的播放器' };
+  } catch (e) {
+    if (copyText(txt)) return { ok: true, msg: '浏览器不让下载，已复制到剪贴板' };
+    return { ok: false, msg: '导出失败，换个浏览器试试' };
+  }
+}
+
+function initMine() {
+  var bar = document.getElementById('mineBar');
+  if (!bar || bar.dataset.wired) return;
+  bar.dataset.wired = '1';
+  var inp = document.getElementById('mineSearch');
+  var clr = document.getElementById('mineSearchClear');
+  var sorts = document.getElementById('mineSorts');
+  var tmr = null;
+  if (inp) inp.addEventListener('input', function () {
+    clearTimeout(tmr);
+    var v = inp.value;
+    tmr = setTimeout(function () { state.mineQ = v; renderMineBar(); renderList(); }, 120);
+  });
+  if (clr) clr.addEventListener('click', function () {
+    if (inp) { inp.value = ''; try { inp.focus(); } catch (e) {} }
+    state.mineQ = ''; renderMineBar(); renderList();
+  });
+  if (sorts) sorts.addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('button[data-sort]') : null;
+    if (!b) return;
+    state.mineSort = b.getAttribute('data-sort');
+    saveJSON('rx1978.minesort', state.mineSort);
+    renderMineBar(); renderList();
+  });
+  /* 备份按钮放在「我的」列表底部，不必再进添加弹窗 */
+  var fileEl = document.createElement('input');
+  fileEl.type = 'file';
+  fileEl.accept = '.json,application/json';
+  fileEl.hidden = true;
+  fileEl.id = 'mineFile';
+  bar.parentNode.insertBefore(fileEl, bar);
+  fileEl.addEventListener('change', function () {
+    var f = fileEl.files && fileEl.files[0];
+    if (!f) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      var r = importCustom(String(fr.result || ''));
+      showToast(r.msg);
+      renderMineBar(); renderList(); refreshCounts();
+    };
+    fr.onerror = function () { showToast('读不了这个文件'); };
+    fr.readAsText(f);
+    fileEl.value = '';
+  });
+  els.stationList.addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('.mine-tool') : null;
+    if (!b) return;
+    var t = b.getAttribute('data-tool');
+    if (t === 'export') showToast(exportCustom().msg);
+    else if (t === 'm3u') showToast(exportM3U().msg);
+    else if (t === 'import') { try { fileEl.click(); } catch (e) {} }
+  });
+}
+
 function initCustomUI() {
   var modal = document.getElementById('addModal');
   if (!modal) return;
@@ -1537,6 +1715,7 @@ function renderChips() {
     }
 
     function renderList() {
+      renderMineBar();
       var list = currentList();
       els.stationList.innerHTML = '';
       if (!list.length) {
@@ -1545,10 +1724,11 @@ function renderChips() {
     d.textContent = state.group === '收藏'
       ? '还没有收藏 —— 左滑任意一台点「收藏」，或播放后点面板上的星标'
       : state.group === '我的'
-        ? '还没有自己加的电台 —— 点下面的「添加电台」，把音频流地址粘进来就行'
+        ? (state.mineQ ? '没有匹配的电台 —— 换个词，或者点搜索框右边的 ✕ 清空' : '还没有自己加的电台 —— 点下面的「添加电台」，把音频流地址粘进来就行')
         : '该地区暂无电台';
     els.stationList.appendChild(d);
     els.stationList.appendChild(buildAddRow());
+    if (state.group === '我的') els.stationList.appendChild(buildMineTools());
     if (state.hidden.length) els.stationList.appendChild(buildRestoreRow());
     return;
   }
@@ -1563,6 +1743,7 @@ function renderChips() {
         else {
           renderListActive();
           els.stationList.appendChild(buildAddRow());
+          if (state.group === '我的') els.stationList.appendChild(buildMineTools());
           if (state.hidden.length) els.stationList.appendChild(buildRestoreRow());
         }
       }
@@ -2934,6 +3115,7 @@ function copyText(t) {
 
     // 外壳先渲染，电台数据在首帧之后异步加载（不阻塞首屏）
         initCustomUI();
+        initMine();
         buildScale();
         renderGroups();
     updateFavBtn();

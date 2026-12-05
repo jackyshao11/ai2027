@@ -18,7 +18,7 @@
 <meta property="og:image" content="./icons/icon-512.png">
         <link rel="manifest" href="./manifest.webmanifest">
         <!-- 关键资源提前抢跑：外壳脚本高优先级，电台数据与首屏并行下载 -->
-        <link rel="preload" href="./src/main.js?v=146" as="script" fetchpriority="high">
+        <link rel="preload" href="./src/main.js?v=147" as="script" fetchpriority="high">
         <link rel="preload" href="./src/stations.js?v=90" as="script">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png?v=3">
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/favicon-192.png?v=3">
@@ -655,6 +655,40 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
     .row.row-add{border-bottom:1px dashed var(--line)}
     .row.row-add .row-idx{color:var(--amber);font-size:13px}
     .row.row-add .row-name{color:var(--amber)}
+    /* 「我的」：搜索 + 排序，只在台多了以后出现 */
+    .mine-bar{display:flex;flex-direction:column;gap:9px;padding:2px 2px 10px}
+    .mine-bar[hidden]{display:none}
+    .mine-search{display:flex;align-items:center;gap:8px;background:var(--panel-2);
+      border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--faint)}
+    .mine-search svg{flex-shrink:0}
+    .mine-search input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:var(--text);
+      font:400 16px/1.2 var(--font-display);padding:0}
+    .mine-search input::placeholder{color:var(--faint)}
+    .mine-search input::-webkit-search-cancel-button{display:none}
+    .mine-search button{flex-shrink:0;background:transparent;border:0;color:var(--muted);font-size:13px;
+      padding:2px 4px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+    .mine-search button[hidden]{display:none}
+    .mine-sorts{display:flex;gap:6px}
+    .mine-sorts button{flex:1;padding:7px 4px;border:1px solid var(--line);border-radius:8px;background:transparent;
+      color:var(--muted);font:500 12px/1 var(--font-mono);letter-spacing:.03em;cursor:pointer;
+      -webkit-tap-highlight-color:transparent;transition:color .16s,border-color .16s,background .16s}
+    .mine-sorts button.active{color:#171310;background:var(--amber);border-color:var(--amber);font-weight:600}
+    /* 最近播放：最多 5 个，一点就回去 */
+    .mine-recent{display:flex;gap:7px;overflow-x:auto;padding:0 2px 10px;-webkit-overflow-scrolling:touch;
+      scrollbar-width:none}
+    .mine-recent[hidden]{display:none}
+    .mine-recent::-webkit-scrollbar{display:none}
+    .mine-recent-label{flex-shrink:0;align-self:center;font:400 10.5px/1 var(--font-mono);color:var(--faint);letter-spacing:.1em}
+    .mine-recent-chip{flex-shrink:0;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+      padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel-2);color:var(--muted);
+      font:500 12px/1 var(--font-display);cursor:pointer;-webkit-tap-highlight-color:transparent}
+    .mine-recent-chip.playing{color:var(--amber);border-color:rgba(255,158,64,.5)}
+    /* 备份从弹窗里搬出来，放在「我的」列表末尾 */
+    .mine-tools{display:flex;gap:8px;padding:14px 2px 4px}
+    .mine-tool{flex:1;padding:11px 4px;border:1px solid var(--line);border-radius:9px;background:transparent;
+      color:var(--muted);font:500 12px/1 var(--font-mono);letter-spacing:.02em;cursor:pointer;
+      -webkit-tap-highlight-color:transparent}
+    .mine-tool:active{background:var(--panel-2)}
     .guide-apk-link{margin:10px 0 0;font:400 11.5px/1.6 var(--font-mono);color:var(--faint);
       text-align:center;word-break:break-all}
     .guide-apk-link a{color:var(--amber);text-decoration:none;border-bottom:1px solid rgba(255,158,64,.45)}
@@ -827,6 +861,19 @@ window.addEventListener('appinstalled', function () {
 
     <nav class="groups" id="groupTabs" aria-label="地区分组"></nav>
     <div class="chips" id="countryChips" aria-label="国家与地区"></div>
+    <div class="mine-bar" id="mineBar" hidden>
+      <label class="mine-search" for="mineSearch">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="mineSearch" type="search" placeholder="在「我的」里搜索台名或地址…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+        <button type="button" id="mineSearchClear" aria-label="清空搜索" hidden>✕</button>
+      </label>
+      <div class="mine-sorts" id="mineSorts" role="tablist" aria-label="排序方式">
+        <button type="button" data-sort="recent" role="tab">最近播放</button>
+        <button type="button" data-sort="name" role="tab">名称</button>
+        <button type="button" data-sort="manual" role="tab">添加顺序</button>
+      </div>
+    </div>
+    <div class="mine-recent" id="mineRecent" hidden aria-label="最近播放"></div>
     <section class="list" id="stationList" aria-label="电台列表" aria-live="polite"></section>
   </main>
 
@@ -1018,7 +1065,7 @@ window.addEventListener('appinstalled', function () {
         <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=146" defer></script>
+<script src="./src/main.js?v=147" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;
