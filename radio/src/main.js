@@ -2980,3 +2980,22 @@ if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
   });
 }
 })();
+
+
+/* ── 语言：非中文环境把打赏区切成英文 ── */
+(function () {
+  var lang = (navigator.languages && navigator.languages[0]) || navigator.language || 'zh';
+  if (/^zh/i.test(lang)) return;
+  document.documentElement.lang = 'en';
+  var set = function (id, html) { var el = document.getElementById(id); if (el) el.innerHTML = html; };
+  set('tipWorldTitle', 'Support us · PayPal');
+  set('tipWorldLead', 'Pick an amount and <b>PayPal opens in a new tab</b>. This page stays put and the radio keeps playing. Tips are voluntary and unlock nothing.');
+  set('tipWorldCustom', 'Other amount');
+  set('tipWorldNote', 'Charged in USD. You can also support via Ko-fi.');
+  var wc = document.getElementById('tipWorldClose'); if (wc) wc.textContent = 'Close';
+  var btn = document.getElementById('ssWorld'); if (btn) btn.setAttribute('aria-label', 'Support us via PayPal');
+  var cn = document.getElementById('ssCn'); if (cn) cn.setAttribute('aria-label', 'Support us via Afdian');
+  document.querySelectorAll('#tipWorld .tip-amounts small').forEach(function (el) {
+    el.textContent = 'USD';
+  });
+})();
