@@ -668,6 +668,19 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
     .add-tool{padding:12px;border:1px solid var(--line);border-radius:10px;background:transparent;
       color:var(--muted);font:500 12.5px/1 var(--font-display);letter-spacing:.04em;cursor:pointer}
     .add-tool:hover,.add-tool:active{color:var(--amber);border-color:var(--amber-deep)}
+    /* 新版本提示条：发现新版只挂一条提示，用户自己点才刷新 */
+    #updBar{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));
+      z-index:9997;display:none;align-items:center;gap:10px;
+      background:rgba(24,21,18,.98);border:1px solid rgba(255,158,64,.42);
+      border-radius:12px;padding:11px 12px;box-shadow:0 12px 34px rgba(0,0,0,.6);
+      font:500 12.5px/1.4 var(--font-display);letter-spacing:.02em}
+    #updBar.on{display:flex}
+    #updBar span{flex:1 1 auto;color:var(--text)}
+    #updBar button{flex:0 0 auto;border:0;border-radius:8px;padding:8px 11px;cursor:pointer;
+      background:rgba(255,158,64,.14);color:var(--amber);
+      font:600 12.5px/1 var(--font-display);letter-spacing:.04em;
+      -webkit-tap-highlight-color:transparent}
+    #updBar button[data-upd="now"]{background:var(--amber);color:#171310}
     [hidden]{display:none!important}
 </style>
 <script>
@@ -998,7 +1011,7 @@ window.addEventListener('appinstalled', function () {
         <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=138" defer></script>
+<script src="./src/main.js?v=141" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;

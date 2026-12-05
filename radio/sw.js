@@ -1,5 +1,5 @@
 /* 复古收音机 RX-1978 — Service Worker（外壳预缓存 + 静态资源 SWR） */
-var VERSION = 'rx1978-v140';
+var VERSION = 'rx1978-v141';
 var SHELL = [
   './',
   './index.html',
@@ -27,6 +27,11 @@ self.addEventListener('activate', function (e) {
       }));
     }).then(function () { return self.clients.claim(); })
   );
+});
+
+/* 页面点了「立即更新」时让新 SW 立刻接管 */
+self.addEventListener('message', function (e) {
+  if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('fetch', function (e) {
@@ -57,6 +62,14 @@ self.addEventListener('fetch', function (e) {
       if (url.pathname.indexOf('/api/') === 0) return;
       if (/\.(m3u8|ts|aac|mp3|m4s|mpd)(\?|$)/i.test(url.pathname)) return;
       if (e.request.destination === 'audio' || e.request.destination === 'video') return;
+
+  /* 版本文件：永远走网络，绝不给缓存，否则永远发现不了新版 */
+  if (/(^|\/)version\.json$/.test(url.pathname)) {
+    e.respondWith(fetch(e.request, { cache: 'no-store' }).catch(function () {
+      return new Response('{}', { headers: { 'Content-Type': 'application/json' } });
+    }));
+    return;
+  }
 
   /* 脚本与样式：网络优先（避免新页面配旧 JS），失败回退缓存 */
   if (/\.(js|css)$/.test(url.pathname)) {
