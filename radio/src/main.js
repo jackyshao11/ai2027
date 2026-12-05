@@ -2989,7 +2989,7 @@ if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
   document.documentElement.lang = 'en';
   var set = function (id, html) { var el = document.getElementById(id); if (el) el.innerHTML = html; };
   set('tipWorldTitle', 'Support us · PayPal');
-  set('tipWorldLead', 'Pick an amount and <b>PayPal opens in a new tab</b>. This page stays put and the radio keeps playing. Tips are voluntary and unlock nothing.');
+  set('tipWorldLead', 'Pick an amount — PayPal opens in a new tab, the radio keeps playing. Voluntary, no perks.');
   set('tipWorldCustom', 'Other amount');
   set('tipWorldNote', 'Charged in USD. You can also support via Ko-fi.');
   var wc = document.getElementById('tipWorldClose'); if (wc) wc.textContent = 'Close';
