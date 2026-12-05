@@ -727,6 +727,11 @@ window.addEventListener('pageshow', function (e) {
   if (!e.persisted) return;
   ensureList();
   refreshMediaSession();
+  /* 各平台统一：从 bfcache 回来（iOS 返回、安卓 PWA 从后台回来、鸿蒙、
+     微信内置浏览器、车机都一样）——想听却没声就直接拉起来 */
+  if (wantPlay && state.current && !streamAlive()) {
+    setTimeout(function () { if (wantPlay && !streamAlive()) resurrectIfStalled('pageshow'); }, 1200);
+  }
 });
 
 /* ── 断流自愈 ──────────────────────────
@@ -750,7 +755,37 @@ var softResumeTries = 0;
 var recoverAttempts = 0;
 var stableFor = 0;
 
-function markProgress() { lastProgressAt = Date.now(); }
+/* 记下最近一次真实播放到的秒数：断流重连后回到这个位置，
+   而不是从头开始（直播流回到直播窗口内也算"接着听"） */
+var lastPos = 0;
+function markProgress() {
+  lastProgressAt = Date.now();
+  try {
+    var a = els.player;
+    if (a && !a.paused && a.currentTime > 0 && isFinite(a.currentTime)) lastPos = a.currentTime;
+  } catch (e) {}
+}
+
+/* 重连后把播放位置退回上次听到的地方。只在这个位置还落在可跳转范围内、
+   且落后不超过 60 秒时才跳，避免把直播拉回去听几分钟前的旧内容。 */
+function applyResumeSeek(t) {
+  if (!t || t < 3) return;
+  setTimeout(function () {
+    try {
+      var a = els.player;
+      var sk = a.seekable;
+      if (!sk || !sk.length) return;
+      for (var i = 0; i < sk.length; i++) {
+        var st = sk.start(i), en = sk.end(i);
+        if (t >= st && t <= en && en - t <= 60) {
+          a.currentTime = t;
+          logEv('回到 ' + Math.round(t) + 's');
+          return;
+        }
+      }
+    } catch (e) {}
+  }, 1400);
+}
 els.player.addEventListener('timeupdate', markProgress);
 els.player.addEventListener('progress', markProgress);
 els.player.addEventListener('playing', markProgress);
@@ -902,6 +937,7 @@ function hardReconnect(why) {
          但要记一笔，事后能数出"一次收听里到底重建了几回"。 */
       hlsRepairTries = 0;
       logEv('重建 MSE');
+      var seekTo = lastPos;
       try { hls.destroy(); } catch (e) {}
       hls = null;
       try { audio.pause(); } catch (e) {}
@@ -910,6 +946,7 @@ function hardReconnect(why) {
       if (isHlsU && nativeHlsOK) playNative(url, audio, 2500);
       else if (isHlsU) hlsStart(url, audio);
       else { audio.src = url; startAudio(audio); }
+      applyResumeSeek(seekTo);
       tuneTimer = setTimeout(function () { if (!state.playing) retryLater(s); }, 14000);
       return;
     }
@@ -922,6 +959,7 @@ function hardReconnect(why) {
       setTimeout(function () {
         if (!wantPlay || !state.current || state.current.url !== s.url) return;
         playNative(url, audio, 2500);
+        applyResumeSeek(lastPos);
         tuneTimer = setTimeout(function () { if (!state.playing) retryLater(s); }, 14000);
       }, 80);
       return;
@@ -1526,7 +1564,7 @@ function buildMineTools() {
 }
 
 /* 「我的」最下面一行：手动查新版本。平时是后台静默换版，这个按钮给个确定的说法。 */
-var APP_VERSION = 'v168';
+var APP_VERSION = 'v169';
 var APP_BUILD = '20261205.36';
 
 function buildCheckRow() {

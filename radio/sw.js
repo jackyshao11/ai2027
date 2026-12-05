@@ -1,5 +1,5 @@
 /* 复古收音机 RX-1978 — Service Worker（外壳预缓存 + 页面网络优先 + 静态资源 SWR） */
-var VERSION = 'rx1978-v168';
+var VERSION = 'rx1978-v169';
 var CATALOG = './src/stations.js?v=90';
 var HTML_TIMEOUT = 900;   /* 页面导航最多等网络这么久，超时用本地副本 */
 var SHELL = [
