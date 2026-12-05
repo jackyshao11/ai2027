@@ -268,6 +268,19 @@ function play(station, autoplay) {
 
   var url = resolvePlayUrl(station);
   var isHls = /\.m3u8($|\?)/.test(url);
+  /* 记下这一台到底走的是哪条管线：原生解码由系统媒体管线负责，
+     锁屏、蓝牙、音频焦点全是系统级的，和自带播放器一致；
+     MSE（hls.js）要靠页面 JS 一片一片喂，任何被冻结都会断。 */
+  if (!isHls) {
+    pipeline = '原生直连';
+    pipelineWhy = '';
+  } else if (nativeHlsOK) {
+    pipeline = '原生 HLS';
+    pipelineWhy = '';
+  } else {
+    pipeline = 'MSE（hls.js 软解）';
+    pipelineWhy = directTwin(station) ? '浏览器不支持原生 HLS' : '浏览器不支持原生 HLS，库里也没有同名直连源';
+  }
   // 只有交给 hls.js（MSE）时才需要把元素彻底清空；原生播放只换 src
   stopStream(isHls ? nativeHlsOK : true);
   lastProgressAt = Date.now();
@@ -359,6 +372,8 @@ function playNative(url, audio, waitMs) {
   function onErr() { if (settled) return; settled = true; cleanup(); toHls(url, audio); }
   function toHls(u, a) {
     nativeProbe = false;
+    pipeline = 'MSE（hls.js 软解）';
+    pipelineWhy = '原生播放器放不出来，已降级';
     // 先把 hls.js 按需下载下来再看它能不能用（之前顺序反了，导致降级直接判死）
     ensureHls(function () {
       if (!window.Hls || !window.Hls.isSupported()) { streamError(); return; }
@@ -1153,6 +1168,8 @@ function hardReconnect(why) {
 var lastCT = -1;
 var ctFrozenSince = 0;
 var mediaGraceUntil = 0;
+var pipeline = '原生直连';
+var pipelineWhy = '';
 
 setInterval(function () {
   if (!wantPlay || !state.current) { lastCT = -1; ctFrozenSince = 0; return; }
@@ -1741,8 +1758,8 @@ function buildMineTools() {
 }
 
 /* 「我的」最下面一行：手动查新版本。平时是后台静默换版，这个按钮给个确定的说法。 */
-var APP_VERSION = 'v172';
-var APP_BUILD = '20261205.41';
+var APP_VERSION = 'v173';
+var APP_BUILD = '20261205.43';
 
 function buildCheckRow() {
   var b = document.createElement('button');
@@ -1783,6 +1800,32 @@ function buildKeepAliveRow() {
   return b;
 }
 
+/* 浏览器内核做不到"和自带播放器一样"时，唯一能真正对齐的路子是原生外壳：
+   外壳挂前台服务，进程不进深度休眠、Wi-Fi 不降压、音频焦点归系统。
+   这里不绕弯子，直接给下载入口。 */
+function buildShellRow() {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'row row-check';
+  b.id = 'shellRow';
+  var idx = document.createElement('span');
+  idx.className = 'row-idx'; idx.textContent = '⬇';
+  var main = document.createElement('span');
+  main.className = 'row-main';
+  var nm = document.createElement('span');
+  nm.className = 'row-name'; nm.textContent = '安卓外壳 · 熄屏不断';
+  var tg = document.createElement('span');
+  tg.className = 'row-tags';
+  tg.textContent = isIOS ? '安卓专用' : '前台服务保活';
+  main.appendChild(nm); main.appendChild(tg);
+  b.appendChild(idx); b.appendChild(main);
+  b.addEventListener('click', function () {
+    try { window.open('./app/RX1978-radio-v1.3.apk', '_blank'); } catch (e) {}
+    showToast('下载后安装，长按/锁屏都不会被系统收掉');
+  });
+  return b;
+}
+
 function showKeepAliveSteps() {
   var steps = isIOS ? [
     '设置 → 电池：关掉「低电量模式」。低电量会让 Safari 后台放音被掐。',
@@ -1794,7 +1837,8 @@ function showKeepAliveSteps() {
     '同一页打开「自启动」，允许它开机自启。',
     '任务列表里把这个浏览器下拉锁定，别让它被一键清理扫掉。',
     '设置 → WLAN → 高级：关闭「WLAN 休眠时保持连接」的省电开关。',
-    '如果还在停：长按频率窗 0.6 秒，轻点复制诊断发我，里面带码率、缓冲、省电状态。'
+    '如果还在停：长按频率窗 0.6 秒，轻点复制诊断发我，里面带码率、缓冲、省电状态。',
+    '想彻底和自带播放器一样（熄屏、锁屏、通知栏都正常）：装下面的「安卓外壳」。浏览器内核本身做不到前台服务，改设置只是尽量兜；外壳才是根治。'
   ];
   var ov = document.createElement('div');
   ov.className = 'overlay';
@@ -2236,8 +2280,9 @@ function renderChips() {
     if (state.group === '我的') els.stationList.appendChild(buildMineTools());
         if (state.hidden.length) els.stationList.appendChild(buildRestoreRow());
         if (state.group === '我的') els.stationList.appendChild(buildCheckRow());
-        if (state.group === '我的') els.stationList.appendChild(buildKeepAliveRow());
-        return;
+            if (state.group === '我的') els.stationList.appendChild(buildKeepAliveRow());
+            if (state.group === '我的' && !isIOS) els.stationList.appendChild(buildShellRow());
+            return;
   }
       // 分片渲染：先出 40 条，余下在浏览器空闲时追加，避免长任务卡住首屏
       var i = 0, n = list.length;
@@ -2254,6 +2299,7 @@ function renderChips() {
               if (state.hidden.length) els.stationList.appendChild(buildRestoreRow());
               if (state.group === '我的') els.stationList.appendChild(buildCheckRow());
               if (state.group === '我的') els.stationList.appendChild(buildKeepAliveRow());
+              if (state.group === '我的' && !isIOS) els.stationList.appendChild(buildShellRow());
             }
       }
       step();
@@ -3779,6 +3825,8 @@ function copyText(t) {
           ['独立窗口', window.matchMedia('(display-mode: standalone)').matches || navigator.standalone ? '是' : '否'],
           ['省电', diagBattery],
           ['原生HLS', nativeHlsOK ? '支持' : '不支持'],
+          ['播放管线', pipeline + (pipelineWhy ? ' · ' + pipelineWhy : '')],
+          ['系统媒体控件', ('mediaSession' in navigator) ? '已接管（锁屏/通知栏）' : '不支持，只能用页面按钮'],
           ['码率/编码', hlsInfo.levels ? (hlsInfo.bps + ' · ' + hlsInfo.codec) : '原生直连'],
           ['缓冲', (function () {
             try {
