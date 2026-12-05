@@ -493,26 +493,96 @@ function schedulePlayRetry() {
     if (playRetryTries === 6) logEv('仍被拦，等待手势');
   }, 2500);
 }
-function stopPlayRetry() {
-  if (playRetryTimer) { clearInterval(playRetryTimer); playRetryTimer = null; }
-  playRetryTries = 0;
-}
+    function stopPlayRetry() {
+      if (playRetryTimer) { clearInterval(playRetryTimer); playRetryTimer = null; }
+      playRetryTries = 0;
+    }
+
+    /* ── 后台保活音轨 ──────────────────────
+       小米/红米（MIUI、HyperOS）、部分华为、OPPO 的省电策略会在熄屏后
+       把"没有音频输出"的页面整个冻结，JS 一定格，hls.js 就没法再拉分片。
+       做法是熄屏时叠一条静音音轨：系统判定这是个正在放音的音频应用，
+       冻结的优先级立刻降下来。声音本身是数字静音，听不到。
+       只在需要保活的平台（非 iOS）叠，iOS 的音频管线本来就不会因此冻结。 */
+    var kaAudio = null, kaTimer = null;
+    function silentWav() {
+      var rate = 8000, n = rate, i;
+      var b = new ArrayBuffer(44 + n), v = new DataView(b);
+      function w(o, s) { for (var k = 0; k < s.length; k++) v.setUint8(o + k, s.charCodeAt(k)); }
+      w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt ');
+      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, rate, true); v.setUint32(28, rate, true);
+      v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+      w(36, 'data'); v.setUint32(40, n, true);
+      for (i = 0; i < n; i++) v.setUint8(44 + i, 128);
+      var s = '', bytes = new Uint8Array(b);
+      for (i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+      return 'data:audio/wav;base64,' + btoa(s);
+    }
+    function startKeepAlive() {
+      if (isIOS || !wantPlay || !state.playing) return;
+      try {
+        if (!kaAudio) {
+          kaAudio = new Audio();
+          kaAudio.src = silentWav();
+          kaAudio.loop = true;
+          kaAudio.setAttribute('playsinline', '');
+          kaAudio.volume = 1;
+        }
+        var q = kaAudio.play();
+        if (q && q.catch) q.catch(function () {});
+        if (!kaTimer) {
+          /* 系统偶尔会把这条也挂起，隔 20 秒点一次，成本可以忽略 */
+          kaTimer = setInterval(function () {
+            if (!wantPlay || !state.playing) { stopKeepAlive(); return; }
+            if (kaAudio && kaAudio.paused) {
+              try { var p = kaAudio.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+            }
+          }, 20000);
+        }
+        logEv('保活音轨 开');
+      } catch (e) {}
+    }
+    function stopKeepAlive() {
+      if (kaTimer) { clearInterval(kaTimer); kaTimer = null; }
+      if (kaAudio && !kaAudio.paused) {
+        try { kaAudio.pause(); } catch (e) {}
+        logEv('保活音轨 关');
+      }
+    }
 
 /* 事件日志：断流这种"过一会儿才犯"的毛病，事后没记录就只能靠猜。
    这里只留最近 10 条，长按频率窗能看到。 */
 var bootAt = Date.now();
 var evLog = [];
-function logEv(s) {
+    /* 断流第一次到底是谁的锅：网络还是系统掐断？
+       判据很直接——离线/解码报错/连缓冲都没有 = 网络；缓冲还在、只是播放头不动 = 系统。 */
+    var lastStall = null;
+    function noteStall(why) {
+      var a = els.player;
+      var online = (typeof navigator.onLine === 'boolean') ? navigator.onLine : true;
+      var nety = !online || !!a.error || a.readyState === 0;
+      lastStall = {
+        why: why || '', at: Date.now(), net: !!nety,
+        rs: a.readyState, ns: a.networkState, ct: a.currentTime,
+        err: a.error ? a.error.code : 0
+      };
+      try { localStorage.setItem('rx1978.lastStall', JSON.stringify(lastStall)); } catch (e) {}
+      logEv('中断·' + (nety ? '网络' : '系统') + (why ? ' ' + why : ''));
+    }
+
+    function logEv(s) {
   var t = Math.round((Date.now() - bootAt) / 1000);
   var mm = Math.floor(t / 60), ss = t % 60;
   evLog.push((mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss + ' ' + s);
   if (evLog.length > 10) evLog.shift();
 }
 
-function streamError() {
-      if (tuneTimer) { clearTimeout(tuneTimer); tuneTimer = null; }
-      state.playing = false;
-      wantPlay = false;
+    function streamError() {
+          if (tuneTimer) { clearTimeout(tuneTimer); tuneTimer = null; }
+          state.playing = false;
+          wantPlay = false;
+          stopKeepAlive();
       rememberWant(false);
       /* 收工就把锁屏卡片一起收掉，别留一张 00:00 的僵尸卡片让人以为还在播 */
       try {
@@ -702,12 +772,14 @@ document.addEventListener('visibilitychange', function () {
     // 页面被冻结过：目录可能没渲染完 / 锁屏元数据可能被系统丢掉，都补一遍
     ensureList();
     refreshMediaSession();
+    stopKeepAlive();
     if (state.playing && wantPlay) { requestWakeLock(); resurrectIfStalled(); }
     return;
   }
   /* 进后台：安卓 MSE 靠页面 JS 一分片一分片拉数据，熄屏后 Chrome 把定时器限速到
      一分钟一次。不主动把缓冲目标放大，撑不过一分钟就断。以前只有"断了重连"时才放大，
      属于事后补救；这里在刚进后台就放大，多数情况根本不会断。 */
+  startKeepAlive();
   if (!isIOS && hls) {
     try {
       hls.config.maxBufferLength = BG_BUFFER;
@@ -831,9 +903,10 @@ function scheduleRescue(why) {
 
 /* 断了就把同一电台重新拉起来：优先小修（hls 重新拉流），不行再整条重建。
    hardReconnect 内部带递增退避，不会一下子把请求打爆。 */
-function resurrectIfStalled(why) {
-  if (!wantPlay || !state.current) return;
-  if (streamAlive()) return;
+    function resurrectIfStalled(why) {
+      if (!wantPlay || !state.current) return;
+      if (streamAlive()) return;
+      noteStall(why);
   if (!recovering) {
     if (tryHlsRevive()) { logEv('小修 ' + (why || '')); return; }
     hardReconnect(why || 'resurrect');
@@ -1564,7 +1637,7 @@ function buildMineTools() {
 }
 
 /* 「我的」最下面一行：手动查新版本。平时是后台静默换版，这个按钮给个确定的说法。 */
-var APP_VERSION = 'v169';
+var APP_VERSION = 'v170';
 var APP_BUILD = '20261205.36';
 
 function buildCheckRow() {
@@ -3536,6 +3609,15 @@ function copyText(t) {
           ['error', a.error ? 'code ' + a.error.code : '无'],
           ['最近数据', Math.round((Date.now() - lastProgressAt) / 1000) + ' 秒前'],
           ['重连次数', String(recoverAttempts)],
+          ['保活音轨', kaAudio && !kaAudio.paused ? '开' : '关'],
+          ['上次中断', (function () {
+            var s = lastStall;
+            try { if (!s) s = JSON.parse(localStorage.getItem('rx1978.lastStall') || 'null'); } catch (e) {}
+            if (!s) return '无';
+            var ago = Math.round((Date.now() - s.at) / 60000);
+            return (s.net ? '网络' : '系统掐断') + ' · ' + (ago < 1 ? '刚刚' : ago + ' 分钟前') +
+              ' · readyState ' + s.rs + (s.err ? ' · err ' + s.err : '');
+          })()],
           ['wantPlay', String(wantPlay)],
           ['版本', (document.querySelector('script[src*="main.js"]') || {}).src ? ((document.querySelector('script[src*="main.js"]').src.match(/v=(\d+)/) || [])[1] || '-') : '-'],
           ['事件', evLog.length ? '\n  ' + evLog.join('\n  ') : '（暂无）']
