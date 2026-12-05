@@ -458,6 +458,8 @@ function attachHls(url, audio, viaProxy) {
     lowLatencyMode: false,
     /* 分片解析放到 Web Worker：小米这类 4 核机上，主线程一被解析占住，
        音频就跟着顿。音频流不需要超大缓冲，按字节数再兜一道上限。 */
+    /* 分片解析始终放 Worker：车机主线程一旦被解析占住，界面就整体一顿一顿，
+       这比多一次线程切换的代价大得多 */
     enableWorker: true,
     maxBufferSize: LOW_END ? 12 * 1000 * 1000 : 30 * 1000 * 1000,
     maxMaxBufferSize: LOW_END ? 24 * 1000 * 1000 : 60 * 1000 * 1000,
@@ -919,17 +921,28 @@ window.addEventListener('pageshow', function (e) {
     /* 低端机判定：小米/红米的中低端、车机、老安卓普遍 4 核以下或 3G 内存以下。
        这类机器上 60 秒缓冲就是十几个分片在内存里，MSE 解码 + 主线程一起抖，
        表现就是"播一会儿卡、界面也一顿一顿"。给它们小一点的缓冲、低一点的码率。 */
-    var LOW_END = (function () {
+    /* 车机（Android Automotive / 各家自研车机浏览器 / WebView 壳）：
+   内核老、CPU 弱、还要和蓝牙 A2DP 编码抢时间，一律按低端处理，并额外放宽缓冲。 */
+var CAR_MODE = (function () {
+  var u = navigator.userAgent || '';
+  if (/Headunit|HeadUnit|Automotive|CarUI|CarPlay|Android ?Auto|车机|BYD|Geely|Chery|Haval|Xpeng|NIO|LiAuto|MBUX|Volkswagen|Volvo|Tesla|Wuling|Changan/i.test(u)) return true;
+  if (/Android/.test(u) && !/Mobile/.test(u)) return true; // 车机多半报成平板
+  return false;
+})();
+
+var LOW_END = (function () {
       try {
         var c = navigator.hardwareConcurrency || 4;
         var m = navigator.deviceMemory || 4;
         return c <= 4 || m <= 3;
       } catch (e) { return false; }
     })();
+    if (CAR_MODE) LOW_END = true;
     try { if (LOW_END) document.documentElement.classList.add('lite'); } catch (e) {}
+    try { if (CAR_MODE) document.documentElement.classList.add('car'); } catch (e) {}
 
-    var LIVE_BUFFER = LOW_END ? 22 : 40;
-    var BG_BUFFER = LOW_END ? 70 : 150;
+    var LIVE_BUFFER = CAR_MODE ? 35 : (LOW_END ? 22 : 40);
+    var BG_BUFFER = CAR_MODE ? 120 : (LOW_END ? 70 : 150);
 
 var lastProgressAt = Date.now();
 var recoverTimer = null;
@@ -1758,7 +1771,7 @@ function buildMineTools() {
 }
 
 /* 「我的」最下面一行：手动查新版本。平时是后台静默换版，这个按钮给个确定的说法。 */
-var APP_VERSION = 'v173';
+var APP_VERSION = 'v174';
 var APP_BUILD = '20261205.43';
 
 function buildCheckRow() {
@@ -2617,7 +2630,9 @@ function vuFrame() {
     if (state.playing) requestAnimationFrame(vuFrame); else vuRunning = false;
     return;
   }
-  if (nowMs - vuLast < (LOW_END ? 84 : 0)) { if (state.playing) requestAnimationFrame(vuFrame); else vuRunning = false; return; }
+  /* 可视化纯装饰，车机上 15fps 足够，别和蓝牙编码抢 CPU */
+  var vuGap = CAR_MODE ? 66 : (LOW_END ? 84 : 0);
+  if (vuGap && nowMs - vuLast < vuGap) { if (state.playing) requestAnimationFrame(vuFrame); else vuRunning = false; return; }
   vuLast = nowMs;
   if (document.hidden) { vuRunning = false; return; }
   vuBuildGrads();
@@ -3819,7 +3834,18 @@ function copyText(t) {
         var a = els.player;
         var u = state.current ? state.current.url.replace(/^https?:\/\//, '') : '-';
         var rows = [
-          ['设备', (isIOS ? 'iOS' : '安卓 / 桌面') + (LOW_END ? ' · 低端模式' : ' · 标准')],
+          ['设备', (isIOS ? 'iOS' : '安卓 / 桌面') + (CAR_MODE ? ' · 车机模式' : (LOW_END ? ' · 低端模式' : ' · 标准'))],
+          ['输出特性', (function () {
+            try {
+              var AC = window.AudioContext || window.webkitAudioContext;
+              if (!AC) return '无法读取';
+              var c = new AC();
+              var sr = c.sampleRate, ch = (c.destination && c.destination.channelCount) || 0;
+              try { c.close(); } catch (e) {}
+              return sr + 'Hz / ' + ch + '声道（是否蓝牙系统不暴露，看锁屏是否有车载图标）';
+            } catch (e) { return '无法读取'; }
+          })()],
+          ['缓冲目标', LIVE_BUFFER + 's / 后台 ' + BG_BUFFER + 's'],
           ['机型', (navigator.userAgent.match(/\(([^)]+)\)/) || [])[1] ? (navigator.userAgent.match(/\(([^)]+)\)/)[1].slice(0, 42)) : '-'],
           ['内存/核心', String(navigator.deviceMemory || '?') + 'G / ' + String(navigator.hardwareConcurrency || '?') + '核'],
           ['独立窗口', window.matchMedia('(display-mode: standalone)').matches || navigator.standalone ? '是' : '否'],
