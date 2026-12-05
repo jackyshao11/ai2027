@@ -1865,8 +1865,8 @@ function buildMineTools() {
 }
 
 /* 「我的」最下面一行：手动查新版本。平时是后台静默换版，这个按钮给个确定的说法。 */
-var APP_VERSION = 'v180';
-var APP_BUILD = '20261205.180';
+var APP_VERSION = 'v181';
+var APP_BUILD = '20261205.181';
 
 function buildCheckRow() {
   var b = document.createElement('button');
@@ -1911,9 +1911,9 @@ function buildSmoothRow() {
     SMOOTH = !SMOOTH;
     try { localStorage.setItem('rx_smooth', SMOOTH ? '1' : '0'); } catch (e) {}
     document.documentElement.classList.toggle('smooth', SMOOTH);
-    /* 缓冲和可视化频率是启动时算的，改档要重新载入才一致 */
+    /* 毛玻璃是纯 CSS 类，可视化频率每帧都现算，所以不用重载——重载会把正在
+       播放的流一起掐掉，一边听一边点开关就断音。直接生效。 */
     paint();
-    setTimeout(function () { location.reload(); }, 220);
   });
   return b;
 }
@@ -2967,8 +2967,8 @@ els.vol.addEventListener('input', function () {
 });
 
 /* ── 安装引导（iOS PWA） ─────────────── */
-var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+/* isIOS 在文件开头的设备探测里已经定义过一次，这里不再重复声明，
+   免得以后改一处忘一处、两边判断不一致。 */
 /* 安装态判断：三路都认——iOS 的 navigator.standalone、各平台通用的 display-mode，
    以及安卓从桌面图标启动时带出来的 android-app:// referrer。只认 iOS 会漏掉安卓/鸿蒙/车机。 */
 function matchDisplayMode(m) {

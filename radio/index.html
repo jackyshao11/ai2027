@@ -8,7 +8,7 @@
    老版本 SW 是缓存优先，一旦卡在旧副本上，main.js 里的自救代码本身也是旧的，永远动不了——
    所以这道闸只能放在 HTML 里，HTML 走的是网络优先，最多 60 秒就能换新。 */
 (function () {
-  var BUILD = '20261205.180';
+  var BUILD = '20261205.181';
   var DONE = 'rx1978.boot:';
 
   function purge(cb) {
@@ -87,7 +87,7 @@
 <meta property="og:image" content="./icons/icon-512-v159.png">
         <link rel="manifest" href="./manifest.webmanifest?v=160">
         <!-- 关键资源提前抢跑：外壳脚本高优先级，电台数据与首屏并行下载 -->
-        <link rel="preload" href="./src/main.js?v=180" as="script" fetchpriority="high">
+        <link rel="preload" href="./src/main.js?v=181" as="script" fetchpriority="high">
         <link rel="preload" href="./src/stations.js?v=90" as="script">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32-v159.png">
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/favicon-192-v159.png">
@@ -493,7 +493,7 @@ body.is-playing .vu-hint{opacity:0}
 #searchInput{flex:1;background:none;border:none;outline:none;color:var(--text);
   font:400 16px/1.4 var(--font-display);min-width:0}
 #searchInput::placeholder{color:var(--faint)}
-.overlay-close{flex-shrink:0;font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:var(--muted);
+.overlay-close{min-height:30px;padding-block:4px;flex-shrink:0;font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:var(--muted);
   border:1px solid var(--line);border-radius:6px;padding:8px 10px;transition:all .2s var(--ease)}
 .overlay-close:hover{color:var(--amber);border-color:var(--amber-deep)}
     #addClose{font:600 13px/1 var(--font-display);letter-spacing:.04em;color:var(--amber);
@@ -724,7 +724,9 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
 .inst-wrap:active{background:#636260}
 .inst-wrap:active::after{background:#636260}
 @media (max-width:360px){.inst-fab{font-size:11.5px}.inst-fab svg{width:12px;height:12px}}
-.inst-fab-x{cursor:pointer;pointer-events:auto}
+.inst-fab-x{cursor:pointer;pointer-events:auto;
+  /* 小叉叉只有 18×19，手指点不准，撑到 28 的可点范围（视觉大小不变） */
+  min-width:28px;min-height:28px;display:inline-flex;align-items:center;justify-content:center}
 @keyframes instBubbleIn{from{opacity:0;transform:translateY(10px) scale(.94)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.inst-wrap{animation:instBubbleIn .3s both}}
 /* 外链返回后续播：iOS 从爱发电回到站内，进程常被系统回收、页面重新加载，
@@ -1234,7 +1236,7 @@ window.addEventListener('appinstalled', function () {
         <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=180" defer></script>
+<script src="./src/main.js?v=181" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;
