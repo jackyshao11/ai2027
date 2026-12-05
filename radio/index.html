@@ -176,13 +176,13 @@ svg{display:block}
     .mini-play.on .i-pause{display:block}
     .mini-play.on .i-play{display:none}
     @media (max-width:360px){ .mini-btn{width:46px;height:46px} .mini-name{font-size:18px} }
-.brand{display:flex;align-items:baseline;gap:10px;min-width:0}
-    .brand h1{font:600 22px/1.1 var(--font-display);letter-spacing:.04em;white-space:nowrap;
+.brand{display:flex;align-items:baseline;gap:10px;min-width:0;--brand-fs:22px}
+    .brand h1{font:600 var(--brand-fs)/1.1 var(--font-display);letter-spacing:.04em;white-space:nowrap;
       transition:font-size .28s var(--ease)}
     .brand-mark{
-      font:500 11px/1 var(--font-mono);letter-spacing:.14em;color:var(--amber);
-      border:1px solid var(--amber-deep);border-radius:3px;padding:4px 6px;white-space:nowrap;
-      transition:border-color .28s var(--ease),background .28s var(--ease);
+      font:500 var(--brand-fs)/1 var(--font-mono);letter-spacing:.06em;color:var(--amber);
+      border:0;border-radius:0;padding:0;background:none;white-space:nowrap;
+      transition:color .28s var(--ease);
     }
 .top-meta{display:flex;align-items:center;gap:10px;flex-shrink:0}
 .db-badge{font:400 11px/1 var(--font-mono);color:var(--muted);letter-spacing:.06em;white-space:nowrap}
@@ -501,7 +501,7 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
 /* ── 移动端 ───────────────────────────── */
 @media (max-width:560px){
   .app{padding:0 12px calc(28px + env(safe-area-inset-bottom))}
-  .brand h1{font-size:19px}
+  .brand{--brand-fs:19px}
   .db-badge{display:none}
   .cabinet{padding:10px;border-radius:14px}
   .faceplate{padding:14px 14px 16px}
@@ -998,7 +998,7 @@ window.addEventListener('appinstalled', function () {
         <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=137" defer></script>
+<script src="./src/main.js?v=138" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;
