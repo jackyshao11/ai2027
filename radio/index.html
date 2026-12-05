@@ -415,6 +415,10 @@ body.is-playing .vu-hint{opacity:0}
 .sup-check{display:block;font:400 13px/1.9 var(--font-display);color:var(--text)}
 .sup-check input{accent-color:var(--amber);margin-right:6px}
 .sup-submit{display:block;width:100%;padding:14px;border:none;border-radius:10px;background:var(--amber);color:#1A1206;font:600 14px/1 var(--font-display);letter-spacing:.04em;cursor:pointer}
+.tip-amounts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+.tip-amounts a{text-decoration:none}
+.tip-amounts a span{display:block;text-align:center}
+.tip-amounts a small{display:block;text-align:center;font:400 10px/1.4 var(--font-mono);color:rgba(26,18,6,.6);margin-top:3px}
 .sup-submit:hover{background:#FFB05C}
 .sup-submit[disabled]{opacity:.55;cursor:default}
 .sponsor-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -929,6 +933,25 @@ window.addEventListener('appinstalled', function () {
         <button class="sup-submit" id="tipCopy" type="button" style="margin-top:10px;background:transparent;border:1px solid var(--line);color:var(--muted)">复制赞助链接 · Copy link</button>
         <p class="tip-note" id="tipCopied" style="margin-top:8px;color:var(--amber)" hidden>已复制，粘贴到浏览器打开就行</p>
       </div>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="tipWorld" role="dialog" aria-modal="true" aria-label="海外打赏" hidden>
+  <div class="overlay-panel">
+    <div class="overlay-head">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9z"/></svg>
+      <strong style="flex:1;font:500 15px/1.3 var(--font-display);letter-spacing:.02em">海外打赏 · PayPal</strong>
+      <button class="overlay-close" id="tipWorldClose" type="button">关闭</button>
+    </div>
+    <div class="guide">
+      <p class="guide-lead">选一个金额，<b>新标签页打开 PayPal</b>，这一页不动、收音机继续响。打赏是纯自愿，不换取任何功能。</p>
+      <div class="tip-amounts">
+        <a class="sup-submit" href="https://www.paypal.com/paypalme/jackyshao/3USD" target="_blank" rel="noopener noreferrer" data-amount="3"><span>$3</span><small>约 21 元</small></a>
+        <a class="sup-submit" href="https://www.paypal.com/paypalme/jackyshao/5USD" target="_blank" rel="noopener noreferrer" data-amount="5"><span>$5</span><small>约 36 元</small></a>
+        <a class="sup-submit" href="https://www.paypal.com/paypalme/jackyshao/10USD" target="_blank" rel="noopener noreferrer" data-amount="10"><span>$10</span><small>约 71 元</small></a>
+      </div>
+      <a class="sup-submit" href="https://www.paypal.com/paypalme/jackyshao" target="_blank" rel="noopener noreferrer" style="margin-top:10px;background:transparent;border:1px solid var(--line);color:var(--muted);text-align:center;text-decoration:none">自定义金额 · Other amount</a>
+      <p class="tip-note" style="margin-top:10px">PayPal 收人民币不太顺，所以按美元算；也可以走 Ko-fi。</p>
     </div>
   </div>
 </div>

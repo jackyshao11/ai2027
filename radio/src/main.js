@@ -2404,6 +2404,27 @@ function openDonateNewTab(e) {
   }
   openTipLeave();
 }
+/* 海外打赏：PayPal.Me 的裸链接没有金额，点开先选一个数额再跳转 */
+(function () {
+  var box = document.getElementById('tipWorld');
+  var btn = document.getElementById('ssWorld');
+  if (!box || !btn) return;
+  function close() { box.hidden = true; }
+  function open(e) {
+    if (e) { e.preventDefault(); e.stopImmediatePropagation(); }
+    lastDonateUrl = 'https://www.paypal.com/paypalme/jackyshao';
+    box.hidden = false;
+    var iw = document.getElementById('instWrap');
+    if (iw && !iw.hidden) { iw.dataset.hiddenByTip = '1'; iw.hidden = true; }
+  }
+  btn.addEventListener('click', open);
+  var cls = document.getElementById('tipWorldClose');
+  if (cls) cls.addEventListener('click', close);
+  box.addEventListener('click', function (e) { if (e.target === box) close(); });
+  [].slice.call(box.querySelectorAll('a[data-amount]')).forEach(function (a) {
+    a.addEventListener('click', function () { close(); });
+  });
+})();
     [].slice.call(document.querySelectorAll('.sponsor-row .ss-btn')).concat([document.getElementById('tipGoModal')]).forEach(function (el) {
       if (el) el.addEventListener('click', openDonateNewTab);
     });
