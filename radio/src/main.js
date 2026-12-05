@@ -1358,7 +1358,7 @@ function sharePayload() {
 
 /* 老安卓 / 微信内置 / 车机浏览器：execCommand 是唯一还能用的复制路子。
    必须先 focus + 选中，否则选了也复制不出来。 */
-function legacyCopy(t) {
+function copyViaExec(t) {
   var ta = document.createElement('textarea');
   ta.value = t;
   ta.setAttribute('readonly', '');
@@ -1379,7 +1379,7 @@ function legacyCopy(t) {
    没给权限、或不是用户手势），所以必须接住 reject 再走 execCommand。 */
 function copyShareText(t) {
   return new Promise(function (res, rej) {
-    var done = function () { legacyCopy(t) ? res() : rej(new Error('copy failed')); };
+    var done = function () { copyViaExec(t) ? res() : rej(new Error('copy failed')); };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       try {
         navigator.clipboard.writeText(t).then(res, done);
@@ -1435,12 +1435,21 @@ function shareNow() {
     });
   };
   if (navigator.share) {
-    navigator.share({ title: d.title, text: d.text, url: d.url }).catch(function (err) {
-      /* 用户自己取消就安静退出，别打扰 */
-      if (err && err.name === 'AbortError') return;
+    /* 有些 WebView 里 share 存在但一调就同步抛（不是返回 reject），必须包住 */
+    try {
+      var pr = navigator.share({ title: d.title, text: d.text, url: d.url });
+      if (pr && pr.catch) {
+        pr.catch(function (err) {
+          /* 用户自己取消就安静退出，别打扰 */
+          if (err && err.name === 'AbortError') return;
+          fallback();
+        });
+      }
+      return;
+    } catch (e) {
       fallback();
-    });
-    return;
+      return;
+    }
   }
   fallback();
 }
@@ -1822,7 +1831,7 @@ function buildMineTools() {
 }
 
 /* 「我的」最下面一行：手动查新版本。平时是后台静默换版，这个按钮给个确定的说法。 */
-var APP_VERSION = 'v175';
+var APP_VERSION = 'v176';
 var APP_BUILD = '20261205.43';
 
 function buildCheckRow() {
@@ -3304,13 +3313,8 @@ if (els.tipCopy) els.tipCopy.addEventListener('click', function () {
   }
 });
 function legacyCopy(text, done) {
-  var t = document.createElement('textarea');
-  t.value = text;
-  t.style.position = 'fixed'; t.style.top = '0'; t.style.left = '0'; t.style.opacity = '0';
-  document.body.appendChild(t);
-  t.focus(); t.select();
-  try { document.execCommand('copy'); done(); } catch (e) {}
-  document.body.removeChild(t);
+  /* 统一走 copyViaExec：以前不管复制成没成都喊「已复制」，骗了用户一手 */
+  if (copyViaExec(text)) done();
 }
 /* 打赏一律在新标签页打开：当前页不动、音频不停。
    以前是原地跳转，声音会被掐断；window.open 被拦（部分安卓 WebView、iOS 独立 PWA）
@@ -3741,7 +3745,7 @@ function claimPaid() {
 function copyText(t) {
   /* 先走 execCommand：手势里同步执行最稳，安卓/微信内置浏览器都认；
      不行再试异步 clipboard（部分浏览器只在安全上下文给权限）。 */
-  if (legacyCopy(t)) return true;
+  if (copyViaExec(t)) return true;
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t); return true; }
   } catch (e) {}
