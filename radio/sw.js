@@ -1,5 +1,6 @@
 /* 复古收音机 RX-1978 — Service Worker（外壳预缓存 + 静态资源 SWR） */
-var VERSION = 'rx1978-v143';
+var VERSION = 'rx1978-v144';
+    var CATALOG = './src/stations.js?v=90';
 var SHELL = [
   './',
   './index.html',
@@ -13,15 +14,25 @@ var SHELL = [
 
 self.addEventListener('install', function (e) {
   e.waitUntil(
-    caches.open(VERSION).then(function (c) { return c.addAll(SHELL); })
-      .then(function () { return self.skipWaiting(); })
-      .catch(function () { return self.skipWaiting(); })
+        caches.open(VERSION).then(function (c) { return c.addAll(SHELL); })
+          .then(function () { return self.skipWaiting(); })
+          .catch(function () { return self.skipWaiting(); })
+          .then(function () {
+            /* 电台清单顺手也备一份：第二次打开列表立刻就有，不用再等 52KB */
+            return caches.open(VERSION).then(function (c) {
+              return fetch(CATALOG).then(function (r) { if (r && r.ok) return c.put(CATALOG, r); }).catch(function () {});
+            });
+          })
   );
 });
 
-self.addEventListener('activate', function (e) {
-  e.waitUntil(
-    caches.keys().then(function (keys) {
+    self.addEventListener('activate', function (e) {
+      /* 导航预加载：PWA 点开时，浏览器在 SW 起来之前就先把 index.html 拉走，省掉一整段串行等待 */
+      if (self.registration.navigationPreload) {
+        try { self.registration.navigationPreload.enable(); } catch (err) {}
+      }
+      e.waitUntil(
+        caches.keys().then(function (keys) {
       return Promise.all(keys.map(function (k) {
         if (k !== VERSION) return caches.delete(k);
       }));
@@ -39,19 +50,30 @@ self.addEventListener('fetch', function (e) {
   var url;
   try { url = new URL(e.request.url); } catch (err) { return; }
 
-  /* 页面导航：网络优先，断网回退外壳 */
-  if (e.request.mode === 'navigate') {
-    e.respondWith(
-      fetch(e.request).then(function (resp) {
-        var copy = resp.clone();
-        caches.open(VERSION).then(function (c) { c.put('./index.html', copy); }).catch(function () {});
-        return resp;
-      }).catch(function () {
-        return caches.match('./index.html') || caches.match('./');
-      })
-    );
-    return;
-  }
+      /* 页面导航：本地外壳立刻出（0 网络等待），网络结果只用来在后台静默换新外壳 */
+      if (e.request.mode === 'navigate') {
+        e.respondWith(
+          caches.match('./index.html').then(function (hit) {
+            var net = (e.preloadResponse || fetch(e.request))
+              .then(function (resp) {
+                if (resp && resp.ok && resp.type !== 'opaque') {
+                  var copy = resp.clone();
+                  caches.open(VERSION).then(function (c) { c.put('./index.html', copy); }).catch(function () {});
+                }
+                return resp;
+              })
+              .catch(function () { return null; });
+            if (hit) {
+              e.waitUntil(net);
+              return hit;
+            }
+            return net.then(function (resp) {
+              return resp || caches.match('./') || new Response('离线', { status: 503 });
+            });
+          })
+        );
+        return;
+      }
 
       if (url.origin !== location.origin) return;
       if (url.pathname.indexOf('/sw.js') !== -1) return;

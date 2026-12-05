@@ -361,6 +361,13 @@ function attachHls(url, audio, viaProxy) {
        现在按分钟留缓冲，够限速扛过去。 */
           maxBufferLength: LIVE_BUFFER,
             maxMaxBufferLength: LIVE_BUFFER * 3,
+        /* 首声更快：不等 BW 测速就先抓第一个分片，带宽估计给个直播够用的初值，
+           ABR 立刻按低码率起点发声，再自己往上爬 */
+        startFragPrefetch: true,
+        testBandwidth: false,
+        abrEwmaDefaultEstimate: 1000000,
+        maxStarvationDelay: 4,
+        maxLoadingDelay: 4,
         maxBufferHole: 0.5,
         backBufferLength: 30,
         liveSyncDurationCount: 2,
