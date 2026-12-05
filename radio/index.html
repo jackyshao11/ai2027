@@ -78,7 +78,7 @@
 <meta property="og:image" content="./icons/icon-512-v159.png">
         <link rel="manifest" href="./manifest.webmanifest?v=160">
         <!-- 关键资源提前抢跑：外壳脚本高优先级，电台数据与首屏并行下载 -->
-        <link rel="preload" href="./src/main.js?v=177" as="script" fetchpriority="high">
+        <link rel="preload" href="./src/main.js?v=178" as="script" fetchpriority="high">
         <link rel="preload" href="./src/stations.js?v=90" as="script">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32-v159.png">
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/favicon-192-v159.png">
@@ -849,6 +849,16 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
     .lite .glass, .lite .dial-wrap{ -webkit-backdrop-filter:none!important; backdrop-filter:none!important; }
     .lite *{ box-shadow:none!important; }
 
+    /* ── 流畅模式（安卓默认开，可在「我的」里关）──────────────────
+       安卓上 22px 的 backdrop-filter 是逐帧重算的，机型再好也只是 SoC 强弱之别：
+       一边解音频一边糊整块屏幕，滑起来就是黏的。这里只去掉模糊这一项 GPU 开销，
+       底色本来就是半透明深色，观感差得不多，但滑动手感回来。 */
+    .smooth .app, .smooth .frame, .smooth .card, .smooth .sheet, .smooth .overlay,
+    .smooth .overlay-panel, .smooth .mini, .smooth .hdr, .smooth .bar,
+    .smooth .glass, .smooth .dial-wrap, .smooth *{
+      -webkit-backdrop-filter:none!important; backdrop-filter:none!important;
+    }
+
     /* ── 车机模式（UA 里带 Automotive/Headunit，或安卓报成平板）──
        车机 SoC 单核弱、还要和蓝牙 A2DP 编码抢时间，装饰再好看也不如不断音。
        模糊全关、动画全停、阴影全去，只留第一帧就够读的信息。 */
@@ -1200,7 +1210,7 @@ window.addEventListener('appinstalled', function () {
         <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=177" defer></script>
+<script src="./src/main.js?v=178" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;

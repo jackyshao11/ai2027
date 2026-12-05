@@ -941,7 +941,19 @@ var LOW_END = (function () {
     try { if (LOW_END) document.documentElement.classList.add('lite'); } catch (e) {}
     try { if (CAR_MODE) document.documentElement.classList.add('car'); } catch (e) {}
 
-    var LIVE_BUFFER = CAR_MODE ? 35 : (LOW_END ? 22 : 40);
+/* 流畅模式：安卓一律先关掉毛玻璃，界面手感优先于装饰。
+   「我的」里能手动关，关掉就记住，别再自动弹回来。 */
+var SMOOTH = (function () {
+  try {
+    var v = localStorage.getItem('rx_smooth');
+    if (v === '1') return true;
+    if (v === '0') return false;
+  } catch (e) {}
+  return /Android/i.test(navigator.userAgent || '');
+})();
+try { if (SMOOTH) document.documentElement.classList.add('smooth'); } catch (e) {}
+
+    var LIVE_BUFFER = CAR_MODE ? 35 : (SMOOTH ? 26 : (LOW_END ? 22 : 40));
     var BG_BUFFER = CAR_MODE ? 120 : (LOW_END ? 70 : 150);
 
 var lastProgressAt = Date.now();
@@ -1831,8 +1843,8 @@ function buildMineTools() {
 }
 
 /* 「我的」最下面一行：手动查新版本。平时是后台静默换版，这个按钮给个确定的说法。 */
-var APP_VERSION = 'v177';
-var APP_BUILD = '20261205.50';
+var APP_VERSION = 'v178';
+var APP_BUILD = '20261205.55';
 
 function buildCheckRow() {
   var b = document.createElement('button');
@@ -1850,6 +1862,37 @@ function buildCheckRow() {
   main.appendChild(nm); main.appendChild(tg);
   b.appendChild(idx); b.appendChild(main);
   b.addEventListener('click', function () { checkForUpdate(b); });
+  return b;
+}
+
+/* 「我的」：流畅模式开关。安卓默认开，关掉就记住。 */
+function buildSmoothRow() {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'row row-check';
+  b.id = 'smoothRow';
+  var idx = document.createElement('span');
+  idx.className = 'row-idx'; idx.textContent = '⚡';
+  var main = document.createElement('span');
+  main.className = 'row-main';
+  var nm = document.createElement('span');
+  nm.className = 'row-name'; nm.textContent = '流畅模式';
+  var tg = document.createElement('span');
+  tg.className = 'row-tags'; tg.id = 'smoothMeta';
+  var paint = function () {
+    tg.textContent = SMOOTH ? '已开启 · 无毛玻璃' : '已关闭 · 毛玻璃';
+  };
+  paint();
+  main.appendChild(nm); main.appendChild(tg);
+  b.appendChild(idx); b.appendChild(main);
+  b.addEventListener('click', function () {
+    SMOOTH = !SMOOTH;
+    try { localStorage.setItem('rx_smooth', SMOOTH ? '1' : '0'); } catch (e) {}
+    document.documentElement.classList.toggle('smooth', SMOOTH);
+    /* 缓冲和可视化频率是启动时算的，改档要重新载入才一致 */
+    paint();
+    setTimeout(function () { location.reload(); }, 220);
+  });
   return b;
 }
 
@@ -2352,6 +2395,7 @@ function renderChips() {
     els.stationList.appendChild(buildAddRow());
     if (state.group === '我的') els.stationList.appendChild(buildMineTools());
         if (state.hidden.length) els.stationList.appendChild(buildRestoreRow());
+        if (state.group === '我的') els.stationList.appendChild(buildSmoothRow());
         if (state.group === '我的') els.stationList.appendChild(buildCheckRow());
             if (state.group === '我的') els.stationList.appendChild(buildKeepAliveRow());
             if (state.group === '我的' && !isIOS) els.stationList.appendChild(buildShellRow());
@@ -2370,6 +2414,7 @@ function renderChips() {
           els.stationList.appendChild(buildAddRow());
           if (state.group === '我的') els.stationList.appendChild(buildMineTools());
               if (state.hidden.length) els.stationList.appendChild(buildRestoreRow());
+              if (state.group === '我的') els.stationList.appendChild(buildSmoothRow());
               if (state.group === '我的') els.stationList.appendChild(buildCheckRow());
               if (state.group === '我的') els.stationList.appendChild(buildKeepAliveRow());
               if (state.group === '我的' && !isIOS) els.stationList.appendChild(buildShellRow());
@@ -2691,7 +2736,7 @@ function vuFrame() {
     return;
   }
   /* 可视化纯装饰，车机上 15fps 足够，别和蓝牙编码抢 CPU */
-  var vuGap = CAR_MODE ? 66 : (LOW_END ? 84 : 0);
+  var vuGap = CAR_MODE ? 66 : (SMOOTH ? 66 : (LOW_END ? 84 : 0));
   if (vuGap && nowMs - vuLast < vuGap) { if (state.playing) requestAnimationFrame(vuFrame); else vuRunning = false; return; }
   vuLast = nowMs;
   if (document.hidden) { vuRunning = false; return; }
