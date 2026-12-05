@@ -1356,22 +1356,73 @@ function sharePayload() {
   };
 }
 
-function copyShareText(t) {
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    return navigator.clipboard.writeText(t);
-  }
-  return new Promise(function (res, rej) {
-    var ta = document.createElement('textarea');
-    ta.value = t;
-    ta.setAttribute('readonly', '');
-    ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
-    document.body.appendChild(ta);
+/* 老安卓 / 微信内置 / 车机浏览器：execCommand 是唯一还能用的复制路子。
+   必须先 focus + 选中，否则选了也复制不出来。 */
+function legacyCopy(t) {
+  var ta = document.createElement('textarea');
+  ta.value = t;
+  ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;';
+  document.body.appendChild(ta);
+  var ok = false;
+  try {
+    ta.focus();
     ta.select();
-    var ok = false;
-    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-    document.body.removeChild(ta);
-    if (ok) res(); else rej(new Error('copy failed'));
+    ta.setSelectionRange(0, t.length);
+    ok = document.execCommand('copy');
+  } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  return ok;
+}
+
+/* 有些安卓浏览器 clipboard.writeText 存在但 Promise 直接 reject（非安全上下文、
+   没给权限、或不是用户手势），所以必须接住 reject 再走 execCommand。 */
+function copyShareText(t) {
+  return new Promise(function (res, rej) {
+    var done = function () { legacyCopy(t) ? res() : rej(new Error('copy failed')); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        navigator.clipboard.writeText(t).then(res, done);
+      } catch (e) { done(); }
+    } else {
+      done();
+    }
   });
+}
+
+/* 复制彻底失败时的兜底：把文字摊在屏幕上选中，让用户长按复制。
+   比「复制没成功」这种死路强得多。 */
+function manualCopySheet(t) {
+  var old = document.getElementById('copySheet');
+  if (old) old.parentNode.removeChild(old);
+  var wrap = document.createElement('div');
+  wrap.id = 'copySheet';
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(8,7,5,.72);' +
+    'display:flex;align-items:center;justify-content:center;padding:20px;' +
+    '-webkit-backdrop-filter:none;backdrop-filter:none;';
+  var box = document.createElement('div');
+  box.style.cssText = 'width:100%;max-width:420px;background:#1b1712;border:1px solid #6b5636;' +
+    'border-radius:14px;padding:16px;color:#F6F3EC;font:14px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;';
+  var tip = document.createElement('div');
+  tip.textContent = '长按下面的文字 → 全选 → 复制';
+  tip.style.cssText = 'margin-bottom:10px;color:#c9a86a;font-size:13px;';
+  var ta = document.createElement('textarea');
+  ta.value = t;
+  ta.readOnly = true;
+  ta.style.cssText = 'width:100%;height:96px;box-sizing:border-box;background:#0f0d0a;' +
+    'color:#F6F3EC;border:1px solid #4a3d28;border-radius:8px;padding:10px;font:13px/1.5 monospace;' +
+    'resize:none;-webkit-user-select:text;user-select:text;';
+  var close = document.createElement('button');
+  close.type = 'button';
+  close.textContent = '关闭';
+  close.style.cssText = 'margin-top:12px;width:100%;height:42px;border-radius:10px;border:1px solid #8a6c3c;' +
+    'background:#2a2116;color:#F6F3EC;font-size:15px;';
+  close.onclick = function () { wrap.parentNode && wrap.parentNode.removeChild(wrap); };
+  box.appendChild(tip); box.appendChild(ta); box.appendChild(close);
+  wrap.appendChild(box);
+  wrap.addEventListener('click', function (e) { if (e.target === wrap) close.onclick(); });
+  document.body.appendChild(wrap);
+  try { ta.focus(); ta.select(); ta.setSelectionRange(0, t.length); } catch (e) {}
 }
 
 function shareNow() {
@@ -1380,7 +1431,7 @@ function shareNow() {
     copyShareText(d.text).then(function () {
       showToast('链接已复制，粘贴给朋友就行');
     }).catch(function () {
-      showToast('复制没成功，地址是 ' + d.url);
+      manualCopySheet(d.text);
     });
   };
   if (navigator.share) {
@@ -1771,7 +1822,7 @@ function buildMineTools() {
 }
 
 /* 「我的」最下面一行：手动查新版本。平时是后台静默换版，这个按钮给个确定的说法。 */
-var APP_VERSION = 'v174';
+var APP_VERSION = 'v175';
 var APP_BUILD = '20261205.43';
 
 function buildCheckRow() {
@@ -3688,15 +3739,13 @@ function claimPaid() {
 }
 
 function copyText(t) {
+  /* 先走 execCommand：手势里同步执行最稳，安卓/微信内置浏览器都认；
+     不行再试异步 clipboard（部分浏览器只在安全上下文给权限）。 */
+  if (legacyCopy(t)) return true;
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t); return true; }
   } catch (e) {}
-  try {
-    var ta = document.createElement('textarea');
-    ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select(); document.execCommand('copy');
-    document.body.removeChild(ta); return true;
-  } catch (e) { return false; }
+  return false;
 }
 
     (function initPaywall() {
