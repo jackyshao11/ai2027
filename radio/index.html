@@ -65,7 +65,7 @@
   --font-mono:'IBM Plex Mono','SF Mono',ui-monospace,'PingFang SC','Microsoft YaHei',monospace;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth;overflow-anchor:none}
+html{scroll-behavior:smooth;overflow-anchor:none;background:var(--bg);overscroll-behavior-y:contain}
 body{
   font:16px/1.65 var(--font-display);
   color:var(--text);
@@ -82,24 +82,25 @@ button{cursor:pointer;font-family:inherit;color:inherit;background:none;border:n
 svg{display:block}
 
 .app{max-width:880px;margin:0 auto;padding:0 16px calc(32px + env(safe-area-inset-bottom))}
+.app > .topbar{margin-top:8px}
 
 /* ── 顶栏 ─────────────────────────────── */
     .topbar{
       position:sticky;top:0;z-index:35;
       display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
-      margin:0 -16px;max-width:100vw;padding:calc(26px + env(safe-area-inset-top)) 16px 18px;
-      border-bottom:1px solid var(--line);
+      margin:0;padding:calc(18px + env(safe-area-inset-top)) 14px 14px;
+      border:1px solid var(--line);border-radius:14px;
       background:rgba(20,17,13,.62);
       -webkit-backdrop-filter:blur(14px) saturate(140%);
       backdrop-filter:blur(14px) saturate(140%);
       transition:padding .28s var(--ease),background .28s var(--ease),box-shadow .28s var(--ease),border-color .28s var(--ease);
     }
         .topbar.scrolled{
-          padding:calc(16px + env(safe-area-inset-top)) 14px 14px;
+          padding:calc(12px + env(safe-area-inset-top)) 13px 12px;
           background:rgba(13,10,8,.93);
           -webkit-backdrop-filter:blur(22px) saturate(160%);
           backdrop-filter:blur(22px) saturate(160%);
-      border-bottom-color:rgba(255,158,64,.3);
+      border-color:rgba(255,158,64,.3);
       box-shadow:0 14px 30px -22px #000;
       cursor:pointer;
     }
@@ -521,6 +522,7 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
 /* ── 移动端 ───────────────────────────── */
 @media (max-width:560px){
   .app{padding:0 12px calc(28px + env(safe-area-inset-bottom))}
+  .app > .topbar{margin-top:6px}
   .brand{--brand-fs:19px}
   .db-badge{display:none}
   .cabinet{padding:10px;border-radius:14px}
