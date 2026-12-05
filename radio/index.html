@@ -759,11 +759,11 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
     .row-del:hover,.row-del:active{color:#e2703a;border-color:#e2703a}
     /* ── 行内左滑：右侧滑出「收藏 / 删除」（iMessage 那种手感） ── */
     .row-wrap{position:relative;overflow:hidden;background:var(--bg);border-bottom:1px solid var(--line);
-      /* 每一行外面还有一层 .row-wrap（左滑出收藏/删除）。屏幕外的行整块跳过布局和绘制，
-         长列表就只剩看得见的十几行在算。安卓 WebView 85+ / Chrome 均支持。
-         注意：content-visibility 必须挂在这层包裹上，挂 .row 上是白挂。 */
-      content-visibility:auto;
-      contain-intrinsic-size:auto 70px;
+      /* 每行外面还有一层 .row-wrap（左滑露出收藏/删除）。这里只做 contain：
+         行内任何改动都不会触发整页重排。
+         试过 content-visibility:auto 跳过屏幕外行的绘制，滚动是快了一点，
+         但没渲染过的行只能按一个估计高度占位（实际 63.2px，估 70px），
+         168 行累计差出近 1000px，滚着滚着整页会往回缩一下——比卡更难受，所以不用。 */
       contain:layout style paint}
     .row-wrap .row{position:relative;z-index:1;background:transparent;border-bottom:0;
       touch-action:pan-y;-webkit-user-select:none;user-select:none}
