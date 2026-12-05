@@ -2975,7 +2975,7 @@ function copyText(t) {
 
     /* ── Service Worker（PWA）────────────── */
 /* ── 版本更新：发现新版只挂提示条，用户点「立即更新」才刷新 ── */
-var BUILD = '20261205.1'; /* 必须与 version.json 的 build 一致 */
+var BUILD = '20261205.2'; /* 必须与 version.json 的 build 一致 */
 var updReg = null, updPending = '', updNav = false;
 function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -2990,6 +2990,8 @@ function updBarShow(build, stuck) {
     ? '<span>新版本还在，点「强制刷新」清掉旧缓存</span><button data-upd="nuke">强制刷新</button><button data-upd="later">知道了</button>'
     : '<span>发现新版本 ' + safe + '</span><button data-upd="now">立即更新</button><button data-upd="later">稍后</button>';
   bar.classList.add('on');
+  var t = document.getElementById('toast');
+  if (t) t.hidden = true;
 }
 function updBarHide() { var b = document.getElementById('updBar'); if (b) b.classList.remove('on'); }
 
