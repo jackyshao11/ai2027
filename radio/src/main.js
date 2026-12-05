@@ -2013,7 +2013,7 @@ function buildMineTools() {
 }
 
 /* 「我的」最下面一行：手动查新版本。平时是后台静默换版，这个按钮给个确定的说法。 */
-var APP_VERSION = 'v183';
+var APP_VERSION = 'v184';
 var APP_BUILD = '20261205.183';
 
 function buildCheckRow() {
@@ -3154,7 +3154,7 @@ var isStandalone = (window.navigator.standalone === true) ||
 /* 华为鸿蒙（HarmonyOS NEXT / OpenHarmony）、部分国产浏览器的 UA 里根本没有 "Android"，
    只认 /Android/ 会把这些机器当成桌面机，apk 按钮就不出。宁可多认几个关键字。 */
 var isAndroid = /Android|OpenHarmony|HarmonyOS|HuaweiBrowser|HeyTapBrowser/i.test(navigator.userAgent);
-var APK_URL = 'https://radio.aigroup2027.com/app/RX1978-radio-v1.3.apk';
+    var APK_URL = 'https://radio.aigroup2027.com/app/RX1978-radio-v2.0.apk';
 
 /* 安卓 Chrome / Edge / 桌面 Chrome 会把安装事件交给我们，可真正一键安装 */
 var bip = window.__bip || null;
@@ -3197,9 +3197,55 @@ function syncInstallUI() {
     var fabBtn = document.getElementById('instFab');
     if (fabBtn) { fabBtn.setAttribute('aria-label', fabLabel); w.setAttribute('aria-label', fabLabel); }
   }
-  if (w && pillUp) w.dataset.pausedByResume = '1';
-  renderGuide();
-}
+      if (w && pillUp) w.dataset.pausedByResume = '1';
+      buildDlFab();
+      placeDlFab();
+      renderGuide();
+    }
+
+    /* 右下角「下载 App」浮球：只有安卓手机才出，App 壳内（UA 带 RX1978App）不出，
+       桌面/iOS 一律不出。点一下直接下 apk，小叉叉按住就永久不再出现。 */
+    var DL_FAB_OFF = 'rx1978.dlFabOff';
+    var dlFab = null;
+
+    function isNativeShell() {
+      return /RX1978App/i.test(navigator.userAgent);
+    }
+
+    function buildDlFab() {
+      if (!isAndroid || isNativeShell() || dlFab) return;
+      if (loadJSON(DL_FAB_OFF, false) === true) return;
+      try {
+        var d = document.createElement('div');
+        d.className = 'dl-fab';
+        d.id = 'dlFab';
+        d.innerHTML =
+          '<button type="button" class="dl-main" id="dlFabBtn" aria-label="下载安卓 App">' +
+            '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 21h16"/></svg>' +
+            '<span class="dl-txt">下载 App</span>' +
+          '</button>' +
+          '<button type="button" class="dl-x" id="dlFabX" aria-label="不再显示">×</button>';
+        document.body.appendChild(d);
+        dlFab = d;
+        document.getElementById('dlFabBtn').addEventListener('click', function (ev) {
+          ev.preventDefault();
+          downloadApk();
+        });
+        document.getElementById('dlFabX').addEventListener('click', function (ev) {
+          ev.preventDefault(); ev.stopPropagation();
+          saveJSON(DL_FAB_OFF, true);
+          try { d.parentNode.removeChild(d); } catch (err) {}
+          dlFab = null;
+        });
+      } catch (err) {}
+    }
+
+    /* 安装气泡在就用高一点的位置，气泡收起了就落回右下角 */
+    function placeDlFab() {
+      if (!dlFab) return;
+      var w = els.instWrap;
+      dlFab.classList.toggle('low', !(w && !w.hidden));
+    }
 
 /* 指引面板：按机型显示对应的保存步骤（中英双语 + 内联 SVG 插图） */
 var FIG = (function () {
@@ -3400,7 +3446,7 @@ function downloadApk() {
   try {
     var a = document.createElement('a');
     a.href = APK_URL;
-    a.download = 'RX1978-radio-v1.3.apk';
+        a.download = 'RX1978-radio-v2.0.apk';
     a.rel = 'noopener';
     a.target = '_blank';
     document.body.appendChild(a);

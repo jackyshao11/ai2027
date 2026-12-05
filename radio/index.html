@@ -8,7 +8,7 @@
    老版本 SW 是缓存优先，一旦卡在旧副本上，main.js 里的自救代码本身也是旧的，永远动不了——
    所以这道闸只能放在 HTML 里，HTML 走的是网络优先，最多 60 秒就能换新。 */
 (function () {
-  var BUILD = '20261205.183';
+      var BUILD = '20261205.184';
   var DONE = 'rx1978.boot:';
 
   function purge(cb) {
@@ -87,7 +87,7 @@
 <meta property="og:image" content="./icons/icon-512-v159.png">
         <link rel="manifest" href="./manifest.webmanifest?v=160">
         <!-- 关键资源提前抢跑：外壳脚本高优先级，电台数据与首屏并行下载 -->
-        <link rel="preload" href="./src/main.js?v=183" as="script" fetchpriority="high">
+        <link rel="preload" href="./src/main.js?v=184" as="script" fetchpriority="high">
         <link rel="preload" href="./src/stations.js?v=90" as="script">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32-v159.png">
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/favicon-192-v159.png">
@@ -722,7 +722,26 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
   color:#B8B2A6;font:600 13px/1 var(--font-mono);text-align:center;
   -webkit-tap-highlight-color:transparent}
 .inst-wrap:active{background:#636260}
-.inst-wrap:active::after{background:#636260}
+    .inst-wrap:active::after{background:#636260}
+    /* 右下角「下载安卓 App」浮球：只有安卓手机出现，App 壳内和桌面端都不出。
+       安装气泡在时自动叠到它上面，气泡收起了就落回原来的位置。 */
+    .dl-fab{position:fixed;z-index:63;right:12px;bottom:calc(62px + env(safe-area-inset-bottom));
+      display:flex;align-items:center;height:40px;border-radius:999px;
+      background:rgba(255,158,64,.13);border:1px solid rgba(255,158,64,.5);
+      box-shadow:0 10px 26px rgba(0,0,0,.24);
+      -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+      transform-origin:100% 100%;animation:instBubbleIn .4s cubic-bezier(.22,.9,.3,1.15) both;
+      transition:bottom .2s ease,transform .16s ease}
+    .dl-fab.low{bottom:calc(16px + env(safe-area-inset-bottom))}
+    .dl-fab .dl-main{display:flex;align-items:center;gap:7px;height:40px;padding:0 6px 0 14px;
+      border:0;background:none;color:#FFB765;
+      font:600 13px/1 var(--font-display);letter-spacing:.04em;
+      cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+    .dl-fab .dl-x{width:30px;height:40px;border:0;background:none;color:rgba(255,183,101,.7);
+      font:600 15px/1 var(--font-mono);cursor:pointer;-webkit-tap-highlight-color:transparent}
+    .dl-fab:active{transform:scale(.96)}
+    .dl-fab .dl-main:active,.dl-fab .dl-x:active{opacity:.7}
+    .dl-fab svg{flex:0 0 auto}
 @media (max-width:360px){.inst-fab{font-size:11.5px}.inst-fab svg{width:12px;height:12px}}
 .inst-fab-x{cursor:pointer;pointer-events:auto;
   /* 小叉叉只有 18×19，手指点不准，撑到 28 的可点范围（视觉大小不变） */
@@ -1089,11 +1108,11 @@ window.addEventListener('appinstalled', function () {
       </div>
       <div class="guide">
         <button class="guide-cta" id="guideInstallBtn" type="button" hidden>一键保存到主屏幕</button>
-        <a class="guide-apk" id="guideApk" href="app/RX1978-radio-v1.3.apk" download target="_blank" rel="noopener" hidden>下载安卓 App<small>熄屏不断，锁屏能切台</small></a>
+        <a class="guide-apk" id="guideApk" href="app/RX1978-radio-v2.0.apk" download target="_blank" rel="noopener" hidden>下载安卓 App<small>熄屏不断，锁屏能切台</small></a>
         <p class="guide-lead" id="guideLead">Safari 里三步就好</p>
         <ol class="guide-steps" id="guideSteps"></ol>
             <p class="guide-note" id="guideNote" hidden></p>
-            <p class="guide-apk-link" id="guideApkLink" hidden>安卓 App 直链下载 <a href="https://radio.aigroup2027.com/app/RX1978-radio-v1.3.apk" target="_blank" rel="noopener">RX1978-radio-v1.3.apk</a></p>
+            <p class="guide-apk-link" id="guideApkLink" hidden>安卓 App 直链下载 <a href="https://radio.aigroup2027.com/app/RX1978-radio-v2.0.apk" target="_blank" rel="noopener">RX1978-radio-v2.0.apk</a></p>
           </div>
           <div class="guide-foot">
             <button class="guide-done" id="guideDone" type="button">知道了<span class="btn-en">Got it</span></button>
@@ -1236,7 +1255,7 @@ window.addEventListener('appinstalled', function () {
         <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=183" defer></script>
+<script src="./src/main.js?v=184" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;
