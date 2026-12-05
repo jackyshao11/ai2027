@@ -18,7 +18,7 @@
 <meta property="og:image" content="./icons/icon-512.png">
         <link rel="manifest" href="./manifest.webmanifest">
         <!-- 关键资源提前抢跑：外壳脚本高优先级，电台数据与首屏并行下载 -->
-        <link rel="preload" href="./src/main.js?v=147" as="script" fetchpriority="high">
+        <link rel="preload" href="./src/main.js?v=148" as="script" fetchpriority="high">
         <link rel="preload" href="./src/stations.js?v=90" as="script">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png?v=3">
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/favicon-192.png?v=3">
@@ -414,7 +414,15 @@ body.is-playing .vu-hint{opacity:0}
 .sup-input{display:block;width:100%;margin-top:6px;padding:10px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);color:var(--text);font:400 13px/1.4 var(--font-display);-webkit-appearance:none;appearance:none}
     .sup-input:focus{outline:none;border-color:var(--amber-deep)}
     /* iOS 小于 16px 的输入框聚焦会自动放大整页，光标跑位；移动端统一 16px */
-    @media (max-width:560px){ .sup-input{font-size:16px} }
+        @media (max-width:560px){ .sup-input{font-size:16px} }
+    /* 台名联想：打两个字就把曲库里匹配的电台列出来 */
+    .sug-box{margin-top:6px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);overflow:hidden}
+    .sug-item{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:11px;border:0;border-top:1px solid var(--line);background:none;color:var(--text);font:500 13.5px/1.3 var(--font-display);text-align:left;-webkit-appearance:none;appearance:none;cursor:pointer}
+    .sug-item:first-child{border-top:0}
+    .sug-item:hover,.sug-item:focus-visible{background:#221D16;outline:none}
+    .sug-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .sug-meta{flex:0 0 auto;color:var(--muted);font:400 11.5px/1.2 var(--font-display);white-space:nowrap}
+    @media (max-width:560px){ .sug-item{font-size:15px} .sug-meta{font-size:12px} }
 .sup-field{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;min-width:0}
 .sup-field legend{padding:0 4px;font:400 12px/1.6 var(--font-display);color:var(--muted)}
 .sup-check{display:block;font:400 13px/1.9 var(--font-display);color:var(--text)}
@@ -1032,9 +1040,10 @@ window.addEventListener('appinstalled', function () {
     <div class="guide">
       <p class="add-where" id="addWhere">将加入 <b>我的</b></p>
           <p class="guide-lead" id="addLead">把你找到的音频流地址粘进来，<b>存在这台设备上，不上传、不经过服务器</b>。清缓存或换手机就没了，记得用下面的「导出」备份。</p>
-      <label class="sup-label" style="margin-top:14px">电台名称
-        <input class="sup-input" id="addName" type="text" placeholder="例如：东莞广播 · 音乐台（留空就用域名）" autocomplete="off" enterkeyhint="next">
-      </label>
+          <label class="sup-label" style="margin-top:14px">电台名称
+            <input class="sup-input" id="addName" type="text" placeholder="例如：东莞广播 · 音乐台（留空就用域名）" autocomplete="off" enterkeyhint="next">
+          </label>
+          <div class="sug-box" id="addSug" hidden></div>
       <label class="sup-label">音频流地址
         <input class="sup-input" id="addUrl" type="text" placeholder="https://… 支持 .m3u8 / .mp3 / .aac 直链" inputmode="url" enterkeyhint="done" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
       </label>
@@ -1065,7 +1074,7 @@ window.addEventListener('appinstalled', function () {
         <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=147" defer></script>
+<script src="./src/main.js?v=148" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;

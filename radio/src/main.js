@@ -1526,8 +1526,59 @@ function initCustomUI() {
     msgEl.textContent = t;
     msgEl.style.color = ok ? 'var(--amber)' : '#e2703a';
   }
-  var titleEl = document.getElementById('addTitle');
-  var leadEl = document.getElementById('addLead');
+      /* 台名联想：输入两个字以上，从曲库里找出匹配的电台，点一下把台名和地址一起填好，
+         免得自己去翻流地址。只做本地曲库，不联网，输入时没有等待感。 */
+      var sugEl = document.getElementById('addSug');
+      var sugTimer = null;
+      function hideSug() {
+        if (sugTimer) { clearTimeout(sugTimer); sugTimer = null; }
+        if (!sugEl) return;
+        sugEl.hidden = true;
+        sugEl.innerHTML = '';
+      }
+      function renderSug() {
+        sugTimer = null;
+        if (!sugEl) return;
+        var q = nameEl.value.trim();
+        if (q.length < 2 || typeof localSearch !== 'function') { hideSug(); return; }
+        var rows = localSearch(q).slice(0, 6);
+        if (!rows.length) { hideSug(); return; }
+        sugEl.innerHTML = '';
+        rows.forEach(function (s) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'sug-item';
+          var n = document.createElement('span');
+          n.className = 'sug-name';
+          n.textContent = s.name || '未命名电台';
+          var m = document.createElement('span');
+          m.className = 'sug-meta';
+          m.textContent = [s.country || '', (s.tags || []).slice(0, 1).join('')].filter(Boolean).join(' · ');
+          b.appendChild(n);
+          b.appendChild(m);
+          b.addEventListener('click', function (e) {
+            e.preventDefault();
+            nameEl.value = s.name || '';
+            if (s.url) urlEl.value = s.url;
+            hideSug();
+            msg('已填入「' + (s.name || '') + '」的名字和地址，点下面「' + (editingUrl ? '保存修改' : '保存并试听') + '」即可', true);
+          });
+          sugEl.appendChild(b);
+        });
+        sugEl.hidden = false;
+      }
+      /* 点联想条目时先别让台名框失焦，否则条目先被收起来点不到 */
+      if (sugEl) sugEl.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+      nameEl.addEventListener('input', function () {
+        if (sugTimer) clearTimeout(sugTimer);
+        var q = nameEl.value.trim();
+        if (q.length < 2) { hideSug(); return; }
+        sugTimer = setTimeout(renderSug, 140);
+      });
+      nameEl.addEventListener('blur', function () { setTimeout(hideSug, 220); });
+
+      var titleEl = document.getElementById('addTitle');
+      var leadEl = document.getElementById('addLead');
   var leadDefault = leadEl ? leadEl.innerHTML : '';
   var editingUrl = null;   /* null = 新增；否则是被编辑那条的原始地址 */
 
@@ -1569,8 +1620,9 @@ function initCustomUI() {
     state.addTarget = addTarget();
     if (whereEl) whereEl.innerHTML = '将加入 <b>' + state.addTarget.label + '</b>';
     setMode(false);
-    if (msgEl) msgEl.hidden = true;
-    nameEl.value = ''; urlEl.value = '';
+        if (msgEl) msgEl.hidden = true;
+        hideSug();
+        nameEl.value = ''; urlEl.value = '';
     modal.hidden = false;
     focusName();
   }
@@ -1588,7 +1640,7 @@ function initCustomUI() {
     focusName();
   }
 
-  function close() { modal.hidden = true; editingUrl = null; setMode(false); }
+      function close() { hideSug(); modal.hidden = true; editingUrl = null; setMode(false); }
   openAddModal = open;
   openEditModal = openEdit;
 
@@ -1596,7 +1648,7 @@ function initCustomUI() {
   modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
 
   urlEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') saveBtn.click(); });
-  nameEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') urlEl.focus(); });
+      nameEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { hideSug(); urlEl.focus(); } });
 
   saveBtn.addEventListener('click', function () {
     var editing = editingUrl;
