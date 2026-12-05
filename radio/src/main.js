@@ -2013,8 +2013,16 @@ function buildMineTools() {
 }
 
 /* 「我的」最下面一行：手动查新版本。平时是后台静默换版，这个按钮给个确定的说法。 */
-var APP_VERSION = 'v184';
-var APP_BUILD = '20261205.183';
+/* v188 起版本号不再手写：从 main.js?v= 这个参数的 URL 上读，改哪算哪，不会再出现「壳是新的、里面还是184」。 */
+var APP_VERSION = (function () {
+  try {
+    var s = document.currentScript || document.querySelector('script[src*="main.js"]');
+    var m = s && s.src && s.src.match(/[?&]v=(\d+)/);
+    if (m) return 'v' + m[1];
+  } catch (e) {}
+  return 'v188';
+})();
+var APP_BUILD = '20261205.188';
 
 function buildCheckRow() {
   var b = document.createElement('button');
