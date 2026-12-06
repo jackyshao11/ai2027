@@ -2022,7 +2022,7 @@ var APP_VERSION = (function () {
   } catch (e) {}
   return 'v188';
 })();
-var APP_BUILD = '20261205.188';
+var APP_BUILD = '20261206.191';
 
 function buildCheckRow() {
   var b = document.createElement('button');
@@ -2607,12 +2607,14 @@ function renderChips() {
       step();
     }
 
-/* ── 行内左滑：露出「收藏 / 删除」──────────
-   学 iMessage 消息的滑动手感：往左拖一行，右侧滑出两个键；
-   同一时间只开一行，点别处或点开着的这一行都先收回。
-   用 pointer 事件，手指和鼠标拖动都吃得下。 */
-var swipeOpen = null;
+/* ── 行内滑动：左滑「收藏 / 删除」，右滑「编辑」──────────
+   学 iMessage 消息的滑动手感：往左拖一行，右侧滑出两个键；往右拖一行，
+   左侧滑出一个「编辑」键（自家电台才有）。同一时间只开一行，点别处或
+   点开着的这一行都先收回。用 pointer 事件，手指和鼠标拖动都吃得下。 */
+var swipeOpen = null;       /* 左滑开着的那行 */
+var swipeRightOpen = null;  /* 右滑开着的那行 */
 var SWIPE_W = 152;   /* 两个键各 76px */
+var RIGHT_W = 76;    /* 右滑只露「编辑」一个键 */
 
 function closeSwipe(keep) {
   if (swipeOpen && swipeOpen !== keep) {
@@ -2621,11 +2623,18 @@ function closeSwipe(keep) {
     if (f) { f.style.transition = 'transform .24s cubic-bezier(.2,.8,.25,1)'; f.style.transform = ''; }
     swipeOpen = null;
   }
+  if (swipeRightOpen && swipeRightOpen !== keep) {
+    swipeRightOpen.classList.remove('open-r');
+    var g = swipeRightOpen.querySelector('.row');
+    if (g) { g.style.transition = 'transform .24s cubic-bezier(.2,.8,.25,1)'; g.style.transform = ''; }
+    swipeRightOpen = null;
+  }
 }
 
 var ACT_PATHS = {
   star: 'M12 3.9l2.7 5.5 6 .88-4.35 4.24 1.03 5.98L12 17.66l-5.38 2.84 1.03-5.98L3.3 10.28l6-.88z',
-  trash: 'M3.8 6.9h16.4M9.6 6.9V5.2h4.8v1.7M6.3 6.9l.98 12.2h9.44L17.7 6.9M10.2 10.4v5.7M13.8 10.4v5.7'
+  trash: 'M3.8 6.9h16.4M9.6 6.9V5.2h4.8v1.7M6.3 6.9l.98 12.2h9.44L17.7 6.9M10.2 10.4v5.7M13.8 10.4v5.7',
+  pen: 'M4.2 19.8h4l10.6-10.6a1.9 1.9 0 0 0 0-2.7l-1.3-1.3a1.9 1.9 0 0 0-2.7 0L4.2 15.8z'
 };
 function actIcon(kind) {
   var ns = 'http://www.w3.org/2000/svg';
@@ -2644,24 +2653,36 @@ function actIcon(kind) {
   return svg;
 }
 
-function bindSwipe(wrap, front) {
+function bindSwipe(wrap, front, hasRight) {
   var sx = 0, sy = 0, base = 0, curX = 0, active = false, horiz = false, pid = null;
+  var MINX = -SWIPE_W - 22, MAXX = hasRight ? RIGHT_W + 22 : 0;
   function setX(x, anim) {
     curX = x;
     front.style.transition = anim ? 'transform .24s cubic-bezier(.2,.8,.25,1)' : 'none';
     front.style.transform = x ? 'translateX(' + x + 'px)' : '';
-    /* 只有真滑开时才让底下的键露头：行有圆角/内缩，常显会从右边漏一条红边 */
+    /* 只有真滑开时才让底下的键露头：行有圆角/内缩，常显会从右边漏一条边 */
     wrap.classList.toggle('sliding', x < -0.5);
+    wrap.classList.toggle('sliding-r', x > 0.5);
   }
   function openRow() {
+    closeSwipe(wrap);
     setX(-SWIPE_W, true);
+    wrap.classList.remove('open-r');
     wrap.classList.add('open');
     swipeOpen = wrap;
+  }
+  function openRight() {
+    closeSwipe(wrap);
+    setX(RIGHT_W, true);
+    wrap.classList.remove('open');
+    wrap.classList.add('open-r');
+    swipeRightOpen = wrap;
   }
   wrap.addEventListener('pointerdown', function (e) {
     if (e.button) return;
     sx = e.clientX; sy = e.clientY; pid = e.pointerId;
-    base = wrap.classList.contains('open') ? -SWIPE_W : 0;
+    base = wrap.classList.contains('open') ? -SWIPE_W
+         : (wrap.classList.contains('open-r') ? RIGHT_W : 0);
     curX = base; active = true; horiz = false;
   });
   wrap.addEventListener('pointermove', function (e) {
@@ -2670,6 +2691,8 @@ function bindSwipe(wrap, front) {
     if (!horiz) {
       if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return;
       if (Math.abs(dy) > Math.abs(dx)) { active = false; return; }   /* 竖着滑＝滚列表 */
+      /* 往右拖但这一行没编辑键（不是自家电台）：当成普通滚动/点击，不拦截 */
+      if (dx > 0 && !hasRight) { active = false; return; }
       horiz = true;
       closeSwipe(wrap);
       /* 手指在触摸屏上本来就隐式捕获了指针；再调 setPointerCapture 会触发
@@ -2679,8 +2702,8 @@ function bindSwipe(wrap, front) {
       }
     }
     var x = base + dx;
-    if (x > 0) x = 0;
-    if (x < -SWIPE_W - 22) x = -SWIPE_W - 22;
+    if (x > MAXX) x = MAXX;
+    if (x < MINX) x = MINX;
     setX(x, false);
   });
   function finish() {
@@ -2690,10 +2713,12 @@ function bindSwipe(wrap, front) {
     wrap._swiped = true;
     setTimeout(function () { wrap._swiped = false; }, 420);
     if (curX < -SWIPE_W * 0.45) { openRow(); }
+    else if (hasRight && curX > RIGHT_W * 0.45) { openRight(); }
     else {
       setX(0, true);
-      wrap.classList.remove('open');
+      wrap.classList.remove('open'); wrap.classList.remove('open-r');
       if (swipeOpen === wrap) swipeOpen = null;
+      if (swipeRightOpen === wrap) swipeRightOpen = null;
     }
   }
   wrap.addEventListener('pointerup', finish);
@@ -2702,13 +2727,17 @@ function bindSwipe(wrap, front) {
     if (!active) return;
     active = false;
     if (horiz) {
-      setX(wrap.classList.contains('open') ? -SWIPE_W : 0, true);
+      setX(wrap.classList.contains('open') ? -SWIPE_W
+            : (wrap.classList.contains('open-r') ? RIGHT_W : 0), true);
     }
   });
-  /* 键盘也能开：行上按 ← */
+  /* 键盘也能开：行上按 ← 出收藏/删除，→ 出编辑 */
   front.addEventListener('keydown', function (ev) {
-    if (ev.key === 'ArrowLeft') { closeSwipe(wrap); openRow(); }
-    if (ev.key === 'ArrowRight' || ev.key === 'Escape') { closeSwipe(null); }
+    if (ev.key === 'ArrowLeft') { openRow(); }
+    if (ev.key === 'ArrowRight') {
+      if (hasRight) openRight(); else closeSwipe(null);
+    }
+    if (ev.key === 'Escape') { closeSwipe(null); }
   });
 }
 
@@ -2757,6 +2786,27 @@ function buildRow(s, i) {
   });
   acts.appendChild(favAct); acts.appendChild(delAct);
 
+  /* 右滑后露出来的「编辑」键：只有自己加的电台才有得改（名字/地址） */
+  var actsR = null;
+  if (s.custom) {
+    actsR = document.createElement('div');
+    actsR.className = 'row-acts row-acts-left';
+    var editAct = document.createElement('button');
+    editAct.type = 'button';
+    editAct.className = 'act act-edit';
+    editAct.appendChild(actIcon('pen'));
+    var el2 = document.createElement('span');
+    el2.textContent = '编辑';
+    editAct.appendChild(el2);
+    editAct.setAttribute('aria-label', '编辑 ' + s.name);
+    editAct.addEventListener('click', function (ev) {
+      ev.stopPropagation(); ev.preventDefault();
+      closeSwipe(null);
+      if (openEditModal) openEditModal(s);
+    });
+    actsR.appendChild(editAct);
+  }
+
   var b = document.createElement('button');
   b.type = 'button';
   b.className = 'row row-swipe' + (s.curated ? ' curated' : '');
@@ -2770,26 +2820,7 @@ function buildRow(s, i) {
   main.className = 'row-main';
   var name = document.createElement('span');
   name.className = 'row-name'; name.textContent = s.name;
-  if (s.custom) {
-    /* 自己加的台：点台名改名字/改地址（点行内其他地方还是播放） */
-    var pencil = document.createElement('span');
-    pencil.className = 'row-edit'; pencil.textContent = '✎';
-    pencil.setAttribute('aria-hidden', 'true');
-    name.appendChild(pencil);
-    name.setAttribute('role', 'button');
-    name.setAttribute('tabindex', '0');
-    name.setAttribute('aria-label', '编辑 ' + s.name);
-    name.addEventListener('click', function (ev) {
-      ev.stopPropagation(); ev.preventDefault();
-      if (openEditModal) openEditModal(s);
-    });
-    name.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter' || ev.key === ' ') {
-        ev.stopPropagation(); ev.preventDefault();
-        if (openEditModal) openEditModal(s);
-      }
-    });
-  }
+  /* 自己加的台：编辑入口已挪到右滑，点一行（含台名）照旧直接播 */
   var tags = document.createElement('span');
   tags.className = 'row-tags';
   var tb = [];
@@ -2808,13 +2839,14 @@ function buildRow(s, i) {
   b.appendChild(idx); b.appendChild(main); b.appendChild(side);
   b.addEventListener('click', function (ev) {
     if (wrap._swiped) { ev.preventDefault(); ev.stopPropagation(); return; }
-    if (wrap.classList.contains('open')) { closeSwipe(null); return; }
+    if (wrap.classList.contains('open') || wrap.classList.contains('open-r')) { closeSwipe(null); return; }
     play(s, true);
   });
 
+  if (actsR) wrap.appendChild(actsR);
   wrap.appendChild(acts);
   wrap.appendChild(b);
-  bindSwipe(wrap, b);
+  bindSwipe(wrap, b, !!actsR);
   return wrap;
 }
 

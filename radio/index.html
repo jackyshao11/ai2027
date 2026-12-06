@@ -8,7 +8,7 @@
    老版本 SW 是缓存优先，一旦卡在旧副本上，main.js 里的自救代码本身也是旧的，永远动不了——
    所以这道闸只能放在 HTML 里，HTML 走的是网络优先，最多 60 秒就能换新。 */
 (function () {
-      var BUILD = '20261205.190';
+      var BUILD = '20261206.191';
   var DONE = 'rx1978.boot:';
 
   function purge(cb) {
@@ -87,7 +87,7 @@
 <meta property="og:image" content="./icons/icon-512-v159.png">
         <link rel="manifest" href="./manifest.webmanifest?v=160">
         <!-- 关键资源提前抢跑：外壳脚本高优先级，电台数据与首屏并行下载 -->
-        <link rel="preload" href="./src/main.js?v=190" as="script" fetchpriority="high">
+        <link rel="preload" href="./src/main.js?v=191" as="script" fetchpriority="high">
         <link rel="preload" href="./src/stations.js?v=90" as="script">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32-v159.png">
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/favicon-192-v159.png">
@@ -804,6 +804,12 @@ a.sponsor-chip:hover{color:var(--ink);border-color:var(--muted)}
     .row-acts .act-del{background:var(--bad);color:#FFF7F1}
     .row-acts .act:active{filter:brightness(.9)}
     .row-wrap.open .row-idx{opacity:.4}
+    /* ── 行内右滑：左侧滑出「编辑」（只有自家电台有） ── */
+    .row-acts-left{right:auto;left:0}
+    .row-wrap.open-r .row-acts-left,.row-wrap.sliding-r .row-acts-left{visibility:visible;pointer-events:auto}
+    .row-acts-left .act{width:76px}
+    .row-acts .act-edit{background:var(--amber);color:#171310}
+    .row-wrap.open-r .row-idx{opacity:.4}
     .row.row-add{border-bottom:1px dashed var(--line)}
     .row.row-add .row-idx{color:var(--amber);font-size:13px}
     .row.row-add .row-name{color:var(--amber)}
@@ -1255,7 +1261,7 @@ window.addEventListener('appinstalled', function () {
         <audio id="player" preload="none"></audio>
     <noscript><div style="padding:16px;margin:16px 0;border:1px solid #2A251E;border-radius:8px;color:#A79F92">这台收音机需要开启 JavaScript 才能发声。请在浏览器设置里允许本站运行脚本（微信内打开请点右上角「在浏览器中打开」）。</div></noscript>
 <!-- 首屏只加载外壳脚本；电台数据由 main.js 在首帧后异步注入 -->
-<script src="./src/main.js?v=190" defer></script>
+<script src="./src/main.js?v=191" defer></script>
 <script>
 (function(){
   var bar = document.querySelector('.topbar'), on = false;
