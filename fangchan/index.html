@@ -266,6 +266,14 @@ $('loginBtn').onclick=function(){
   if(pw.length<6){ msg('lmsg','密码至少 6 位',1); return; }
   if(u.indexOf('@')>=0){ msg('lmsg','正在登录…'); btn.disabled=true; signIn(u,pw,''); return; }
   if(ph.length<7){ msg('lmsg','手机号填完整',1); return; }
+  /* 这台手机记过这个号对应的账号，就别再跑一趟云端（每趟都是绕半个地球） */
+  var cEm='', cPh='';
+  try{ cPh=localStorage.getItem('crm_last_phone')||''; cEm=localStorage.getItem('crm_last_email')||''; }catch(e){}
+  if(cEm && cPh===ph){
+    msg('lmsg','正在登录…'); btn.disabled=true;
+    signIn(cEm,pw,ph).catch(function(e){ btn.disabled=false; msg('lmsg',(e&&e.message)||'出错了',1); });
+    return;
+  }
   msg('lmsg','正在查这个手机号…'); btn.disabled=true;
   lookupPhone(ph).then(function(real){
     msg('lmsg','正在登录…');
