@@ -1,7 +1,7 @@
 import { json } from '../_lib/util.js';
 import { cfgFromEnv } from '../_lib/aliyun.js';
 
-export function onRequest(context) {
+export default function onRequest(context) {
   const cfg = cfgFromEnv(context.env || {});
   return json({
     ok: true,

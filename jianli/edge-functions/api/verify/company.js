@@ -2,7 +2,7 @@ import { json, readJson, clientIp, rateLimit } from '../../_lib/util.js';
 import { cfgFromEnv, verifyEnt2 } from '../../_lib/aliyun.js';
 import { usccOk, idCardOk } from '../../_lib/checksum.js';
 
-export async function onRequest(context) {
+export default async function onRequest(context) {
   const { request, env } = context;
   if (request.method === 'OPTIONS') return json({ ok: true });
   if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);

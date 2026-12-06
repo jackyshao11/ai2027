@@ -5,7 +5,7 @@ function unb64url(s) {
   return decodeURIComponent(escape(atob(s)));
 }
 
-export async function onRequest(context) {
+export default async function onRequest(context) {
   const { request, env } = context;
   if (request.method === 'OPTIONS') return json({ ok: true });
   if (request.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);
