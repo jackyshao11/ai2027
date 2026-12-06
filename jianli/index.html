@@ -945,6 +945,58 @@ body{
 .mtitle{font-size:16px;font-weight:600;letter-spacing:-.01em}
 #toast{border-radius:10px;font-weight:500}
 </style>
+<style>
+/* ===== 账号 · 实名认证 ===== */
+#authGate{position:absolute;inset:0;z-index:500;background:#fff;display:none;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:28px}
+#authGate.on{display:flex}
+.ag-top{padding:34px 24px 0}
+.ag-logo{width:42px;height:42px;border-radius:11px;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:19px;letter-spacing:-.02em}
+.ag-h1{font-size:22px;font-weight:600;color:#101828;letter-spacing:-.02em;margin:18px 0 6px;line-height:1.3}
+.ag-sub{font-size:12.5px;color:#7A8494;line-height:1.7}
+.ag-form{padding:22px 24px 0}
+.ag-f{margin-bottom:14px}
+.ag-lbl{display:block;font-size:12px;font-weight:500;color:#7A8494;margin-bottom:7px}
+.ag-inp{width:100%;height:46px;border:1px solid #E4E8F0;border-radius:10px;padding:0 13px;font-size:15px;font-family:inherit;color:#101828;background:#fff;outline:none;box-sizing:border-box}
+.ag-inp::placeholder{color:#B4BCC9;font-size:14px}
+.ag-inp:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(24,87,214,.1)}
+.ag-row{display:flex;gap:9px}
+.ag-code{flex:1;min-width:0}
+.ag-get{height:46px;padding:0 13px;border-radius:10px;border:1px solid #D8E0EE;background:#F5F8FD;color:var(--brand);font-size:12.5px;font-weight:600;font-family:inherit;white-space:nowrap;flex:0 0 auto}
+.ag-get[disabled]{color:#A8B0BF;border-color:#E7EAF1;background:#FAFBFD}
+.ag-agree{display:flex;gap:8px;align-items:flex-start;font-size:11.5px;color:#7A8494;line-height:1.65;margin-top:2px;cursor:pointer}
+.ag-agree b{color:var(--brand);font-weight:500}
+.ag-box{width:16px;height:16px;border-radius:4px;border:1.5px solid #CBD3E0;flex:0 0 auto;margin-top:1px;position:relative;box-sizing:border-box}
+.ag-box.on{background:var(--brand);border-color:var(--brand)}
+.ag-box.on::after{content:'';position:absolute;left:4.5px;top:1.5px;width:5px;height:9px;border:2px solid #fff;border-top:0;border-left:0;transform:rotate(42deg)}
+.ag-err{color:#D0342B;font-size:12px;margin-top:10px;display:none;line-height:1.5}
+.ag-err.on{display:block}
+.ag-cta{padding:22px 24px 0}
+.ag-note{padding:16px 24px 0;font-size:11.5px;color:#98A1B0;line-height:1.75}
+.ag-role{display:flex;flex-direction:column;gap:10px;padding:20px 24px 0}
+.ag-card{display:flex;gap:12px;align-items:flex-start;border:1px solid #E4E8F0;border-radius:12px;background:#fff;padding:15px;text-align:left;font-family:inherit;cursor:pointer}
+.ag-card:active{background:#F7F9FD}
+.ag-ci{width:38px;height:38px;border-radius:10px;background:#EEF3FE;color:var(--brand);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.ag-ci svg{width:19px;height:19px}
+.ag-ct{font-size:14.5px;font-weight:600;color:#101828;margin-bottom:3px}
+.ag-cd{font-size:12px;color:#7A8494;line-height:1.55}
+.ag-badge{display:inline-flex;align-items:center;font-size:10.5px;font-weight:600;padding:1.5px 6px;border-radius:20px;margin-left:6px;vertical-align:2px;letter-spacing:0}
+.ag-badge.ok{background:#E7F5EE;color:#12805A}
+.ag-badge.no{background:#FDF1E6;color:#B26B14}
+.ag-upload{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;height:86px;border:1px dashed #CBD3E0;border-radius:10px;background:#FAFBFD;font-size:12px;color:#8A93A3;cursor:pointer;line-height:1.4;padding:0 12px;text-align:center}
+.ag-up-i{font-size:19px;color:#A9B3C4;line-height:1}
+.vfybar{display:flex;align-items:center;gap:10px;margin:0 12px 10px;padding:11px 13px;border-radius:10px;border:1px solid #F3DFC4;background:#FFFBF3;text-align:left;font-family:inherit;width:calc(100% - 24px);box-sizing:border-box}
+.vfybar-i{width:26px;height:26px;border-radius:7px;background:#FDEFD8;color:#B26B14;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.vfybar-i svg{width:14px;height:14px}
+.vfybar-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.vfybar-t b{font-size:12.5px;font-weight:600;color:#8A5A14}
+.vfybar-t span{font-size:11.5px;color:#A08A6A}
+.vfybar-go{font-size:12px;font-weight:600;color:#B26B14;display:flex;align-items:center;gap:2px;flex:0 0 auto}
+.vfybar-go svg{width:12px;height:12px}
+.acctrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #F0F2F7}
+.acctrow:last-child{border-bottom:0}
+.acct-t{font-size:13.5px;font-weight:600;color:#101828;display:flex;align-items:center;flex-wrap:wrap;gap:2px}
+.acct-d{font-size:11.5px;color:#8A93A3;margin-top:3px;line-height:1.5}
+</style>
 </head>
 <body>
 <div id="phone">
@@ -958,7 +1010,7 @@ body{
   <div id="errbar"></div>
 </div>
 
-<script src="./app.v151.js"></script>
+<script src="./app.v152.js"></script>
 
 
 <!-- Olly Storage Sync -->
