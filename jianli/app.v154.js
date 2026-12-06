@@ -215,19 +215,22 @@ var CB=(function(){
   }
   function render(q){
     q=(q||'').trim().toLowerCase();
-    var arr=items;
+    var arr=items, miss=false;
     if(q){
       arr=items.filter(function(i){
         return i.v.toLowerCase().indexOf(q)>=0 || (i.sub||'').toLowerCase().indexOf(q)>=0;
       });
+      if(!arr.length){ miss=true; arr=items; }
     }
     var shown=arr.slice(0,80);
     var box=panel.querySelector('.cblist');
-    if(!shown.length){ box.innerHTML='<div class="cbempty">没找到，直接输入即可</div>'; return; }
-    var h='', last='';
+    var grouped=(!q||miss);
+    var h='';
+    if(miss) h+='<div class="cbempty">没找到「'+esc(q)+'」，可以直接输入；也可以从下面选</div>';
+    var last='';
     shown.forEach(function(i){
-      if(!q && i.sub && i.sub!==last){ h+='<div class="cbgroup">'+esc(i.sub)+'</div>'; last=i.sub; }
-      h+='<div class="cbopt" data-cbv="'+esc(i.v)+'"><span>'+esc(i.v)+'</span>'+(q&&i.sub?'<em>'+esc(i.sub)+'</em>':'')+'</div>';
+      if(grouped && i.sub && i.sub!==last){ h+='<div class="cbgroup">'+esc(i.sub)+'</div>'; last=i.sub; }
+      h+='<div class="cbopt" data-cbv="'+esc(i.v)+'"><span>'+esc(i.v)+'</span>'+((q&&!grouped&&i.sub)?'<em>'+esc(i.sub)+'</em>':'')+'</div>';
     });
     if(arr.length>shown.length){
       h+='<div class="cbempty">还有 '+(arr.length-shown.length)+' 条，继续输入缩小范围</div>';
