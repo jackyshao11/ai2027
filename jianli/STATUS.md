@@ -1,0 +1,32 @@
+# 现状存档（2026-12-06）
+
+## 一句话
+招聘站 jianlikuaibao.com 的注册登录 + 实名认证已经跑通并上线，核验后端也通了，但目前是 **mock 模式**，没有接入任何真实核验、没有花过一分钱。是否开公司做这个还没决定，所以先停在这里。
+
+## 线上是什么
+- 版本：app.v153.js，index.html 只引这一个
+- 访问：https://jianlikuaibao.com，进去先要手机号 + 验证码登录
+- 验证码：固定 8888（mock），不发真实短信
+- 实名：求职者姓名 + 18 位身份证（国标校验位、生日、年龄）；企业全称 + 18 位统一社会信用代码（GB 32100 校验位）+ 经办人姓名和身份证号
+- 拦截：未实名不能投递、不能发职位、不能看候选人简历；首页顶部黄条提醒
+- 页面徽章：后端在线时显示“权威核验”，离线自动退回“本地校验”
+
+## 后端（EdgeOne Makers 项目 makers-qlealttjsl4d）
+- 目录：jianli/edge-functions/，default export，路由 /api/*
+- 已在线：/api/health、/api/sms/send、/api/sms/verify、/api/verify/id、/api/verify/company
+- health 返回 realNameApi: mock、sms: mock
+- 部署约定：项目根目录 = jianli，输出目录 = ./（否则 edge-functions 不会被识别，踩过一次）
+
+## 要切真核验只差四个环境变量
+ALIYUN_AK_ID / ALIYUN_AK_SECRET / ALIYUN_SMS_SIGN / ALIYUN_SMS_TEMPLATE
+（AliyunYundunCloudAuthFullAccess + AliyunDysmsFullAccess，建议 RAM 子账号）
+
+## 费用（决定要不要开公司时就卡在这）
+- 身份二要素 0.2 元/次，企业二要素 0.2 元/次（查无此人不计费）
+- 短信约 0.045 元/条
+- 1000 次实名 ≈ 200 元 + 短信
+
+## 没做的
+- 没接真实短信通道，没报备签名和模板
+- 没接工商/公安真核验，没买云资源
+- 没有真实用户数据，全是本地 localStorage 演示数据
