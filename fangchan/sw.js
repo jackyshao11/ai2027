@@ -1,9 +1,11 @@
 /* 客户本 · 房产经纪 — Service Worker
-   原则：页面导航 / sw.js / version.json 一律走网络，绝不给缓存
+   原则：页面导航 / sw.js / version.json 一律走网络
+        但网络 1.2 秒还没回，就先用上次缓存的页面把界面开出来（避免国内网络下卡在启动图）
         其它同源静态资源缓存优先后台更新
         收到 SKIP_WAITING 才接管，不做无声抢占 */
-    var SHELL_VER = 'fcr-shell-3';
-var SHELL = ['./manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png'];
+var SHELL_VER = 'fcr-shell-4';
+var SHELL = ['./manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png', './vendor/supabase.min.js?v=2'];
+var NAV_TIMEOUT = 1200;
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(SHELL_VER).then(function (c) { return c.addAll(SHELL); }).catch(function () {}));
@@ -24,20 +26,52 @@ function isNoStore(url) {
   return /(^|\/)(sw\.js|version\.json)$/.test(url.pathname);
 }
 
+function cacheNav(req, res) {
+  try {
+    var cp = res.clone();
+    caches.open(SHELL_VER).then(function (c) { c.put('./app.html', cp); });
+  } catch (err) {}
+}
+
+/* 导航：网络优先，超过 NAV_TIMEOUT 就先把缓存页面交给界面，网络回来再更新缓存 */
+function navStrategy(req) {
+  return new Promise(function (resolve) {
+    var done = false, timer = null;
+    function finish(res) {
+      if (done) return;
+      done = true;
+      if (timer) clearTimeout(timer);
+      resolve(res);
+    }
+    function fromCache() {
+      caches.match(req).then(function (c) { return c || caches.match('./app.html'); }).then(function (c) {
+        if (c && !done) finish(c);
+      }).catch(function () {});
+    }
+    timer = setTimeout(fromCache, NAV_TIMEOUT);
+    fetch(req, { cache: 'no-store' }).then(function (r) {
+      cacheNav(req, r);
+      finish(r);
+    }).catch(function () {
+      caches.match(req).then(function (c) { return c || caches.match('./app.html'); }).then(function (c) {
+        if (c) finish(c);
+        else finish(new Response('离线，稍后重试', { status: 503, headers: { 'Content-Type': 'text/plain;charset=utf-8' } }));
+      }).catch(function () {
+        finish(new Response('离线，稍后重试', { status: 503, headers: { 'Content-Type': 'text/plain;charset=utf-8' } }));
+      });
+    });
+  });
+}
+
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
   var url;
   try { url = new URL(e.request.url); } catch (err) { return; }
   if (url.origin !== location.origin) return;
 
-  // 页面导航：网络优先，成功就顺手存一份给离线用
   if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request, { cache: 'no-store' }).then(function (r) {
-      var cp = r.clone();
-          caches.open(SHELL_VER).then(function (c) { c.put('./app.html', cp); });
-          return r;
-        }).catch(function () { return caches.match(e.request).then(function (r) { return r || caches.match('./app.html'); }); }));
-        return;
+    e.respondWith(navStrategy(e.request));
+    return;
   }
 
   // SW 本体和版本文件：不缓存
