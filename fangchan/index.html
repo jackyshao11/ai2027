@@ -173,6 +173,8 @@ h1{font-size:26px;letter-spacing:.5px;margin:0 0 6px;font-weight:700}
 var SB_URL='https://hdyhhluifjdlhnbuihcg.supabase.co';
 var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhkeWhobHVpZmpkbGhuYnVpaGNnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMzQ4MzcsImV4cCI6MjExMTgxMDgzN30.We7gVgzJ7nnfUJwGAubVf8A1Qa8tlW9RgLDJdSJW-YA';
 var sb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SB_URL,SB_KEY):null;
+/* 提前把到 Supabase 的 TLS 连接热起来：手机网络下握手就要一秒多，别等到点「登录」才开始 */
+try{ fetch(SB_URL+'/auth/v1/health',{cache:'no-store'}).then(function(r){r&&r.text&&r.text().catch(function(){});}).catch(function(){}); }catch(e){}
 var SITE='https://fangchan.aigroup2027.com';
 var mode='login';
 

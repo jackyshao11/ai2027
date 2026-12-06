@@ -799,8 +799,10 @@ function runPush(){
 }
 function pullDoc(){
   if(!sb||!SESSION) return Promise.resolve(null);
-  return sb.from('crm_docs').select('data,updated_at').eq('owner_id',SESSION.user.id).maybeSingle()
-    .then(function(r){ return (r.data&&r.data.data)?r.data.data:null; });
+      var q=sb.from('crm_docs').select('data,updated_at').eq('owner_id',SESSION.user.id).maybeSingle()
+        .then(function(r){ return (r.data&&r.data.data)?r.data.data:null; });
+      /* 云端在美国，移动网络下可能长时间不回：12 秒还没到就当失败，别把界面锁死 */
+      return Promise.race([q, new Promise(function(res,rej){ setTimeout(function(){ rej(new Error('pull_timeout')); },12000); })]);
 }
 /* ---------- 主动拉取：30 秒轮询 + 回前台立刻拉 + realtime 订阅（只当「该拉了」的信号） ---------- */
 var PULL_BUSY=false, POLL_T=null, RT_CH=null, RT_UID='', RT_BACKOFF=0;
@@ -931,25 +933,44 @@ function afterLogin(){
     try{ localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){}
   }
   ST.ownerUid=uid;
+  /* 先拿本机数据把界面开出来：云端在美国，不能让它挡首屏 */
+  if(tab==='me'){ tab='clients'; renderTabs(); }
+  if(tab==='clients'||tab==='follow') renderList();
+  var pulled=false, booted=false;
+  function bootOnce(){
+    if(booted) return; booted=true;
+    /* 启动期的写入请求全部挪到首屏之后，别跟渲染抢网络 */
+    setTimeout(function(){
+      openDay(); logEvent('app_open'); evFlush(); snapshotDaily();
+      if(!loginLogged){ loginLogged=true; logEvent('login'); }
+    },1800);
+    startPolling(); rtStart();
+  }
+  var slowT=setTimeout(function(){
+    if(pulled) return;
+    SYNC_STATE='ok'; if(tab==='clients'||tab==='follow'||tab==='me') renderList();
+    loginBusy=false; bootOnce();
+  },4500);
   pullDoc().then(function(remote){
-    var rc=(remote&&remote.clients)?remote.clients.length:0;
+    clearTimeout(slowT); if(pulled) return; pulled=true;
     ST.clients=mergeClients(remote,ST).map(norm);
     mergeSettings(remote);
     mergeAudit(remote);
     try{ ST.settings=wrapSettings(); localStorage.setItem(KEY,JSON.stringify(ST)); }catch(e){}
-            if(movedN>0) toast('这台手机原来存着另一个账号的 '+movedN+' 位客户，已单独存档；现在看到的是你账号里的数据');
-            offerArchiveMerge();
-        SYNC_STATE='ok'; SYNC_AT=Date.now();
-        openDay(); logEvent('app_open'); evFlush(); snapshotDaily();
-        if(!loginLogged){ loginLogged=true; logEvent('login'); }
-        startPolling(); rtStart();
-        pushDoc();
-        /* 登录/注册完成后不该停在「我的」：直接回到客户列表 */
-        if(tab==='me'){ tab='clients'; renderTabs(); }
-        if(tab==='clients'||tab==='follow') renderList();
+    if(movedN>0) toast('这台手机原来存着另一个账号的 '+movedN+' 位客户，已单独存档；现在看到的是你账号里的数据');
+    offerArchiveMerge();
+    SYNC_STATE='ok'; SYNC_AT=Date.now();
+    if(tab==='clients'||tab==='follow'||tab==='me') renderList();
     cloudMsg('云端已连上，本机 '+live().length+' 位客户已同步',0);
-    loginBusy=false;
-  }).catch(function(){ loginBusy=false; SYNC_STATE='err'; if(tab==='me') renderList(); cloudMsg('连上账号了，但读取云端数据失败，点「立即同步」重试',1); });
+    loginBusy=false; bootOnce();
+    pushDoc();
+  }).catch(function(){
+    clearTimeout(slowT); if(pulled) return; pulled=true;
+    loginBusy=false; SYNC_STATE='err';
+    if(tab==='clients'||tab==='follow'||tab==='me') renderList();
+    cloudMsg('连上账号了，但读取云端数据失败，点「立即同步」重试',1);
+    bootOnce();
+  });
 }
 /* 遮罩/提示只写不删会让人觉得整页卡死，登录成功时一律清掉 */
 function clearMasks(){
@@ -1099,6 +1120,8 @@ function clearMasks(){
     }
     function cloudInit(){
       if(!sb) return;
+      /* 连接预热：后面 getSession 刷新 / 拉数据都要用它，先把握手做完 */
+      try{ fetch(SB_URL+'/auth/v1/health',{cache:'no-store'}).then(function(r){r&&r.text&&r.text().catch(function(){});}).catch(function(){}); }catch(e){}
   sb.auth.getSession().then(function(res){
     setTimeout(function(){
       var s=res&&res.data?res.data.session:null;
