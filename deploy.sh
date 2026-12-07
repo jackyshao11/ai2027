@@ -11,6 +11,9 @@ do_jianli() {
     --exclude 'data/*.json' "$BASE/jianli/" "$SRV:/var/www/jianli/"
   rsync -az --delete "$BASE/jianli/edge-functions/" "$SRV:/var/www/jianli-edge/edge-functions/"
   ssh $SRV 'chown -R nginx:nginx /var/www/jianli; systemctl restart jianli-api; systemctl reload nginx'
+  echo ">> 发布 core API (express+postgres, /api/v1)"
+  rsync -az --delete --exclude node_modules --exclude '.env' "$BASE/jianli-api/" "$SRV:/opt/jianli-api/"
+  ssh $SRV 'cd /opt/jianli-api && export $(grep -v "^#" .env | xargs) && psql "$DATABASE_URL" -f schema.sql >/dev/null && systemctl restart jianli-core && systemctl is-active jianli-core'
 }
 
 do_fangchan() {
