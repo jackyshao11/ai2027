@@ -1,0 +1,22 @@
+{
+  "id": "videohire-jianli",
+  "name": "视频招聘站 VideoHire",
+  "short_name": "视频招聘站",
+  "description": "上传一段60秒视频自我介绍，让HR直接看到你",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "portrait",
+  "background_color": "#F5F6F8",
+  "theme_color": "#1857D6",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "categories": ["business", "productivity"],
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

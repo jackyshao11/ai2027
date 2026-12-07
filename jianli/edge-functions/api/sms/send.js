@@ -22,7 +22,7 @@ export default async function onRequest(context) {
   const cfg = cfgFromEnv(env || {});
   const secret = env.AUTH_SECRET || 'dev-secret-change-me';
   const real = cfg.ready && cfg.signName && cfg.templateCode;
-  const code = real ? String(Math.floor(100000 + Math.random() * 900000)) : '8888';
+  const code = real ? String(Math.floor(100000 + Math.random() * 900000)) : '888888';
 
   if (real) {
     const r = await sendSms(phone, code, cfg);
@@ -31,5 +31,5 @@ export default async function onRequest(context) {
 
   const payload = JSON.stringify({ phone, code, exp: Date.now() + 10 * 60 * 1000 });
   const sig = await hmacHex(secret, payload);
-  return json({ ok: true, token: b64url(payload) + '.' + sig, mock: !real, ttl: 600, ...(real ? {} : { devCode: '8888' }) });
+  return json({ ok: true, token: b64url(payload) + '.' + sig, mock: !real, ttl: 600, ...(real ? {} : { devCode: '888888' }) });
 }

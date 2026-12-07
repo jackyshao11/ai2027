@@ -1,0 +1,15 @@
+{
+  "site": "global",
+  "token": "85902533b18d5fe2dfdaa37d82342442",
+  "tokenExpired": "1796542252",
+  "projectName": "ai2027-dci5huwj",
+  "targetPath": "85902533b18d5fe2dfdaa37d82342442/ai2027-dci5huwj/1796538652678",
+  "bucket": "eop-trans-sg-prod-1256816668",
+  "region": "ap-singapore",
+  "cosExpiredTime": 1796540452,
+  "cosExpiration": "2026-12-06T07:00:52Z",
+  "createdAt": "2026-12-06T06:30:52.836Z",
+  "projectId": "makers-cs3lbeaxhqtd",
+  "deploymentId": "dps5jhpf7nuu",
+  "siteUrl": "https://ai2027-dci5huwj.edgeone.dev?eo_token=712e334195289a2dd9a721e41d052125&eo_time=1796538687"
+}

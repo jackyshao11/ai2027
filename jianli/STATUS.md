@@ -30,3 +30,11 @@ ALIYUN_AK_ID / ALIYUN_AK_SECRET / ALIYUN_SMS_SIGN / ALIYUN_SMS_TEMPLATE
 - 没接真实短信通道，没报备签名和模板
 - 没接工商/公安真核验，没买云资源
 - 没有真实用户数据，全是本地 localStorage 演示数据
+
+## 2026-12-07 v165 白屏修复（已在线上）
+- 根因：首屏 boot() 里 await Promise.all([loadVideoURLs(), apiHealth()])，IndexedDB 或 /api 卡住时整页不渲染 → 白屏无提示
+- boot() 加 withTimeout(2500ms) 强制放行，seedIfNeeded/loadState/各 render 全部 try/catch，boot() 再兜一次 catch 后强制 render+switchTab
+- window.onerror / unhandledrejection 现在把真实错误文本写进 #errbar（最多 160 字），不再静默
+- sw.js VERSION videohire-v167，激活时清旧 cache；HTML_TIMEOUT 900ms → 3000ms，netP 回来后仍然后台补写缓存
+- index.html 引用 app.v165.js，SHELL 同步
+- 线上验证：/ 200、/index.html 200、/api/health 200、app.v165.js 200，真实浏览器打开已正常渲染登录页（不再黑屏）

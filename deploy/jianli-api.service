@@ -1,0 +1,15 @@
+[Unit]
+Description=jianlikuaibao API (edge-functions adapter)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/var/www/jianli-edge
+EnvironmentFile=/var/www/jianli-edge/.env
+ExecStart=/usr/bin/node /var/www/jianli-edge/server.js
+Restart=always
+RestartSec=2
+User=www-data
+
+[Install]
+WantedBy=multi-user.target
