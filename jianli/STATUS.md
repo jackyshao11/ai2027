@@ -38,3 +38,16 @@ ALIYUN_AK_ID / ALIYUN_AK_SECRET / ALIYUN_SMS_SIGN / ALIYUN_SMS_TEMPLATE
 - sw.js VERSION videohire-v167，激活时清旧 cache；HTML_TIMEOUT 900ms → 3000ms，netP 回来后仍然后台补写缓存
 - index.html 引用 app.v165.js，SHELL 同步
 - 线上验证：/ 200、/index.html 200、/api/health 200、app.v165.js 200，真实浏览器打开已正常渲染登录页（不再黑屏）
+
+## 2026-12-07 08:2x v165 部署 + 无头浏览器验证（本轮）
+- 本地已含两处改动并在线上生效：index.html 分享浮球 sync() 改 120ms 节流（syncSoon，click/touchend/keydown/popstate 触发，去掉 MutationObserver 全站监听）；新增通用「上下拉回弹」脚本（touchstart 向上找真正滚动的容器，滚到顶/底继续拖时 translate3d 阻尼 0.45、上限 70px，松手 .42s cubic-bezier 弹回）
+- 已跑 ./deploy.sh jianli（rsync + 重启 jianli-api + reload nginx），线上 md5 与本地完全一致：index.html 1a88999c…、app.v165.js 2e26fc48…、sw.js b70504e2…（VERSION videohire-v167）
+- 线上版本：index.html 引用 app.v165.js，SW videohire-v167，/api/health ok（mock）
+- Playwright 无头（iPhone UA 390x844，touch）验证结果：
+  - 首屏 domcontentloaded 1.2s；页内 evaluate 探针 2–35ms，主线程不冻
+  - console 无 error / pageerror；仅 1 条 warning「boot 超时: init」（withTimeout 2500ms 兜底触发，页面照常渲染）
+  - #errbar 未出现（顶部红条不弹），登录页与主界面均无红条
+  - 主界面 #tab-me（1293/782）与视频 feed（4692/782）上拉：transform matrix(0,54) → 松手 100ms 后 15.4 → 600ms 后 none；二级页 .subbody（937/716）同样 54 → 11.5 → none，弹性回弹 OK
+  - 我的→显示：字体大小 特大（--fs 1 → 1.16）、背景色 米白（data-bg=warm, --bg #FAF5EA）；reload 后仍是 1.16 / warm，刷新保持成功
+- 遗留观察：#tab-jobs 首屏内容高 782 = 视口高，演示数据少时不产生滚动（真实多职位时才会滚动+回弹）
+
