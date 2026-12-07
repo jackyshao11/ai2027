@@ -1,5 +1,5 @@
 /* 视频招聘站 VideoHire — Service Worker（外壳预缓存 + 页面网络优先 + 静态资源 SWR） */
-var VERSION = 'videohire-v167';
+var VERSION = 'videohire-v168';
 var HTML_TIMEOUT = 3000;  /* 页面最多等网络 3 秒，超时先用本地副本；网络回来后 netP 会后台补写缓存 */
 var SHELL = [
   '/',
