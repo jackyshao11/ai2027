@@ -1,5 +1,5 @@
 /* 复古收音机 RX-1978 — Service Worker（外壳预缓存 + 页面网络优先 + 静态资源 SWR） */
-var VERSION = 'rx1978-v192';
+var VERSION = 'rx1978-v194';
 var CATALOG = './src/stations.js?v=90';
 var HTML_TIMEOUT = 900;   /* 页面导航最多等网络这么久，超时用本地副本 */
 var SHELL = [
@@ -7,10 +7,10 @@ var SHELL = [
   './index.html',
   './src/main.js?v=191',
   './manifest.webmanifest',
-  './icons/apple-touch-icon-180-v162.png',
-  './icons/icon-192-v162.png',
-  './icons/icon-512-v162.png',
-  './icons/icon-512-maskable-v162.png'
+  './icons/apple-touch-icon-180-v164.png',
+  './icons/icon-192-v164.png',
+  './icons/icon-512-v164.png',
+  './icons/icon-512-maskable-v164.png'
 ];
 
 self.addEventListener('install', function (e) {
